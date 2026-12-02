@@ -1145,6 +1145,7 @@ footer {
     <div class="nav-submenu" id="subConfRatings">
       <div class="nav-sub-item" data-page="confRatings">Power Rankings</div>
       <div class="nav-sub-item" data-page="confDetail">Conference View</div>
+      <div class="nav-sub-item" data-page="confTourney">Tournament Previews</div>
     </div>
 
     <!-- Latest Game Results (expandable) -->
@@ -1570,6 +1571,7 @@ footer {
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
         <a href="#" id="confBackLink" onclick="goToConfPower();return false;" style="color:var(--accent);text-decoration:none;font-size:.85rem;">&larr; All Conferences</a>
         <select id="confDetailSelect" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 10px;font-size:.85rem;cursor:pointer;outline:none;"></select>
+        <a href="javascript:void(0)" onclick="switchPage('confTourney')" style="color:var(--accent);text-decoration:none;font-size:.82rem;">Tournament preview &rarr;</a>
         <span id="confDetailCount" style="color:var(--text-dim);font-size:.85rem;margin-left:auto;"></span>
       </div>
       <div id="confDetailSummary" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;"></div>
@@ -1586,6 +1588,15 @@ footer {
         </table>
       </div>
     </div>
+  </div>
+
+  <!-- ===== CONFERENCE TOURNAMENT PREVIEWS PANEL ===== -->
+  <div class="panel" id="panelConfTourney">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+      <select id="confTourneySelect" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 10px;font-size:.85rem;cursor:pointer;outline:none;"></select>
+      <a href="javascript:void(0)" onclick="switchPage('confDetail')" style="color:var(--accent);text-decoration:none;font-size:.82rem;">Conference view &rarr;</a>
+    </div>
+    <div id="confTourneyWrap"></div>
   </div>
 
   <!-- ===== BRACKET PANEL ===== -->
@@ -2097,7 +2108,7 @@ function getCols() {
 var SEASON_PAGES = {
   rank: "team_pages", quad: "team_pages", advOff: "team_pages", advDef: "team_pages",
   bubble: "team_pages", sheets: "team_pages", compare: "team_pages", brack: "team_pages",
-  seedOdds: "team_pages", confBids: "team_pages", confRatings: "team_pages", confDetail: "team_pages",
+  seedOdds: "team_pages", confBids: "team_pages", confRatings: "team_pages", confDetail: "team_pages", confTourney: "team_pages",
   gameResults: "team_pages", predTracker: "team_pages", bpop: "team_pages", timeoutAnalysis: "team_pages",
   players: "player_pages"
 };
@@ -2149,7 +2160,7 @@ loadSeasonsManifest().then(function(seasons) {
     sel.appendChild(o);
   });
   sel.addEventListener("change", function() {
-    var h = activePage === "confDetail" && confDetailName ? "confDetail&conf=" + encodeURIComponent(confDetailName) : activePage;
+    var h = (activePage === "confDetail" || activePage === "confTourney") && confDetailName ? activePage + "&conf=" + encodeURIComponent(confDetailName) : activePage;
     goToSeason(sel.value, h);
   });
   updatePageSeasonControl(activePage);
@@ -2226,6 +2237,7 @@ function tryRenderActivePage() {
   if (activePage === "compare") { renderCompareTable(); }
   if (activePage === "confRatings") { renderConfPower(); }
   if (activePage === "confDetail") { renderConfDetail(); }
+  if (activePage === "confTourney") { renderConfTourneyPage(); }
   if (activePage === "timeoutAnalysis") { renderTimeoutAnalysis(); }
   if (activePage === "bpop") { renderBpop(); }
   if (activePage === "predTracker") { renderPredTracker(); }
@@ -4019,6 +4031,153 @@ function renderConfDetail() {
   tbody.innerHTML = frags.join("");
 }
 
+/* ================================================================
+   CONFERENCE TOURNAMENT PREVIEW (conf_tourneys.json, build_conf_tourneys.py)
+   Each conference's rest of season and tournament simulated: seed odds, chance
+   to be alive at each round, title odds; and the bracket -- teams placed by
+   average projected seed until the switch date (Feb 1), then by the current
+   standings.
+   ================================================================ */
+var CONF_TOURNEYS;   /* undefined while loading, null if there's no file */
+fetch(dataUrl("conf_tourneys.json"))
+  .then(function(r){ return r.ok ? r.json() : null; })
+  .then(function(d){ CONF_TOURNEYS = d; if (activePage === "confTourney") renderConfTourneyPage(); })
+  .catch(function(){ CONF_TOURNEYS = null; });
+
+/* The bracket's games, round by round, from the format (the same pairing rules as
+   build_conf_tourneys.py's play()): entrants by seed, fixed slots (k vs m+1-k, the
+   winner keeps the better slot) unless a round is reseeded or lists its pairings. */
+function ctBracket(rounds, order) {
+  var bySeed = {}, gameNo = 0, out = [], alive = [];
+  order.forEach(function(t, i) { bySeed[i + 1] = t; });
+  rounds.forEach(function(r, ri) {
+    var ent = (r.enter || []).filter(function(x){ return bySeed[x]; }).map(function(x) {
+      return { slot: x, seed: x, label: x + " " + ctName(bySeed[x]), team: bySeed[x] };
+    });
+    var pool = alive.concat(ent).sort(function(a, b) { return r.reseed ? a.seed - b.seed : a.slot - b.slot; });
+    var skip = r.skip_top || 0, adv = pool.slice(0, skip), playing = pool.slice(skip), pairs = [];
+    if (r.pairs) {
+      var bySlot = {}; playing.forEach(function(e){ bySlot[e.slot] = e; });
+      r.pairs.forEach(function(p){ if (bySlot[p[0]] && bySlot[p[1]]) pairs.push([bySlot[p[0]], bySlot[p[1]]]); });
+    } else {
+      if (playing.length % 2) { adv.push(playing[0]); playing = playing.slice(1); }
+      for (var i = 0; i < playing.length / 2; i++) pairs.push([playing[i], playing[playing.length - 1 - i]]);
+    }
+    var games = pairs.map(function(p) {
+      gameNo++;
+      return { no: gameNo, a: p[0], b: p[1] };
+    });
+    out.push({ name: r.name, site: r.site, reseed: r.reseed, skip: skip, games: games, byes: adv });
+    alive = adv.concat(games.map(function(g) {
+      return { slot: Math.min(g.a.slot, g.b.slot), seed: Math.min(g.a.seed, g.b.seed),
+               label: "Winner, game " + g.no };
+    }));
+  });
+  return out;
+}
+function ctName(abbr) {
+  var t = (DATA || []).filter(function(x){ return x.team_abbr === abbr; })[0];
+  return _logoMap[abbr] || (t && t.team_displayName) || abbr;
+}
+function ctShort(name) {
+  return name.replace("First round", "R1").replace("Second round", "R2").replace("Third round", "R3").replace("Fourth round", "R4")
+    .replace("Quarterfinals", "QF").replace("Semifinals", "SF").replace("Play-in", "Play-in");
+}
+
+/* Tournament Previews page: a conference dropdown and that conference's preview.
+   The picked conference is shared with the Conference View (confDetailName). */
+function renderConfTourneyPage() {
+  var el = document.getElementById("confTourneyWrap");
+  if (!CONF_TOURNEYS || !CONF_TOURNEYS.conferences) {
+    el.innerHTML = CONF_TOURNEYS === undefined ? '<p class="pre-note">Loading\u2026</p>'
+                 : '<p class="pre-note">Tournament previews aren\u2019t available for this season.</p>';
+    return;
+  }
+  var confs = Object.keys(CONF_TOURNEYS.conferences).sort();
+  if (!confDetailName || confs.indexOf(confDetailName) < 0) {
+    /* default: the highest-rated conference */
+    var byConf = {};
+    (DATA || []).forEach(function(t) { if (t.conference) (byConf[t.conference] = byConf[t.conference] || []).push(t.net_srs || 0); });
+    var avg = function(a) { return a.reduce(function(x, y) { return x + y; }, 0) / a.length; };
+    var ranked = confs.filter(function(c){ return byConf[c]; }).sort(function(a, b) { return avg(byConf[b]) - avg(byConf[a]); });
+    confDetailName = ranked[0] || confs[0];
+  }
+  var sel = document.getElementById("confTourneySelect");
+  sel.innerHTML = confs.map(function(c) { return '<option value="' + c.replace(/"/g, "&quot;") + '"' + (c === confDetailName ? " selected" : "") + '>' + c + '</option>'; }).join("");
+  sel.onchange = function() {
+    confDetailName = sel.value;
+    history.replaceState(null, "", "#confTourney&conf=" + encodeURIComponent(confDetailName));
+    renderConfTourneyPage();
+  };
+  document.getElementById("pageTitle").textContent = confDetailName + " Tournament Preview";
+  renderConfTourney(confDetailName);
+}
+
+function renderConfTourney(conf) {
+  var el = document.getElementById("confTourneyWrap");
+  var c = CONF_TOURNEYS && CONF_TOURNEYS.conferences && CONF_TOURNEYS.conferences[conf];
+  if (!CONF_TOURNEYS) { el.innerHTML = '<p class="pre-note">Tournament previews aren’t available for this season.</p>'; return; }
+  if (!c) { el.innerHTML = '<p class="pre-note">No tournament format on file for the ' + conf + ' yet.</p>'; return; }
+  var meta = CONF_TOURNEYS.meta || {};
+  var today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  var useCurrent = meta.switch_date && today >= meta.switch_date && c.games_played > 0;
+  var heat = function(v) { return v > 0 ? ' style="background:rgba(56,139,253,' + (0.06 + 0.5 * Math.min(v, 100) / 100).toFixed(2) + ')"' : ""; };
+  var badge = c.status === "confirmed"
+    ? '<a href="' + c.source + '" target="_blank" rel="noopener" class="bubble-in" style="padding:1px 7px;border-radius:4px;font-size:.72rem;text-decoration:none" title="' + c.note.replace(/"/g, "&quot;") + '">Format confirmed</a>'
+    : '<a href="' + c.source + '" target="_blank" rel="noopener" style="padding:1px 7px;border-radius:4px;font-size:.72rem;text-decoration:none;background:rgba(210,153,34,.18);color:#d29922;border:1px solid rgba(210,153,34,.5)" title="' + c.note.replace(/"/g, "&quot;") + '">Format unconfirmed</a>';
+  var campus = c.rounds.some(function(r){ return r.site === "campus"; });
+  var html = '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 4px">' +
+    '<h3 style="font-size:.95rem;margin:0">' + conf + ' Tournament</h3>' + badge + '</div>' +
+    '<p class="pre-note" style="margin:0 0 4px">' + c.note + '</p>' +
+    '<p class="pre-note" style="margin:0 0 10px">' + c.n_field + ' of ' + c.n_members + ' teams' + (campus ? ' · campus sites where noted' : ' · neutral site') +
+    ' · ' + c.games_played + ' conference games played, ' + c.games_left + ' left. Each conference’s rest of season and tournament simulated ' +
+    (meta.n_sim || 10000).toLocaleString() + ' times (the seed-odds game model). Seeds: conference win %, then head-to-head among tied teams, then rating ' +
+    '(each conference’s own tiebreakers aren’t modeled yet).</p>';
+  /* odds table */
+  var showMake = c.n_field < c.n_members;
+  var head = '<tr><th style="text-align:left">Team</th><th title="Conference record so far">Conf</th><th title="Projected final conference record">Proj</th>' +
+    '<th title="Average projected seed">Seed</th><th style="text-align:left">Seed odds (1 to ' + c.n_field + ')</th>' + (showMake ? '<th>Makes field</th>' : '') +
+    c.rounds.map(function(r){ return '<th title="Chance to be alive at the start of the ' + r.name.toLowerCase() + ' (a bye counts)">' + ctShort(r.name) + '</th>'; }).join("") +
+    '<th>Champion</th></tr>';
+  var body = c.teams.map(function(t) {
+    var strip = t.seed_pct.map(function(p, i) {
+      return '<span title="' + (i + 1) + ' seed: ' + p + '%" style="display:inline-block;width:' + (c.n_field > 14 ? 9 : 12) + 'px;height:12px;margin-right:1px;border-radius:2px;background:rgba(56,139,253,' +
+             (0.05 + 0.9 * Math.min(p / 50, 1)).toFixed(2) + ')"></span>';
+    }).join("");
+    var name = ppLogoImg(t.team, 16) + ' <a href="javascript:void(0)" onclick="goToTeamPage(\'' + t.team + '\')">' + ctName(t.team) + '</a>' +
+      (t.ineligible ? ' <span style="color:var(--text-dim);font-size:.7rem">(ineligible)</span>' : '');
+    var cells = c.rounds.map(function(r, i) { var v = t.alive[i]; return '<td' + heat(v) + '>' + (t.ineligible ? '–' : v.toFixed(0) + '%') + '</td>'; }).join("");
+    return '<tr' + (t.ineligible ? ' style="opacity:.5"' : '') + '><td style="text-align:left;white-space:nowrap">' + name + '</td><td>' + t.conf_w + '-' + t.conf_l + '</td>' +
+      '<td>' + Math.round(t.proj_w) + '-' + Math.round(t.proj_l) + '</td><td>' + (t.avg_seed != null ? t.avg_seed.toFixed(1) : '–') + '</td>' +
+      '<td style="text-align:left;white-space:nowrap">' + (t.ineligible ? '' : strip) + '</td>' +
+      (showMake ? '<td' + heat(t.make_pct) + '>' + (t.ineligible ? '–' : t.make_pct.toFixed(0) + '%') + '</td>' : '') + cells +
+      '<td' + heat(t.win_pct) + '><b>' + (t.ineligible ? '–' : t.win_pct.toFixed(1) + '%') + '</b></td></tr>';
+  }).join("");
+  html += '<div style="overflow-x:auto"><table class="tp-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+  /* bracket */
+  var order = useCurrent ? c.current_order : c.projected_order;
+  var br = ctBracket(c.rounds, order);
+  html += '<h3 style="font-size:.92rem;margin:18px 0 4px">Bracket</h3><p class="pre-note" style="margin:0 0 8px">' +
+    (useCurrent ? 'Seeded by the current conference standings.' : 'Teams placed by average projected seed; from Feb. 1 the bracket follows the actual standings.') +
+    (c.rounds.some(function(r){ return r.reseed; }) ? ' Reseeded rounds: the best remaining seed plays the worst, so those matchups are set by the results.' : '') + '</p>';
+  html += '<div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:6px">';
+  br.forEach(function(r) {
+    var col = '<div style="min-width:168px"><div style="font-size:.7rem;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px">' + r.name +
+      (r.site === "campus" ? ' · campus' : '') + (r.reseed ? ' · reseeded' : '') + '</div>';
+    if (r.skip) col += '<div class="pre-note" style="margin:0 0 6px;font-size:.72rem">Best ' + r.skip + ' remaining advance to the next round</div>';
+    r.games.forEach(function(g) {
+      var line = function(e) { return '<div style="padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (e.team ? '' : 'color:var(--text-dim);font-style:italic') + '">' + e.label + '</div>'; };
+      col += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;margin:0 0 8px;padding:3px 8px;font-size:.76rem">' +
+        '<div style="font-size:.64rem;color:var(--text-dim)">Game ' + g.no + '</div>' + line(g.a) + '<div style="border-top:1px solid var(--border)"></div>' + line(g.b) + '</div>';
+    });
+    col += '</div>';
+    html += col;
+  });
+  html += '<div style="min-width:140px"><div style="font-size:.7rem;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px">Champion</div>' +
+    '<div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:.76rem;color:var(--text-dim);font-style:italic">NCAA automatic bid</div></div></div>';
+  el.innerHTML = html;
+}
+
 /* Conf detail tab buttons */
 (function() {
   document.querySelectorAll("[data-conf-tab]").forEach(function(btn) {
@@ -5136,7 +5295,7 @@ var PAGE_TITLES = {
   welcome: "Welcome", rank: "Team Efficiency Ratings", preseason: "Preseason Projections", prePlayers: "Preseason Player Projections", quad: "Quadrant Records",
   advOff: "Advanced Offensive Stats", advDef: "Advanced Defensive Stats", bubble: "Bubble Watch",
   players: "Player Ratings (RAPM)", confRatings: "Conference Power Rankings",
-  confDetail: "Conference View",
+  confDetail: "Conference View", confTourney: "Conference Tournament Previews",
   brack: "My Bracket", seedOdds: "Seed Odds", confBids: "Conference Bids", seedHistory: "Seed History", compare: "Comparison Tool", sheets: "Teamsheet Ranks",
   gameResults: "Latest Game Results", gamePreview: "Game Preview", boxScore: "Box Score", blog: "Blog",
   predTracker: "Prediction Tracker",
@@ -5173,8 +5332,8 @@ function switchPage(page) {
     history.replaceState(null, "", "#" + page + "&team=" + encodeURIComponent(tpSelectedTeam));
   } else if (page === "ppPage" && ppSelectedId) {
     history.replaceState(null, "", "#ppPage&player=" + encodeURIComponent(ppSelectedId));
-  } else if (page === "confDetail" && confDetailName) {
-    history.replaceState(null, "", "#confDetail&conf=" + encodeURIComponent(confDetailName));
+  } else if ((page === "confDetail" || page === "confTourney") && confDetailName) {
+    history.replaceState(null, "", "#" + page + "&conf=" + encodeURIComponent(confDetailName));
   } else if (page === "boxScore" && bsCurrentGameId) {
     history.replaceState(null, "", "#boxScore&game=" + encodeURIComponent(bsCurrentGameId));
   } else if (page === "gamePreview" && gpCurrentMatchup) {
@@ -5206,6 +5365,7 @@ function switchPage(page) {
     document.getElementById("panelConfRatings").classList.add("active");
     renderConfDetail();
   }
+  else if (page === "confTourney") { document.getElementById("panelConfTourney").classList.add("active"); renderConfTourneyPage(); }
   else if (page === "brack") { document.getElementById("panelBrack").classList.add("active"); renderBracket(); }
   else if (page === "seedOdds") { document.getElementById("panelSeedOdds").classList.add("active"); renderSeedOdds(); }
   else if (page === "confBids") { document.getElementById("panelConfBids").classList.add("active"); renderConfBids(); }
@@ -6743,8 +6903,8 @@ function tpRenderPath(futureGames, wins, losses) {
   /* Each band is the records whose odds land in it, so a record shows up once: the
      best band "X-Y or better", the worst "X-Y or worse", the ones between a range */
   var bands = [{ label: "Lock", lo: 95, hi: 101, rng: "95%+" }, { label: "Likely in", lo: 75, hi: 95, rng: "75-94%" },
-               { label: "Leaning in", lo: 50, hi: 75, rng: "50-74%" }, { label: "Long shot", lo: 20, hi: 50, rng: "20-49%" },
-               { label: "Unlikely", lo: -1, hi: 20, rng: "under 20%" }];
+               { label: "Leaning in", lo: 50, hi: 75, rng: "50-74%" }, { label: "Leaning out", lo: 20, hi: 50, rng: "20-49%" },
+               { label: "Long shot", lo: -1, hi: 20, rng: "under 20%" }];
   var firstBand = -1, lastBand = -1;
   bands.forEach(function(t, i) {
     t.ms = mono.filter(function(m){ var v = Math.round(m.make); return v >= t.lo && v < t.hi; });   /* as shown: 94.6% is a 95% */
@@ -10275,7 +10435,7 @@ if (_ppTrendsSel) _ppTrendsSel.addEventListener("change", function() { ppDrawTre
   if (tpPages.indexOf(activePage) >= 0) { document.getElementById("subTeamPage").classList.add("open"); document.getElementById("expandTeam2").classList.add("open"); }
   if (ppPages.indexOf(activePage) >= 0) { document.getElementById("subPlayerRatings").classList.add("open"); document.getElementById("expandPlayer").classList.add("open"); }
   if (gamePages.indexOf(activePage) >= 0) { document.getElementById("subGameResults").classList.add("open"); document.getElementById("expandGames").classList.add("open"); }
-  var confPages = ["confRatings","confDetail"];
+  var confPages = ["confRatings","confDetail","confTourney"];
   if (confPages.indexOf(activePage) >= 0) { document.getElementById("subConfRatings").classList.add("open"); document.getElementById("expandConf").classList.add("open"); }
   var funPages = ["bpop","timeoutAnalysis"];
   if (funPages.indexOf(activePage) >= 0) { document.getElementById("subFunStuff").classList.add("open"); document.getElementById("expandFun").classList.add("open"); }
