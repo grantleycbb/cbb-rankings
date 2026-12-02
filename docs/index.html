@@ -1240,7 +1240,7 @@ footer {
           <p>RAPM-based player rankings with advanced stats like usage rate and effective FG%.</p>
         </div>
         <div class="feature-card" data-nav="confRatings">
-          <h3>&#127951; Conference Ratings</h3>
+          <h3>&#127967;&#65039; Conference Ratings</h3>
           <p>Conference power rankings with aggregate efficiency, WAB, and tournament team counts.</p>
         </div>
         <div class="feature-card" data-nav="brack">
@@ -1293,7 +1293,13 @@ footer {
       <div id="tpSummaryCards" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
         <div>
-          <h3 style="font-size:.92rem;margin-bottom:6px;">Roster</h3>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+            <h3 style="font-size:.92rem;margin:0;">Roster</h3>
+            <span id="tpMiniRosterToggle" style="display:none;margin-left:auto;gap:4px;">
+              <button class="compare-toggle active" data-mode="season" style="font-size:.72rem;padding:2px 8px;">Season</button>
+              <button class="compare-toggle" data-mode="proj" style="font-size:.72rem;padding:2px 8px;" title="This season's RAPM next to the preseason projection">vs Preseason Proj</button>
+            </span>
+          </div>
           <div style="overflow-x:auto"><table class="tp-table" id="tpOverviewRosterTable"><thead><tr></tr></thead><tbody></tbody></table></div>
         </div>
         <div>
@@ -1309,6 +1315,7 @@ footer {
           <div style="overflow-x:auto"><table class="tp-table" id="tpUpcomingTable"><thead><tr></tr></thead><tbody></tbody></table></div>
         </div>
       </div>
+      <div id="tpPreseasonSlot"></div>
       <!-- Team Advanced Stats Trends -->
       <div style="margin:0 auto 20px;">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
@@ -1737,6 +1744,8 @@ footer {
     <div class="game-tab-bar" style="display:flex;gap:4px;border-bottom:2px solid var(--border);margin-bottom:12px;">
       <button class="game-tab active" data-gtab="daily" style="background:transparent;border:none;color:var(--text-dim);padding:8px 16px;font-size:.82rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;">Daily Games</button>
       <button class="game-tab" data-gtab="upsets" style="background:transparent;border:none;color:var(--text-dim);padding:8px 16px;font-size:.82rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;">Biggest Upsets</button>
+      <button class="game-tab" data-gtab="best" style="background:transparent;border:none;color:var(--text-dim);padding:8px 16px;font-size:.82rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;">Best Games</button>
+      <button class="game-tab" data-gtab="bubble" style="background:transparent;border:none;color:var(--text-dim);padding:8px 16px;font-size:.82rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;">Bubble Impact</button>
     </div>
     <div id="gameDailyTab">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
@@ -1759,6 +1768,7 @@ footer {
       </div>
     </div>
     <div id="gameUpsetsTab" style="display:none">
+      <p id="gameListNote" class="pre-note" style="margin:0 0 8px"></p>
       <div style="overflow-x:auto">
         <table id="gameUpsetsTable">
           <thead><tr id="gameUpsetsHeader"></tr></thead>
@@ -2322,8 +2332,7 @@ var gameSortCol = "ball_score";
 var gameSortAsc = false;
 var gameFutureSortCol = "ball_score";
 var gameFutureSortAsc = false;
-var gameUpsetSortCol = "upset_score";
-var gameUpsetSortAsc = false;
+var gameListSort = {};   /* per list tab: {col, asc} */
 
 /* Game predictions for every remaining game (predictions.json, rebuilt daily by
    build_predictions.py from the current ratings -- or the preseason projection
@@ -2970,7 +2979,8 @@ function renderTeamSheets() {
       document.getElementById("sheetsHeader").innerHTML = "";
       document.getElementById("sheetsCount").textContent = "";
       document.getElementById("sheetsTbody").innerHTML = '<tr><td style="text-align:center;padding:40px;color:var(--text-dim)">' +
-        (isPreseason() ? "Team sheet rankings (NET, KPI, SOR, BPI, KenPom, ...) start once games are played. Until then, see the " +
+        (getSeason() === String(DEFAULT_SEASON) && !isPreseason() ? "Team sheet rankings (NET, KPI, SOR, BPI, KenPom, ...) will release when the official NET rankings come out." :
+         isPreseason() ? "Team sheet rankings (NET, KPI, SOR, BPI, KenPom, ...) start once games are played. Until then, see the " +
                          "<a href=\"javascript:void(0)\" onclick=\"switchPage('preseason')\" style=\"color:var(--accent)\">preseason projections</a>."
                        : "Team sheet rankings aren\u2019t available for this season.") + '</td></tr>';
     }
@@ -4241,12 +4251,12 @@ function renderPlayers() {
 /* ================================================================
    GAME RESULTS (EMBEDDED)
    ================================================================ */
-/* Upset score: points better than projected, for underdog wins; with the winner's
-   pre-game chance when the locked prediction has it ("+11.0 (18%)") */
+/* Upset score: how many points the winner was projected to lose by (the locked
+   pre-game prediction), with its pre-game win chance ("18 (9%)") */
 function fmtUpset(v, r) {
   if (v == null) return "\u2013";
   var pct = r && r._upset_win != null ? ' <span style="color:var(--text-dim);font-size:.74rem">(' + Math.round(100 * r._upset_win) + '%)</span>' : "";
-  return "+" + v.toFixed(1) + pct;
+  return v.toFixed(0) + pct;
 }
 var GAME_COLS = [
   { key: "winner_name", label: "Winner", align: "left" },
@@ -4255,9 +4265,9 @@ var GAME_COLS = [
   { key: "winner_loc", label: "Loc" },
   { key: "matchup_conf", label: "Conf", align: "left" },
   { key: "expected_margin", label: "Projected Score", align: "left" },
-  { key: "upset_score", label: "Upset Score", fmt: fmtUpset, cls: function(v){return v!=null?"net-pos":"";} },
+  { key: "upset_score", label: "Upset Score", title: "Points the winner was projected to lose by (pre-game win chance)", fmt: fmtUpset, cls: function(v){return v!=null?"net-pos":"";} },
   { key: "ball_score", label: "Ball Score", fmt: function(v){return v!=null?v.toFixed(0):"\u2013";}, heat: "high" },
-  { key: "bubble_impact", label: "Bubble Impact", fmt: function(v, r){return v!=null?'<span title="'+((r&&r._bubble_tip)||"")+'" style="cursor:help">'+v.toFixed(1)+'</span>':"\u2013";}, heat: "high" }
+  { key: "bubble_impact", label: "Bubble Impact", title: "How far the result moved both teams' at-large odds that day (hover: the odds, and what the game is worth today)", fmt: function(v, r){return v!=null?'<span title="'+((r&&r._bubble_tip)||"")+(r&&r.bubble_now!=null?" \u00b7 now worth "+r.bubble_now.toFixed(1)+" ("+r._bubble_now_tip+")":"")+'" style="cursor:help">'+v.toFixed(1)+'</span>':"\u2013";}, heat: "high" }
 ];
 var GAME_FUTURE_COLS = [
   { key: "away_name", label: "Away", align: "left" },
@@ -4267,17 +4277,6 @@ var GAME_FUTURE_COLS = [
   { key: "expected_result", label: "Projected Score", align: "left" },
   { key: "ball_score", label: "Ball Score", fmt: function(v){return v!=null?v.toFixed(0):"\u2013";}, heat: "high" },
   { key: "bubble_impact", label: "Bubble Impact", fmt: function(v){return v!=null?v.toFixed(1):"\u2013";}, heat: "high" }
-];
-var GAME_UPSET_COLS = [
-  { key: "_rank", label: "#" },
-  { key: "date", label: "Date" },
-  { key: "winner_name", label: "Winner", align: "left" },
-  { key: "loser_name", label: "Loser", align: "left" },
-  { key: "score", label: "Score" },
-  { key: "winner_loc", label: "Loc" },
-  { key: "matchup_conf", label: "Conf", align: "left" },
-  { key: "expected_margin", label: "Projected Score", align: "left" },
-  { key: "upset_score", label: "Upset Score", fmt: fmtUpset, cls: function(v){return "net-pos";} }
 ];
 
 /* ---- Game ratings: ball score and bubble impact ----
@@ -4331,6 +4330,20 @@ fetch(dataUrl("game_stakes.json"))
   .then(function(r){ return r.ok ? r.json() : {}; })
   .then(function(d){ GAME_STAKES = d || {}; if (activePage === "gameResults" && typeof renderPlayedGames === "function") renderPlayedGames(); })
   .catch(function(){});
+/* Bubble impact NOW: how much the result still matters to today's at-large odds --
+   each team's odds as is vs with this result flipped (sim_results "flip", by the
+   game's quadrant for that team, with today's ranks), added up. A loss that cost a
+   bubble team in November matters little by March if the team ends up far from the
+   cut line either way. */
+function gameHindsightImpact(winAbbr, loseAbbr, qWin, qLose) {
+  var sw = SIM[winAbbr], sl = SIM[loseAbbr];
+  if (!sw && !sl) return null;
+  var col = function(q) { return q === 1 ? 0 : q === 2 ? 1 : 2; };
+  var w = sw && sw.flip && qWin ? Math.abs(sw.flip[col(qWin)]) : 0;
+  var l = sl && sl.flip && qLose ? Math.abs(sl.flip[3 + col(qLose)]) : 0;
+  return { value: w + l, tip: "Today, with the result flipped: " + winAbbr + " " + (w ? "−" + w.toFixed(1) : "no change") +
+           ", " + loseAbbr + " " + (l ? "+" + l.toFixed(1) : "no change") + " (at-large odds, points)" };
+}
 function gameRealizedImpact(gid, winAbbr, loseAbbr) {
   var e = GAME_STAKES[gid];
   if (!e || !e.t) return null;
@@ -4644,9 +4657,14 @@ function renderWelcomeDashboard() {
         var fBubble = gameExpectedImpact(fg.game_id, homeAbbr, awayAbbr);
         fRows.push({
           away_name: awayName, away_abbr: awayAbbr, home_name: homeName, home_abbr: homeAbbr,
-          expected_result: expectedResult, ball_score: fBallScore, bubble_impact: fBubble
+          expected_result: expectedResult, ball_score: fBallScore, bubble_impact: fBubble,
+          away_stakes: gameSideStakes(awayAbbr, fg.game_id), home_stakes: gameSideStakes(homeAbbr, fg.game_id)
         });
       });
+      /* Bubble games: the day's games ranked by bubble impact (how far the two teams'
+         at-large odds are expected to move on the result) */
+      var bRows = fRows.filter(function(r){ return r.bubble_impact != null && r.bubble_impact >= 1; })
+        .sort(function(a, b){ return b.bubble_impact - a.bubble_impact; }).slice(0, 8);
       fRows.sort(function(a, b) {
         if (a.ball_score == null) return 1;
         if (b.ball_score == null) return -1;
@@ -4672,6 +4690,26 @@ function renderWelcomeDashboard() {
         hf += '</tbody></table>';
       } else {
         hf += '<p class="dash-empty">No games scheduled</p>';
+      }
+      if (bRows.length) {
+        /* a team with odds at stake: its at-large odds now (W / L on hover) */
+        var bTeam = function(abbr, name, st) {
+          var link = dashLogo(abbr) + '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + abbr.replace(/'/g, "\\'") + '\')" style="color:var(--accent);text-decoration:none">' + name + '</a>';
+          if (!st || st.swing < 0.5) return link;
+          return link + ' <span title="At-large odds now ' + st.now.toFixed(0) + '%: ' + st.win.toFixed(0) + '% with a win, ' + st.loss.toFixed(0) +
+                 '% with a loss" style="cursor:help;color:var(--text-dim);font-size:.7rem">' + st.now.toFixed(0) + '% <span style="white-space:nowrap">(' +
+                 st.win.toFixed(0) + '/' + st.loss.toFixed(0) + ')</span></span>';
+        };
+        hf += '<h3 style="margin-top:14px">&#128293; Bubble Games &middot; ' + fmtToday + '</h3>';
+        hf += '<table><thead><tr><th>Away</th><th>Home</th><th style="text-align:center">Projected</th><th style="text-align:center" title="How far the two teams\' at-large odds are expected to move on the result, in percentage points">Bubble</th></tr></thead><tbody>';
+        bRows.forEach(function(r) {
+          var projB = r.expected_result;
+          if (projB !== '\u2013') projB = '<a href="javascript:void(0)" onclick="goToGamePreview(\'' + r.away_abbr.replace(/'/g, "\\'") + '\',\'' + r.home_abbr.replace(/'/g, "\\'") + '\')" style="color:var(--accent);text-decoration:none">' + projB + '</a>';
+          hf += '<tr><td>' + bTeam(r.away_abbr, r.away_name, r.away_stakes) + '</td><td>' + bTeam(r.home_abbr, r.home_name, r.home_stakes) + '</td>' +
+                '<td style="text-align:center;font-size:.75rem">' + projB + '</td><td style="text-align:center">' + r.bubble_impact.toFixed(1) + '</td></tr>';
+        });
+        hf += '</tbody></table>';
+        hf += '<p class="dash-empty" style="text-align:left;margin:4px 0 0;font-size:.7rem">At-large odds now (with a win / a loss), from the season simulation.</p>';
       }
       todayEl.innerHTML = hf;
     }
@@ -4814,18 +4852,22 @@ function buildGameRow(g) {
      this game's own result (only locked, pre-game predictions are shown) */
   var ballScore=ballScoreFinal(winInfo.net_srs,loseInfo.net_srs,winPts-losePts,(g.n_ot||0)>0);
   var actualMargin=winPts-losePts;
-  /* an upset: the projected loser won. Score = how many points better than projected;
-     plus the winner's pre-game chance (proj_win: the locked prediction) */
-  var upsetScore=(expectedMargin!=null&&expectedMargin<0)?actualMargin-expectedMargin:null;
+  /* an upset: the projected loser won. Score = how many points it was projected to
+     lose by; plus its pre-game chance (proj_win: the locked prediction) */
+  var upsetScore=(expectedMargin!=null&&expectedMargin<0)?-expectedMargin:null;
   var winChance=g.proj_win!=null?(teamWon?g.proj_win:1-g.proj_win):null;
   var gid=g.game_id!=null?String(g.game_id).replace(/\.0$/,""):null;
   var realized=gid?gameRealizedImpact(gid,winAbbr,loseAbbr):null;
+  /* each side's quadrant for this game, by today's ranks (the team sheets' quads) */
+  var locW=winLoc==="H"?"home":winLoc==="A"?"away":"neutral", locL=winLoc==="H"?"away":winLoc==="A"?"home":"neutral";
+  var now=realized?gameHindsightImpact(winAbbr,loseAbbr,getOfficialQuad(locW,loseInfo.rank_seed),getOfficialQuad(locL,winInfo.rank_seed)):null;
   return {
     date:g.date,game_id:g.game_id,winner_name:winName,winner_abbr:winAbbr,loser_name:loseName,loser_abbr:loseAbbr,
     score:winPts+" - "+losePts,winner_loc:winLoc,matchup_conf:matchupConf,
     expected_margin:expectedMarginStr,_expected_margin_val:expectedMargin,
     upset_score:upsetScore,_upset_win:winChance,ball_score:ballScore,
-    bubble_impact:realized?realized.value:null,_bubble_tip:realized?realized.tip:null
+    bubble_impact:realized?realized.value:null,_bubble_tip:realized?realized.tip:null,_ot:g.n_ot||0,
+    bubble_now:now?now.value:null,_bubble_now_tip:now?now.tip:null
   };
 }
 
@@ -4929,7 +4971,42 @@ function renderFutureGames() {
   tbody.innerHTML=frags.join("");
 }
 
+/* Season-long game lists (Game Results tabs), one row per game:
+   upsets     the projected loser won, ranked by how many points it was projected to lose by
+   best       ball score after the game (quality x how close it was), the season's best games
+   bubble     bubble impact: how far the result moved the two teams' at-large odds (morning
+              of the game vs after it); tracked from the day game_stakes.json began */
+var GAME_LIST_BASE = [
+  { key: "_rank", label: "#" },
+  { key: "date", label: "Date" },
+  { key: "winner_name", label: "Winner", align: "left" },
+  { key: "loser_name", label: "Loser", align: "left" },
+  { key: "score", label: "Score", fmt: function(v, r){ return v + (r && r._ot ? " (" + (r._ot > 1 ? r._ot : "") + "OT)" : ""); } },
+  { key: "winner_loc", label: "Loc" },
+  { key: "matchup_conf", label: "Conf", align: "left" },
+  { key: "expected_margin", label: "Projected Score", align: "left" }
+];
+var GAME_LIST_TABS = {
+  upsets: { title: "Biggest Upsets", sort: "upset_score", limit: 0, unit: "upsets",
+    note: "Winners that were projected to lose, by how many points (the locked pre-game prediction), with their pre-game win chance.",
+    keep: function(r){ return r.upset_score != null; },
+    cols: GAME_LIST_BASE.concat([{ key: "upset_score", label: "Upset Score", title: "Points the winner was projected to lose by (pre-game win chance)", fmt: fmtUpset, cls: function(){ return "net-pos"; } }]),
+    tie: function(a, b){ return (a._upset_win == null ? 1 : a._upset_win) - (b._upset_win == null ? 1 : b._upset_win); } },
+  best: { title: "Best Games", sort: "ball_score", limit: 100, unit: "games",
+    note: "The season's best games so far by ball score (0-100): how good the two teams are (today's ratings, weighted toward the weaker one) times how close it finished (overtime counts fully, 20+ points not at all). Top 100.",
+    keep: function(r){ return r.ball_score != null; },
+    cols: GAME_LIST_BASE.concat([{ key: "ball_score", label: "Ball Score", fmt: function(v){ return v != null ? v.toFixed(0) : "\u2013"; }, heat: "high" }]) },
+  bubble: { title: "Bubble Impact", sort: "bubble_impact", limit: 100, unit: "games",
+    note: "Games that moved the needle. Then: how far the result moved both teams' at-large odds, from the morning of the game to after it, in percentage points (games before Dec 2, 2026 rebuilt from each morning's data with the current model). Now: how much the result still matters: both teams' at-large odds today vs with the result flipped. A loss that hurt in November counts for little by March if the team ends up far from the cut line either way.",
+    keep: function(r){ return r.bubble_impact != null && r.bubble_impact >= 0.1; },
+    cols: GAME_LIST_BASE.filter(function(c){ return c.key !== "expected_margin"; }).concat([
+      { key: "_bubble_tip", label: "At-large odds that day", align: "left", fmt: function(v){ return v || "\u2013"; } },
+      { key: "bubble_impact", label: "Then", title: "How far the result moved both teams' at-large odds, the morning of the game vs after it", fmt: function(v){ return v != null ? v.toFixed(1) : "\u2013"; }, heat: "high" },
+      { key: "bubble_now", label: "Now", title: "How much the result still matters: today's at-large odds vs with the result flipped, both teams", fmt: function(v, r){ return v != null ? '<span title="' + ((r && r._bubble_now_tip) || "") + '" style="cursor:help">' + v.toFixed(1) + '</span>' : "\u2013"; }, heat: "high" }]) }
+};
 function renderGameUpsets() {
+  var tab = GAME_LIST_TABS[gameActiveTab] || GAME_LIST_TABS.upsets;
+  var st = gameListSort[gameActiveTab] || (gameListSort[gameActiveTab] = { col: tab.sort, asc: false });
   var seen={}, rows=[];
   Object.keys(GAMES_DATA).forEach(function(abbr){
     GAMES_DATA[abbr].forEach(function(g){
@@ -4938,25 +5015,38 @@ function renderGameUpsets() {
       if(!isKeep)return;
       seen[g.game_id]=1;
       var row=buildGameRow(g);
-      if(row._expected_margin_val!=null&&row._expected_margin_val<0) rows.push(row);
+      if(tab.keep(row)) rows.push(row);
     });
   });
-  rows.sort(function(a,b){var va=a[gameUpsetSortCol],vb=b[gameUpsetSortCol];if(va==null)return 1;if(vb==null)return -1;if(typeof va==="string"){va=va.toLowerCase();vb=(vb||"").toLowerCase();}return gameUpsetSortAsc?(va>vb?1:va<vb?-1:0):(va<vb?1:va>vb?-1:0);});
+  /* rank by the tab's measure first (ties: the tab's tie-break), then the chosen sort */
+  var cmp=function(col,asc){return function(a,b){var va=a[col],vb=b[col];if(va==null&&vb==null)return 0;if(va==null)return 1;if(vb==null)return -1;if(typeof va==="string"){va=va.toLowerCase();vb=(vb||"").toLowerCase();}var c=asc?(va>vb?1:va<vb?-1:0):(va<vb?1:va>vb?-1:0);return c||(tab.tie&&col===tab.sort?tab.tie(a,b):0);};};
+  rows.sort(cmp(tab.sort,false));
+  var total=rows.length;
+  rows.forEach(function(r,i){r._rank=i+1;});
+  /* the top N by the chosen column (sorting by "Now" finds the games that matter today,
+     not just a re-order of the top N by "Then") */
+  if(st.col!==tab.sort||st.asc) rows.sort(st.col==="_rank"?function(a,b){return st.asc?a._rank-b._rank:b._rank-a._rank;}:cmp(st.col,st.asc));
+  if(tab.limit) rows=rows.slice(0,tab.limit);
+  document.getElementById("gameListNote").textContent=tab.note;
   var thead=document.getElementById("gameUpsetsHeader"); thead.innerHTML="";
-  GAME_UPSET_COLS.forEach(function(c){var th=document.createElement("th");var arrow=c.key===gameUpsetSortCol?(gameUpsetSortAsc?" \u25B2":" \u25BC"):"";th.textContent=c.label+arrow;th.style.textAlign=c.align||"center";th.addEventListener("click",(function(col){return function(){if(gameUpsetSortCol===col.key)gameUpsetSortAsc=!gameUpsetSortAsc;else{gameUpsetSortCol=col.key;gameUpsetSortAsc=false;}renderGameUpsets();};})(c));thead.appendChild(th);});
-  document.getElementById("gameCountLabel").textContent=rows.length+" upsets";
+  tab.cols.forEach(function(c){var th=document.createElement("th");var arrow=c.key===st.col?(st.asc?" \u25B2":" \u25BC"):"";th.textContent=c.label+arrow;if(c.title)th.title=c.title;th.style.textAlign=c.align||"center";th.addEventListener("click",(function(col){return function(){if(st.col===col.key)st.asc=!st.asc;else{st.col=col.key;st.asc=col.key==="_rank";}renderGameUpsets();};})(c));thead.appendChild(th);});
+  document.getElementById("gameCountLabel").textContent=(tab.limit&&total>tab.limit?"top "+tab.limit+" of ":"")+total+" "+tab.unit;
+  var heatCols={}; tab.cols.forEach(function(c){ if(c.heat){ var vals=rows.map(function(r){return r[c.key];}).filter(function(v){return v!=null;}); heatCols[c.key]={min:Math.min.apply(null,vals),max:Math.max.apply(null,vals)}; } });
   var tbody=document.getElementById("gameUpsetsTbody"), frags=[];
-  rows.forEach(function(r,i){
-    r._rank=i+1;
-    var cells=GAME_UPSET_COLS.map(function(c){
+  if(!rows.length){ tbody.innerHTML='<tr><td colspan="'+tab.cols.length+'" style="text-align:center;padding:24px;color:var(--text-dim)">'+(tab.empty||"No games yet")+'</td></tr>'; return; }
+  rows.forEach(function(r){
+    var cells=tab.cols.map(function(c){
       var v=c.key==="_rank"?r._rank:r[c.key];
       var display=c.fmt?c.fmt(v,r):(v!=null?v:"\u2013"), cls=c.cls?c.cls(v):"";
       var style="text-align:"+(c.align||"center");
+      if(c.key==="date"&&v) display='<a href="javascript:void(0)" onclick="goToGameResults(\''+v+'\')" style="color:var(--accent);text-decoration:none">'+v+'</a>';
       if(c.key==="winner_name"&&r.winner_abbr) display='<a href="javascript:void(0)" onclick="goToTeamPage(\''+r.winner_abbr.replace(/'/g, "\\'")+'\')" style="color:var(--accent);text-decoration:none">'+ppLogoImg(r.winner_abbr,18)+' '+display+'</a>';
       if(c.key==="loser_name"&&r.loser_abbr) display='<a href="javascript:void(0)" onclick="goToTeamPage(\''+r.loser_abbr.replace(/'/g, "\\'")+'\')" style="color:var(--accent);text-decoration:none">'+ppLogoImg(r.loser_abbr,18)+' '+display+'</a>';
       if(c.key==="score"&&r.game_id) display='<a href="javascript:void(0)" onclick="goToBoxScore(\''+r.game_id+'\')" style="color:var(--accent);text-decoration:none;font-weight:600">'+display+'</a>';
       if(c.key==="matchup_conf"&&v&&v!=="Non Conf") display='<a href="javascript:void(0)" onclick="goToConfDetail(\''+v.replace(/'/g, "\\\'")+'\')" style="color:var(--accent);text-decoration:none">'+display+'</a>';
       if(c.key==="expected_margin"&&r._expected_margin_val!=null) cls+=r._expected_margin_val>=0?" net-pos":" net-neg";
+      if(c.key==="_bubble_tip") style+=";font-size:.76rem;white-space:nowrap";
+      if(c.heat&&v!=null&&heatCols[c.key]){ var bg=gameHeatColor(v,heatCols[c.key].min,heatCols[c.key].max); if(bg) style+=";background:"+bg; }
       return '<td style="'+style+'" class="'+cls.trim()+'">'+display+'</td>';
     }).join("");
     frags.push("<tr>"+cells+"</tr>");
@@ -4973,9 +5063,9 @@ function initGameResultsPanel() {
       btn.classList.add("active");
       gameActiveTab=btn.dataset.gtab;
       document.getElementById("gameDailyTab").style.display=gameActiveTab==="daily"?"":"none";
-      document.getElementById("gameUpsetsTab").style.display=gameActiveTab==="upsets"?"":"none";
+      document.getElementById("gameUpsetsTab").style.display=gameActiveTab!=="daily"?"":"none";
       if(gameActiveTab==="daily"){renderGameDate();}
-      else{document.getElementById("pageTitle").textContent="Biggest Upsets";document.getElementById("gameCountLabel").textContent="";renderGameUpsets();}
+      else{document.getElementById("pageTitle").textContent=GAME_LIST_TABS[gameActiveTab].title;document.getElementById("gameCountLabel").textContent="";renderGameUpsets();}
     });
   });
   /* date nav */
@@ -5356,6 +5446,13 @@ function tpRenderPreseason() {
   var el = document.getElementById("tpPreseason");
   var t = PRESEASON && PRESEASON.byAbbr[tpSelectedTeam];
   if (!t) { el.style.display = "none"; el.innerHTML = ""; return; }
+  /* Before the team plays it leads the page; once it has, it sits below the roster
+     and results with its player table folded (the roster's "vs Preseason Proj" view
+     has the projections next to this season's numbers) */
+  var inSeason = tpGames.length > 0;
+  var top = document.getElementById("tpSummaryCards"), slot = document.getElementById("tpPreseasonSlot");
+  if (inSeason && slot && el.nextSibling !== slot) slot.parentNode.insertBefore(el, slot);
+  else if (!inSeason && top && el.nextSibling !== top) top.parentNode.insertBefore(el, top);
   var players = (PRESEASON.players[tpSelectedTeam] || []).slice().sort(function(a, b) {
     var ga = a.rapm == null ? 2 : (a.confidence === "low" ? 1 : 0), gb = b.rapm == null ? 2 : (b.confidence === "low" ? 1 : 0);
     if (ga !== gb) return ga - gb;
@@ -5374,6 +5471,7 @@ function tpRenderPreseason() {
     card("Proj Def", preNum(t.def, 1), "allowed / 100 poss") +
     card("Coverage", t.coverage == null ? "–" : Math.round(t.coverage * 100) + "%", "of possessions projectable") +
     '</div>';
+  if (inSeason) html += '<details><summary style="cursor:pointer;font-size:.8rem;color:var(--accent);margin:4px 0 8px;">Player projections and how they were made</summary>';
   html += '<div style="overflow-x:auto"><table class="tp-table"><thead><tr>' +
     ['Player','Pos','Class','Role','Proj RAPM','ORAPM','DRAPM','Proj MPG',''].map(function(h, i){ return '<th' + (i === 0 || i === 3 ? ' style="text-align:left"' : '') + '>' + h + '</th>'; }).join("") +
     '<th style="text-align:left">Basis</th></tr></thead><tbody>';
@@ -5395,6 +5493,7 @@ function tpRenderPreseason() {
   html += '</tbody></table></div>';
   html += '<p class="pre-note" style="margin-top:6px;">RAPM is points per 100 possessions above an average player; returners and transfers are regressed for sample size (a 10-game season counts for less than a full one). Proj MPG is projected minutes per game: last season’s minutes in the games he played, adjusted for a transfer’s change in level (recruit model for freshmen). It sets how much each player counts in the team projection. ' +
     'Low-confidence and unprojected players aren’t counted in the team projection.</p>';
+  if (inSeason) html += '</details>';
   el.innerHTML = html;
   el.style.display = "block";
 }
@@ -5783,6 +5882,63 @@ function tpQuadRecords() {
   return q;
 }
 
+/* ---- Overview mini roster: top 10 by RAPM; "vs Preseason Proj" puts each player's
+   preseason projection (RAPM, minutes) next to this season's, plus projected players
+   who haven't played yet ---- */
+var tpMiniRosterMode = "season";
+function tpRenderMiniRoster() {
+  var rTbl = document.getElementById("tpOverviewRosterTable");
+  if (!rTbl) return;
+  var roster = PLAYERS_DATA.filter(function(p){ return String(p.team) === String(tpSelectedTeam); });
+  roster.sort(function(a,b){ return (b.rapm||0)-(a.rapm||0); });
+  var preList = (PRESEASON && PRESEASON.players && PRESEASON.players[tpSelectedTeam]) || [];
+  var toggle = document.getElementById("tpMiniRosterToggle");
+  if (toggle) {
+    toggle.style.display = preList.length ? "flex" : "none";
+    Array.prototype.forEach.call(toggle.querySelectorAll("button"), function(b) {
+      b.classList.toggle("active", b.getAttribute("data-mode") === tpMiniRosterMode);
+      b.onclick = function() { tpMiniRosterMode = b.getAttribute("data-mode"); tpRenderMiniRoster(); };
+    });
+  }
+  var link = function(p) {
+    return '<a href="#" onclick="ppNavigateToPlayer(\''+p.id+'\');return false;" style="color:var(--accent);text-decoration:none;">'+p.name+'</a>';
+  };
+  var fx = function(v, d) { return v != null ? Number(v).toFixed(d) : "\u2013"; };
+  var thead = rTbl.querySelector("thead tr"), tbody = rTbl.querySelector("tbody");
+  if (tpMiniRosterMode !== "proj" || !preList.length) {
+    var mini = roster.slice(0, 10);
+    thead.innerHTML = ["Player","Pos","PPG","RPG","APG","RAPM"].map(function(h){return "<th>"+h+"</th>";}).join("");
+    tbody.innerHTML = mini.length ? mini.map(function(p) {
+      return "<tr><td style='text-align:left'>"+link(p)+"</td><td>"+(p.pos||"")+"</td><td>"+fx(p.ppg,1)+"</td><td>"
+        +fx(p.rpg,1)+"</td><td>"+fx(p.apg,1)+"</td><td>"+fx(p.rapm,2)+"</td></tr>";
+    }).join("") : '<tr><td colspan="6" style="color:var(--text-dim)">No roster data</td></tr>';
+    return;
+  }
+  var pre = {};
+  preList.forEach(function(x){ pre[String(x.id)] = x; });
+  var seen = {};
+  var rows = roster.slice(0, 10).map(function(p) { seen[String(p.id)] = 1; return { p: p, x: pre[String(p.id)] }; });
+  /* projected rotation players who haven't played (injured, redshirting, left): dimmed */
+  preList.filter(function(x){ return !seen[String(x.id)] && x.rapm != null && (x.share || 0) >= 0.05 && !roster.some(function(p){ return String(p.id) === String(x.id); }); })
+    .forEach(function(x){ rows.push({ p: null, x: x }); });
+  thead.innerHTML = '<th style="text-align:left">Player</th><th title="Minutes per game this season">MPG</th>' +
+    '<th title="Preseason projected minutes per game">Proj MPG</th><th>RAPM</th>' +
+    '<th title="Preseason projected RAPM">Proj RAPM</th><th title="This season\u2019s RAPM minus the projection">+/-</th>';
+  tbody.innerHTML = rows.map(function(r) {
+    var p = r.p, x = r.x;
+    if (!p) {
+      return '<tr class="pre-dim" title="Projected preseason, hasn\u2019t played this season"><td style="text-align:left">' + prePlayerLink(x) +
+        ' <span style="color:var(--text-dim);font-size:.72rem">hasn\u2019t played</span></td><td>\u2013</td><td>' + preMpg(x.share) +
+        '</td><td>\u2013</td><td>' + preSigned(x.rapm, 2) + '</td><td>\u2013</td></tr>';
+    }
+    var d = x && x.rapm != null && p.rapm != null ? p.rapm - x.rapm : null;
+    var dCls = d == null ? "" : d > 0 ? "net-pos" : d < 0 ? "net-neg" : "";
+    return "<tr><td style='text-align:left'>" + link(p) + "</td><td>" + fx(p.mpg, 1) + "</td><td>" + (x ? preMpg(x.share) : "\u2013") +
+      "</td><td>" + fx(p.rapm, 2) + "</td><td>" + (x ? preSigned(x.rapm, 2) : '<span style="color:var(--text-dim)" title="Not on the preseason roster">\u2013</span>') +
+      "</td><td class='" + dCls + "'>" + (d == null ? "\u2013" : preSigned(d, 2)) + "</td></tr>";
+  }).join("");
+}
+
 /* ---- Overview ---- */
 function tpRenderOverview(wins, losses) {
   tpRenderPreseason();
@@ -5825,20 +5981,7 @@ function tpRenderOverview(wins, losses) {
   ]);
 
   document.getElementById("tpSummaryCards").innerHTML = recordsCard + sosCard + effCard;
-  /* Mini roster (sorted by RAPM desc, top 10) */
-  var roster = PLAYERS_DATA.filter(function(p){ return String(p.team) === String(tpSelectedTeam); });
-  roster.sort(function(a,b){ return (b.rapm||0)-(a.rapm||0); });
-  var miniRoster = roster.slice(0,10);
-  var rTbl = document.getElementById("tpOverviewRosterTable");
-  rTbl.querySelector("thead tr").innerHTML = ["Player","Pos","PPG","RPG","APG","RAPM"].map(function(h){return "<th>"+h+"</th>";}).join("");
-  rTbl.querySelector("tbody").innerHTML = miniRoster.length ? miniRoster.map(function(p) {
-    var rapmVal = p.rapm != null ? Number(p.rapm).toFixed(2) : "\u2013";
-    var nameLink = '<a href="#" onclick="ppNavigateToPlayer(\''+p.id+'\');return false;" style="color:var(--accent);text-decoration:none;">'+p.name+'</a>';
-    return "<tr><td style='text-align:left'>"+nameLink+"</td><td>"+(p.pos||"")+"</td><td>"
-      +(p.ppg!=null?Number(p.ppg).toFixed(1):"\u2013")+"</td><td>"
-      +(p.rpg!=null?Number(p.rpg).toFixed(1):"\u2013")+"</td><td>"
-      +(p.apg!=null?Number(p.apg).toFixed(1):"\u2013")+"</td><td>"+rapmVal+"</td></tr>";
-  }).join("") : '<tr><td colspan="6" style="color:var(--text-dim)">No roster data</td></tr>';
+  tpRenderMiniRoster();
 
   /* Last 10 games */
   var last10 = tpGames.slice(0,10);
@@ -6386,6 +6529,32 @@ document.getElementById("tpWhatifReset").addEventListener("click", function() {
   var w=0,l=0; tpGames.forEach(function(g){if(g._won)w++;else l++;}); tpRenderResumeSim(w,l);
 });
 
+/* Where a team stands in the projected field: "in", "F4O", "N4O" or "OUT" (null:
+   no projected bracket yet). Today's is the projected bracket's own label; with
+   what-if picks it moves by how many at-large contenders the new at-large odds pass
+   (or fall behind) in the season simulation. Conference leaders (today's automatic
+   bids) stay in. */
+function tpFieldStatus(abbr, makeNow, makeNew) {
+  var me = null;
+  (DATA || []).forEach(function(t){ if (t.team_abbr === abbr) me = t; });
+  if (!me || isPreseason()) return null;
+  if (me.bracket === "auto") return "in";
+  var pool = DATA.filter(function(t){ return t.bracket !== "auto" && t.rank_slct != null && t.team_abbr !== abbr; });
+  var slots = pool.filter(function(t){ return t.bracket === "at-large"; }).length + (me.bracket === "at-large" ? 1 : 0);
+  if (!slots) return null;
+  var label = { "at-large": "in", first_four_out: "F4O", next_four_out: "N4O" }[me.bracket] || "OUT";
+  if (makeNew === makeNow) return label;
+  var b0 = 1 + pool.filter(function(t){ return t.rank_slct < me.rank_slct; }).length;
+  /* kept inside today's label's range (a team the loss cap leaves out, etc.) */
+  var rng = { "in": [1, slots], F4O: [slots + 1, slots + 4], N4O: [slots + 5, slots + 8], OUT: [slots + 9, 1e9] }[label];
+  b0 = Math.min(Math.max(b0, rng[0]), rng[1]);
+  var mk = function(t){ var x = SIM[t.team_abbr]; return x ? (x.make_pct || 0) : 0; };
+  var r0 = pool.filter(function(t){ return mk(t) > makeNow; }).length;
+  var r1 = pool.filter(function(t){ return mk(t) > makeNew; }).length;
+  var b = b0 + (r1 - r0);
+  return b <= slots ? "in" : b <= slots + 4 ? "F4O" : b <= slots + 8 ? "N4O" : "OUT";
+}
+
 function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
   var MAX_LOSSES = 17;
   var selectedWins=0, selectedLosses=0, deltaWab=0;
@@ -6521,16 +6690,28 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
   } else if (selectedWins+selectedLosses>0) { makeEl.textContent="N/A"; makeDEl.textContent="No sim data"; makeDEl.className="wc-delta flat"; }
   else { makeEl.textContent=currentMakePct.toFixed(1)+"%"; makeDEl.textContent="Current"; makeDEl.className="wc-delta flat"; }
 
-  /* Seed card */
+  /* Seed card: the seed when the team is in the projected field; otherwise where it
+     stands (F4O / N4O / OUT), with its average seed in the sims it got in as a note */
   var seedEl = document.getElementById("tpWiSeed"), seedDEl = document.getElementById("tpWiSeedDelta");
-  if (projSeed!=null && (selectedWins+selectedLosses>0)) {
+  var picked = selectedWins + selectedLosses > 0;
+  var stNow = tpFieldStatus(tpSelectedTeam, currentMakePct, currentMakePct);
+  var stNew = picked ? (projMake != null ? tpFieldStatus(tpSelectedTeam, currentMakePct, projMake) : stNow) : stNow;
+  if (losses + selectedLosses >= MAX_LOSSES) stNew = "OUT";
+  var ifIn = function(sd) { return sd != null ? "if in: " + sd.toFixed(1) : ""; };
+  if (stNew && stNew !== "in") {
+    seedEl.textContent = stNew;
+    if (picked && stNow === "in") { seedDEl.textContent = "▼ was " + (currentSeed != null ? currentSeed.toFixed(1) : "in"); seedDEl.className = "wc-delta down"; }
+    else if (picked && stNow !== stNew) { seedDEl.textContent = (["OUT","N4O","F4O"].indexOf(stNew) > ["OUT","N4O","F4O"].indexOf(stNow) ? "▲ was " : "▼ was ") + stNow; seedDEl.className = "wc-delta " + (["OUT","N4O","F4O"].indexOf(stNew) > ["OUT","N4O","F4O"].indexOf(stNow) ? "up" : "down"); }
+    else { seedDEl.textContent = ifIn(picked ? projSeed : currentSeed) || (picked ? "No change" : "Current"); seedDEl.className = "wc-delta flat"; }
+  } else if (projSeed!=null && picked) {
     seedEl.textContent = projSeed.toFixed(1);
-    if (currentSeed!=null) {
+    if (stNow && stNow !== "in") { seedDEl.textContent = "▲ was " + stNow; seedDEl.className = "wc-delta up"; }
+    else if (currentSeed!=null) {
       var dSeed = projSeed-currentSeed;
       if (Math.abs(dSeed)<0.05) { seedDEl.textContent="No change"; seedDEl.className="wc-delta flat"; }
       else { seedDEl.textContent=(dSeed<0?"▲ ":"▼ +")+dSeed.toFixed(1); seedDEl.className="wc-delta "+(dSeed<0?"up":"down"); }
     } else { seedDEl.textContent=""; seedDEl.className="wc-delta"; }
-  } else if (selectedWins+selectedLosses>0) { seedEl.textContent="N/A"; seedDEl.textContent="No sim data"; seedDEl.className="wc-delta flat"; }
+  } else if (picked) { seedEl.textContent="N/A"; seedDEl.textContent="No sim data"; seedDEl.className="wc-delta flat"; }
   else { seedEl.textContent=currentSeed!=null?currentSeed.toFixed(1):"\u2013"; seedDEl.textContent="Current"; seedDEl.className="wc-delta flat"; }
 
   /* WAB card */
@@ -6558,26 +6739,43 @@ function tpRenderPath(futureGames, wins, losses) {
   var known = sbl.filter(function(b){ return b.sims >= minSims; }).sort(function(a, b){ return a.losses - b.losses; });
   if (!known.length) { el.innerHTML = ""; return; }
   var mono = [], run = 101;
-  known.forEach(function(b){ run = Math.min(run, b.make_pct); mono.push({ L: b.losses, make: run }); });
-  var tiers = [{ label: "Lock", p: 95 }, { label: "Likely in", p: 75 }, { label: "Coin flip", p: 50 }, { label: "Long shot", p: 20 }];
-  var rows = tiers.map(function(t) {
-    var ok = mono.filter(function(m){ return m.make >= t.p; });
-    var cell, fin = "–", odds = "–";
-    if (!ok.length) cell = '<span style="color:var(--text-dim)">out of reach</span>';
-    else {
-      var m = ok[ok.length - 1], L = Math.min(m.L, n);
-      cell = L >= n ? "any record" : (n - L) + "-" + L + " or better";
-      fin = (wins + n - L) + "-" + (losses + L);
-      odds = m.make.toFixed(0) + "%";
+  known.forEach(function(b){ run = Math.min(run, b.make_pct); mono.push({ L: Math.min(b.losses, n), make: run }); });
+  /* Each band is the records whose odds land in it, so a record shows up once: the
+     best band "X-Y or better", the worst "X-Y or worse", the ones between a range */
+  var bands = [{ label: "Lock", lo: 95, hi: 101, rng: "95%+" }, { label: "Likely in", lo: 75, hi: 95, rng: "75-94%" },
+               { label: "Leaning in", lo: 50, hi: 75, rng: "50-74%" }, { label: "Long shot", lo: 20, hi: 50, rng: "20-49%" },
+               { label: "Unlikely", lo: -1, hi: 20, rng: "under 20%" }];
+  var firstBand = -1, lastBand = -1;
+  bands.forEach(function(t, i) {
+    t.ms = mono.filter(function(m){ var v = Math.round(m.make); return v >= t.lo && v < t.hi; });   /* as shown: 94.6% is a 95% */
+    if (t.ms.length) { if (firstBand < 0) firstBand = i; lastBand = i; }
+  });
+  var rec = function(L) { return (n - L) + "-" + L; };
+  var fin = function(L) { return (wins + n - L) + "-" + (losses + L); };
+  var rows = bands.map(function(t, i) {
+    var dim = function(x){ return '<span style="color:var(--text-dim)">' + x + '</span>'; };
+    var cell, finCell = "–", odds = "–";
+    if (!t.ms.length) {
+      cell = dim(i < firstBand ? "out of reach" : i > lastBand ? "–" : "skipped: one loss takes the odds past it");
+    } else {
+      var best = t.ms[0], worst = t.ms[t.ms.length - 1];
+      if (i === firstBand && worst.L >= n) { cell = "any record"; finCell = "–"; }
+      else if (i === firstBand && i === lastBand) { cell = "any record"; }
+      else if (i === firstBand) { cell = rec(worst.L) + " or better"; finCell = fin(worst.L) + " or better"; }
+      else if (i === lastBand && i === bands.length - 1) { cell = rec(best.L) + " or worse"; finCell = fin(best.L) + " or worse"; }
+      else if (best.L === worst.L) { cell = rec(best.L); finCell = fin(best.L); }
+      else { cell = rec(worst.L) + " to " + rec(best.L); finCell = fin(worst.L) + " to " + fin(best.L); }
+      var hi = best.make, lo = worst.make;
+      odds = Math.round(lo) === Math.round(hi) ? hi.toFixed(0) + "%" : lo.toFixed(0) + "-" + hi.toFixed(0) + "%";
     }
-    return "<tr><td style='text-align:left'><b>" + t.label + "</b> <span style='color:var(--text-dim)'>(" + t.p + "%+)</span></td><td>" +
-           cell + "</td><td>" + fin + "</td><td>" + odds + "</td></tr>";
+    return "<tr><td style='text-align:left'><b>" + t.label + "</b> <span style='color:var(--text-dim)'>(" + t.rng + ")</span></td><td>" +
+           cell + "</td><td>" + finCell + "</td><td>" + odds + "</td></tr>";
   }).join("");
   el.innerHTML = '<h3 style="font-size:.92rem;margin:6px 0 6px">🧭 Path to the Field</h3>' +
     '<p class="pre-note" style="margin:0 0 8px">At-large odds by how the rest of the regular season goes (' + n +
-    ' games left), from the season simulation. Conference tournament games not included.</p>' +
+    ' games left), from the season simulation: each band is the records that land the odds there. Conference tournament games not included.</p>' +
     '<div style="overflow-x:auto"><table class="tp-table" style="max-width:560px"><thead><tr><th style="text-align:left">Target</th>' +
-    '<th>Rest of season</th><th>Final record</th><th>At-large odds there</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    '<th>Rest of season</th><th>Final record</th><th>At-large odds</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
 }
 
 /* ---- Résumé twins ----
