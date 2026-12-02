@@ -1173,6 +1173,7 @@ footer {
       <div class="nav-sub-item" data-page="brack">My Bracket</div>
       <div class="nav-sub-item" data-page="bubble">Bubble Watch</div>
       <div class="nav-sub-item" data-page="seedOdds">Seed Odds</div>
+      <div class="nav-sub-item" data-page="confBids">Conference Bids</div>
       <div class="nav-sub-item" data-page="seedHistory">Seed History</div>
     </div>
 
@@ -1252,6 +1253,7 @@ footer {
 
   <!-- ===== TEAM RATINGS PANELS ===== -->
   <div class="panel" id="panelTeamRatings">
+    <div id="bubbleGames" style="display:none;margin-bottom:14px;"></div>
     <div id="quadNote" style="display:none;padding:8px 14px;margin-bottom:8px;font-size:.78rem;color:var(--text-dim);background:var(--surface);border:1px solid var(--border);border-radius:6px;">
       &#9432; These are the <strong style="color:var(--text)">official NCAA NET Quadrants</strong> with my own WAB calculation.
     </div>
@@ -1396,7 +1398,9 @@ footer {
             <div style="font-size:.72rem;" id="tpWiWabDelta"></div>
           </div>
         </div>
+        <div id="tpPathWrap" style="margin-bottom:14px;"></div>
       </div>
+      <div id="tpTwinsWrap" style="margin-bottom:14px;"></div>
       <div style="overflow-x:auto"><table class="tp-table" id="tpSchedTable"><thead></thead><tbody></tbody></table></div>
       <div style="margin:16px auto;position:relative;">
         <canvas id="tpSimCanvas" style="width:100%;height:300px;"></canvas>
@@ -1606,6 +1610,9 @@ footer {
       </div>
     </div>
   </div>
+
+  <!-- ===== CONFERENCE BIDS PANEL ===== -->
+  <div class="panel" id="panelConfBids"><div id="confBidsWrap"></div></div>
 
   <!-- ===== PRESEASON PROJECTIONS PANEL ===== -->
   <div class="panel" id="panelPreseason">
@@ -2080,7 +2087,7 @@ function getCols() {
 var SEASON_PAGES = {
   rank: "team_pages", quad: "team_pages", advOff: "team_pages", advDef: "team_pages",
   bubble: "team_pages", sheets: "team_pages", compare: "team_pages", brack: "team_pages",
-  seedOdds: "team_pages", confRatings: "team_pages", confDetail: "team_pages",
+  seedOdds: "team_pages", confBids: "team_pages", confRatings: "team_pages", confDetail: "team_pages",
   gameResults: "team_pages", predTracker: "team_pages", bpop: "team_pages", timeoutAnalysis: "team_pages",
   players: "player_pages"
 };
@@ -2230,7 +2237,7 @@ fetch(dataUrl("data.json"))
 
 fetch(dataUrl("sim_results.json"))
   .then(function(r){ return r.json(); })
-  .then(function(d){ SIM = {}; d.forEach(function(t){ t.seed_11_plus = (t.seed_11_pct||0)+(t.seed_12_pct||0)+(t.seed_13_pct||0)+(t.seed_14_pct||0)+(t.seed_15_pct||0)+(t.seed_16_pct||0); SIM[t.team_abbr] = t; }); tryRenderDashboard(); })
+  .then(function(d){ SIM = {}; d.forEach(function(t){ t.seed_11_plus = (t.seed_11_pct||0)+(t.seed_12_pct||0)+(t.seed_13_pct||0)+(t.seed_14_pct||0)+(t.seed_15_pct||0)+(t.seed_16_pct||0); SIM[t.team_abbr] = t; }); tryRenderDashboard(); if (activePage === "bubble") renderBubbleGames(); })
   .catch(function(){});
 
 /* games.min.json: games.json column-oriented ({cols, teams: {abbr: [[...]]}},
@@ -2317,9 +2324,6 @@ var gameFutureSortCol = "ball_score";
 var gameFutureSortAsc = false;
 var gameUpsetSortCol = "upset_score";
 var gameUpsetSortAsc = false;
-var GAME_HOME_ADV = 3.0;
-var GAME_AVG_POSS = 68.9;
-var GAME_SCORE_SCALE = 1.10;
 
 /* Game predictions for every remaining game (predictions.json, rebuilt daily by
    build_predictions.py from the current ratings -- or the preseason projection
@@ -2349,12 +2353,56 @@ function predictionFor(gameId, abbr) {
 function predictionText(gameId, aAbbr, aName, bName) {
   var p = predictionFor(gameId, aAbbr);
   if (!p) return null;
-  var a = Math.round(p.pts), b = Math.round(p.oppPts);
-  if (a === b) { if (p.pts >= p.oppPts) a += 1; else b += 1; }
+  return predictionTextFrom(p.pts, p.oppPts, p.win, aName, bName);
+}
+function predictionTextFrom(pts, oppPts, win, aName, bName) {
+  var a = Math.round(pts), b = Math.round(oppPts);
+  if (a === b) { if (pts >= oppPts) a += 1; else b += 1; }
   var aFav = a > b;
   return { text: (aFav ? aName : bName) + " " + Math.max(a, b) + " - " + Math.min(a, b) +
-                 " (" + Math.round(100 * (aFav ? p.win : 1 - p.win)) + "%)",
-           margin: p.pts - p.oppPts, win: p.win };
+                 " (" + Math.round(100 * (aFav ? win : 1 - win)) + "%)",
+           margin: pts - oppPts, win: win };
+}
+
+/* Standard normal CDF (Abramowitz-Stegun 7.1.26 erf, error < 2e-7). */
+function normCdf(x) {
+  var z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + 0.3275911 * z);
+  var erf = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+  return 0.5 * (1 + (x >= 0 ? erf : -erf));
+}
+
+/* The game-prediction formula (prediction_model.py), from predictions.json's meta:
+   its constants and every rated team's inputs [Off, Def, blended tempo, D1 games].
+   Every projected score the site computes itself (game preview, games without a
+   published prediction) goes through here, so it matches the published predictions.
+   adj: optional rating changes {homeOE, homeDE, awayOE, awayDE} (the preview's
+   injury tool). -> {home_pts, away_pts, poss, home_win} or null. */
+function modelPredict(homeAbbr, awayAbbr, neutral, adj) {
+  var M = PRED_META;
+  if (!M || !M.teams) return null;
+  var h = M.teams[homeAbbr], a = M.teams[awayAbbr];
+  if (!h || !a) return null;
+  adj = adj || {};
+  var ho = h[0] + (adj.homeOE || 0), hd = h[1] + (adj.homeDE || 0);
+  var ao = a[0] + (adj.awayOE || 0), ad = a[1] + (adj.awayDE || 0);
+  var poss = h[2] * a[2] / M.league_tempo;
+  var hp = ho * ad / 100 * M.league_eff / 100 * poss / 100 + M.total_bias / 2;
+  var ap = ao * hd / 100 * M.league_eff / 100 * poss / 100 + M.total_bias / 2;
+  /* early season: the margin stretched and a bigger home edge, fading with the prior's share w */
+  var w = (M.prior_games / (M.prior_games + h[3]) + M.prior_games / (M.prior_games + a[3])) / 2;
+  var stretch = M.early_stretch * w * (hp - ap) / 2;
+  hp += stretch; ap -= stretch;
+  if (!neutral) { var edge = M.home_pts + M.home_pts_early * w; hp += edge / 2; ap -= edge / 2; }
+  return { home_pts: hp, away_pts: ap, poss: poss, home_win: normCdf((hp - ap) / M.sigma) };
+}
+
+/* predictionText for a pairing with no published prediction (modelPredict). */
+function modelPredictionText(homeAbbr, awayAbbr, neutral, aAbbr, aName, bName) {
+  var p = modelPredict(homeAbbr, awayAbbr, neutral);
+  if (!p) return null;
+  var isHome = aAbbr === homeAbbr;
+  return predictionTextFrom(isHome ? p.home_pts : p.away_pts, isHome ? p.away_pts : p.home_pts,
+                            isHome ? p.home_win : 1 - p.home_win, aName, bName);
 }
 
 fetch(dataUrl("schedule.json"))
@@ -2514,6 +2562,112 @@ function buildQuadTip(abbr, quad, useNet) {
 /* Bubble Watch before the first game: no resumes yet, so the projected
    bubble from the preseason ratings -- the last at-large lines plus the
    first/next four out. Replaces the resume table until games are played. */
+/* Conference bids (conf_bids.json, simulate.py): every simulated field (at-large and
+   automatic bids) counted by conference -- expected bids, the distribution, the
+   chance of 2+, and each team's at-large odds. Next to it, the projected bracket's count. */
+var CONF_BIDS = null;
+fetch(dataUrl("conf_bids.json"))
+  .then(function(r){ return r.ok ? r.json() : null; })
+  .then(function(d){ CONF_BIDS = d; if (activePage === "confBids") renderConfBids(); })
+  .catch(function(){});
+
+function renderConfBids() {
+  var el = document.getElementById("confBidsWrap");
+  if (!el) return;
+  if (!CONF_BIDS || !CONF_BIDS.conferences) {
+    el.innerHTML = '<p class="pre-note">Conference bid projections appear after the next simulation run.</p>';
+    return;
+  }
+  var proj = {};
+  (DATA || []).forEach(function(t) {
+    if (t.bracket === "auto" || t.bracket === "at-large") proj[t.conference] = (proj[t.conference] || 0) + 1;
+  });
+  var byAbbr = {};
+  (DATA || []).forEach(function(t) { byAbbr[t.team_abbr] = t; });
+  var maxBids = 0;
+  CONF_BIDS.conferences.forEach(function(c) { Object.keys(c.dist).forEach(function(k) { if (c.dist[k] >= 1) maxBids = Math.max(maxBids, +k); }); });
+  var rows = CONF_BIDS.conferences.map(function(c) {
+    /* distribution as a strip of cells, one per bid count, shaded by probability */
+    var strip = "";
+    for (var k = 1; k <= Math.max(maxBids, 2); k++) {
+      var p = c.dist[String(k)] || 0;
+      strip += '<span title="' + k + ' bid' + (k > 1 ? 's' : '') + ': ' + p.toFixed(1) + '%" style="display:inline-block;width:22px;text-align:center;font-size:.68rem;' +
+        'border-radius:3px;margin-right:1px;background:rgba(56,139,253,' + Math.min(p / 60, 1).toFixed(2) + ');color:' + (p >= 30 ? '#fff' : 'var(--text-dim)') + '">' + k + '</span>';
+    }
+    var teams = c.teams.slice(0, 6).map(function(t) {
+      var name = _logoMap[t.abbr] || (byAbbr[t.abbr] || {}).team_displayName || t.abbr;
+      return '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + t.abbr + '\')">' + name + '</a> ' + t.make_pct.toFixed(0) + '%';
+    }).join(", ") + (c.teams.length > 6 ? ", \u2026" : "");
+    return '<tr><td style="text-align:left"><a href="javascript:void(0)" onclick="goToConfDetail(\'' + c.conference.replace(/'/g, "\\'") + '\')">' + c.conference + '</a></td>' +
+      '<td><b>' + c.avg_bids.toFixed(1) + '</b></td><td>' + (proj[c.conference] || 0) + '</td>' +
+      '<td>' + c.multi_bid_pct.toFixed(0) + '%</td><td style="text-align:left;white-space:nowrap">' + strip + '</td>' +
+      '<td style="text-align:left;font-size:.76rem;white-space:normal">' + (teams || '<span style="color:var(--text-dim)">\u2013</span>') + '</td></tr>';
+  }).join("");
+  el.innerHTML = '<p class="pre-note" style="margin:0 0 10px">How many NCAA tournament bids each conference gets in ' +
+    CONF_BIDS.n_sim.toLocaleString() + ' simulations of the rest of the season, counting at-large and automatic bids ' +
+    '(the automatic bid goes to the conference\'s best r\u00e9sum\u00e9: conference tournaments aren\'t simulated). ' +
+    'Projected = today\'s projected bracket. Teams: at-large odds.</p>' +
+    '<div style="overflow-x:auto"><table class="tp-table"><thead><tr><th style="text-align:left">Conference</th><th>Expected bids</th>' +
+    '<th>Projected</th><th>2+ bids</th><th style="text-align:left">Bids (shaded by chance)</th><th style="text-align:left">Teams (at-large odds)</th>' +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+
+/* Bubble Watch: the coming week's games with the most at-large odds at stake.
+   For each team in a game, the simulation's at-large odds if it wins vs if it
+   loses (sim_results by_game). A game's stakes: how far the two teams' odds are
+   expected to move -- P(win) x the change if it wins + P(loss) x the change if it
+   loses -- so a near-certain win with a big downside if it slipped (Iowa St. vs
+   Alcorn St.) doesn't outrank a real coin-flip bubble game. */
+function renderBubbleGames() {
+  var el = document.getElementById("bubbleGames");
+  if (!el) return;
+  if (activeTab !== "bubble" || !Object.keys(SIM).length || !Object.keys(PREDICTIONS).length) { el.style.display = "none"; return; }
+  var today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  var end = new Date(Date.parse(today + "T12:00:00Z") + 6 * 86400000).toISOString().slice(0, 10);
+  var games = [];
+  Object.keys(PREDICTIONS).forEach(function(gid) {
+    var g = PREDICTIONS[gid];
+    if (!g.date || g.date < today || g.date > end) return;
+    var side = function(abbr) {
+      var s = SIM[abbr], b = s && s.by_game && s.by_game[gid];
+      if (!b || b[1] == null || b[2] == null) return null;
+      return { abbr: abbr, now: s.make_pct, win: b[1], loss: b[2],
+               swing: b[0] * Math.abs(b[1] - s.make_pct) + (1 - b[0]) * Math.abs(b[2] - s.make_pct) };
+    };
+    var h = side(g.home), a = side(g.away);
+    if (!h && !a) return;
+    var stakes = (h ? h.swing : 0) + (a ? a.swing : 0);
+    if (stakes < 2) return;
+    games.push({ g: g, home: h, away: a, stakes: stakes });
+  });
+  if (!games.length) { el.style.display = "none"; return; }
+  games.sort(function(x, y) { return y.stakes - x.stakes; });
+  games = games.slice(0, 15);
+  var byAbbr = {};
+  (DATA || []).forEach(function(t) { byAbbr[t.team_abbr] = t; });
+  var name = function(abbr) { var t = byAbbr[abbr] || {}; return _logoMap[abbr] || t.team_displayName || abbr; };
+  var cell = function(s, abbr) {
+    if (!s) return '<td style="text-align:left">' + name(abbr) + ' <span style="color:var(--text-dim)">–</span></td>';
+    return '<td style="text-align:left">' + (ppLogoImg(abbr, 16) || "") + ' <a href="javascript:void(0)" onclick="goToTeamPage(\'' + abbr + '\')">' +
+      name(abbr) + '</a> <b>' + s.now.toFixed(0) + '%</b> <span style="color:var(--text-dim);font-size:.74rem">(W ' +
+      s.win.toFixed(0) + '% / L ' + s.loss.toFixed(0) + '%)</span></td>';
+  };
+  var rows = games.map(function(x) {
+    var g = x.g, d = g.date.split("-");
+    var pred = predictionText(g.game_id, g.home, name(g.home), name(g.away));
+    return '<tr><td>' + parseInt(d[1]) + "/" + parseInt(d[2]) + '</td>' + cell(x.away, g.away) +
+      '<td style="color:var(--text-dim)">' + (g.neutral ? "vs" : "@") + '</td>' + cell(x.home, g.home) +
+      '<td style="text-align:left;font-size:.76rem">' + (pred ? pred.text : "–") + '</td>' +
+      '<td><b>' + x.stakes.toFixed(0) + '</b></td></tr>';
+  }).join("");
+  el.innerHTML = '<h3 style="font-size:.92rem;margin:0 0 4px">🔥 Biggest Bubble Games This Week</h3>' +
+    '<p class="pre-note" style="margin:0 0 8px">Each team\'s at-large odds now, and if it wins (W) or loses (L), from the season simulation. ' +
+    'Stakes = how far the two teams\' odds are expected to move on the result, in percentage points.</p>' +
+    '<div style="overflow-x:auto"><table class="tp-table"><thead><tr><th>Date</th><th style="text-align:left">Away</th><th></th>' +
+    '<th style="text-align:left">Home</th><th style="text-align:left">Prediction</th><th>Stakes</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  el.style.display = "";
+}
+
 function renderPreseasonBubble(q) {
   var teams = PRESEASON.teams.filter(function(t) {
     return (t.bracket === "at-large" && t.seed_line >= 9) || t.bracket === "first_four_out" || t.bracket === "next_four_out";
@@ -2651,6 +2805,7 @@ function render() {
   tbody.innerHTML = frags.join("");
   document.getElementById("rowCount").textContent = rows.length + " teams";
   if (activeTab === "bubble" && isPreseason()) renderPreseasonBubble(q);
+  renderBubbleGames();
   document.getElementById("mainTable").classList.toggle("adv-mode", activeTab === "advOff" || activeTab === "advDef");
 }
 
@@ -4086,6 +4241,13 @@ function renderPlayers() {
 /* ================================================================
    GAME RESULTS (EMBEDDED)
    ================================================================ */
+/* Upset score: points better than projected, for underdog wins; with the winner's
+   pre-game chance when the locked prediction has it ("+11.0 (18%)") */
+function fmtUpset(v, r) {
+  if (v == null) return "\u2013";
+  var pct = r && r._upset_win != null ? ' <span style="color:var(--text-dim);font-size:.74rem">(' + Math.round(100 * r._upset_win) + '%)</span>' : "";
+  return "+" + v.toFixed(1) + pct;
+}
 var GAME_COLS = [
   { key: "winner_name", label: "Winner", align: "left" },
   { key: "loser_name", label: "Loser", align: "left" },
@@ -4093,9 +4255,9 @@ var GAME_COLS = [
   { key: "winner_loc", label: "Loc" },
   { key: "matchup_conf", label: "Conf", align: "left" },
   { key: "expected_margin", label: "Projected Score", align: "left" },
-  { key: "upset_score", label: "Upset Score", fmt: function(v){return v!=null?(v>=0?"+":"")+v.toFixed(1):"\u2013";}, cls: function(v){return v!=null?(v>0?"net-pos":"net-neg"):"";} },
-  { key: "ball_score", label: "Ball Score", fmt: function(v){return v!=null?v.toFixed(1):"\u2013";}, heat: "high" },
-  { key: "bubble_impact", label: "Bubble Impact", fmt: function(v){return v!=null?v.toFixed(1):"\u2013";}, heat: "high" }
+  { key: "upset_score", label: "Upset Score", fmt: fmtUpset, cls: function(v){return v!=null?"net-pos":"";} },
+  { key: "ball_score", label: "Ball Score", fmt: function(v){return v!=null?v.toFixed(0):"\u2013";}, heat: "high" },
+  { key: "bubble_impact", label: "Bubble Impact", fmt: function(v, r){return v!=null?'<span title="'+((r&&r._bubble_tip)||"")+'" style="cursor:help">'+v.toFixed(1)+'</span>':"\u2013";}, heat: "high" }
 ];
 var GAME_FUTURE_COLS = [
   { key: "away_name", label: "Away", align: "left" },
@@ -4103,7 +4265,7 @@ var GAME_FUTURE_COLS = [
   { key: "matchup_conf", label: "Conf", align: "left" },
   { key: "time", label: "Time" },
   { key: "expected_result", label: "Projected Score", align: "left" },
-  { key: "ball_score", label: "Ball Score", fmt: function(v){return v!=null?v.toFixed(1):"\u2013";}, heat: "high" },
+  { key: "ball_score", label: "Ball Score", fmt: function(v){return v!=null?v.toFixed(0):"\u2013";}, heat: "high" },
   { key: "bubble_impact", label: "Bubble Impact", fmt: function(v){return v!=null?v.toFixed(1):"\u2013";}, heat: "high" }
 ];
 var GAME_UPSET_COLS = [
@@ -4115,15 +4277,69 @@ var GAME_UPSET_COLS = [
   { key: "winner_loc", label: "Loc" },
   { key: "matchup_conf", label: "Conf", align: "left" },
   { key: "expected_margin", label: "Projected Score", align: "left" },
-  { key: "upset_score", label: "Upset Score", fmt: function(v){return v!=null?"+"+v.toFixed(1):"\u2013";}, cls: function(v){return "net-pos";} }
+  { key: "upset_score", label: "Upset Score", fmt: fmtUpset, cls: function(v){return "net-pos";} }
 ];
 
-function gameBubbleImpact(abbr1, abbr2) {
-  var s1 = SIM[abbr1], s2 = SIM[abbr2];
-  if (!s1 || !s2) return null;
-  var p1 = 1-Math.abs(((s1.make_pct||0))-50)/50;
-  var p2 = 1-Math.abs(((s2.make_pct||0))-50)/50;
-  return ((p1+p2)/2)*10;
+/* ---- Game ratings: ball score and bubble impact ----
+   Ball score (0-100): quality x competitiveness. Quality: the two teams' net
+   ratings weighted toward the weaker one (0.35 x better + 0.65 x weaker; two
+   +30 teams = 1, two -5 teams = 0). Competitiveness: an upcoming game's predicted
+   win chance (a coin flip counts fully, a sure thing not at all; 60% of the score
+   is quality alone), a finished game's final margin (overtime fully, 20+ points
+   not at all; half the score). So two top-20 teams in a coin flip outrank a top-5
+   team hosting a low-major, and a classic outranks a blowout. */
+function ballQuality(a, b) {
+  var w = 0.35 * Math.max(a, b) + 0.65 * Math.min(a, b);
+  return Math.min(Math.max((w + 5) / 35, 0), 1);
+}
+function ballScoreUpcoming(netH, netA, pHome) {
+  if (netH == null || netA == null) return null;
+  var c = pHome == null ? 0.5 : 1 - Math.abs(2 * pHome - 1);
+  return 100 * ballQuality(netH, netA) * (0.6 + 0.4 * c);
+}
+function ballScoreFinal(netW, netL, margin, ot) {
+  if (netW == null || netL == null) return null;
+  var c = ot ? 1 : Math.max(0, 1 - Math.abs(margin) / 20);
+  return 100 * ballQuality(netW, netL) * (0.5 + 0.5 * c);
+}
+/* an upcoming game's home win chance: the published prediction, else the formula */
+function gameHomeWin(gid, homeAbbr, awayAbbr, neutral) {
+  var p = PREDICTIONS[gid];
+  if (p && p.home_win != null) return p.home === homeAbbr ? p.home_win : 1 - p.home_win;
+  var m = modelPredict(homeAbbr, awayAbbr, neutral);
+  return m ? m.home_win : null;
+}
+/* Bubble impact, upcoming: how far a team's at-large odds are expected to move on
+   the result (the sim's by_game): P(win) x |odds if it wins - now| + P(loss) x
+   |odds if it loses - now|; a game's impact is the two teams' added up. */
+function gameSideStakes(abbr, gid) {
+  var s = SIM[abbr], b = s && s.by_game && s.by_game[gid];
+  if (!b || b[1] == null || b[2] == null) return null;
+  return { now: s.make_pct, win: b[1], loss: b[2],
+           swing: b[0] * Math.abs(b[1] - s.make_pct) + (1 - b[0]) * Math.abs(b[2] - s.make_pct) };
+}
+function gameExpectedImpact(gid, a, b) {
+  var x = gameSideStakes(a, gid), y = gameSideStakes(b, gid);
+  if (!x && !y) return null;
+  return (x ? x.swing : 0) + (y ? y.swing : 0);
+}
+/* Bubble impact, finished: the change that happened -- each team's at-large odds
+   the morning of the game (game_stakes.json, simulate.py) vs with this result.
+   Today's odds come after the result, so they can't say how much it mattered. */
+var GAME_STAKES = {};
+fetch(dataUrl("game_stakes.json"))
+  .then(function(r){ return r.ok ? r.json() : {}; })
+  .then(function(d){ GAME_STAKES = d || {}; if (activePage === "gameResults" && typeof renderPlayedGames === "function") renderPlayedGames(); })
+  .catch(function(){});
+function gameRealizedImpact(gid, winAbbr, loseAbbr) {
+  var e = GAME_STAKES[gid];
+  if (!e || !e.t) return null;
+  var w = e.t[winAbbr], l = e.t[loseAbbr];
+  var dw = w && w[1] != null ? w[1] - w[0] : null, dl = l && l[2] != null ? l[2] - l[0] : null;
+  if (dw == null && dl == null) return null;
+  var tip = function(abbr, x, after) { return abbr + " " + x[0].toFixed(0) + "% → " + after.toFixed(0) + "%"; };
+  return { value: Math.abs(dw || 0) + Math.abs(dl || 0),
+           tip: [dw != null ? tip(winAbbr, w, w[1]) : null, dl != null ? tip(loseAbbr, l, l[2]) : null].filter(Boolean).join(", ") };
 }
 
 function gameHeatColor(val, min, max) {
@@ -4196,7 +4412,7 @@ function renderWelcomeDashboard() {
         var lPts = teamWon ? oppPts : teamPts;
         var wI = teamWon ? tI : oI;
         var lI = teamWon ? oI : tI;
-        var ballScore = (wI.net_srs != null && lI.net_srs != null) ? wI.net_srs + lI.net_srs : null;
+        var ballScore = ballScoreFinal(wI.net_srs, lI.net_srs, wPts - lPts, (g.n_ot || 0) > 0);
         var gameId = g.game_id ? String(g.game_id).replace(/\.0$/, '') : null;
         yesterdayGames.push({
           wName: wName, lName: lName, wAbbr: wAbbr, lAbbr: lAbbr,
@@ -4421,24 +4637,11 @@ function renderWelcomeDashboard() {
         }
         var homeInfo = teamLookup[homeAbbr] || {}, awayInfo = teamLookup[awayAbbr] || {};
         var expectedResult = "\u2013";
-        var homeOE = homeInfo.OffEff_srs, homeDE = homeInfo.DefEff_srs, homeT = homeInfo.Tempo_srs;
-        var awayOE = awayInfo.OffEff_srs, awayDE = awayInfo.DefEff_srs, awayT = awayInfo.Tempo_srs;
-        var fPred = predictionText(fg.game_id, homeAbbr, homeName, awayName);
-        if (fPred) {
-          expectedResult = fPred.text;
-        } else if (homeOE != null && homeDE != null && awayOE != null && awayDE != null && homeT != null && awayT != null) {
-          var poss = homeT * awayT / GAME_AVG_POSS;
-          var adjHOE = homeOE, adjAOE = awayOE;
-          if (!fg.neutralSite) { adjHOE += GAME_HOME_ADV / 2; adjAOE -= GAME_HOME_ADV / 2; }
-          var hPP = Math.round(adjHOE * awayDE / 100 * poss / 100 * GAME_SCORE_SCALE);
-          var aPP = Math.round(adjAOE * homeDE / 100 * poss / 100 * GAME_SCORE_SCALE);
-          if (hPP === aPP) { if (adjHOE * awayDE >= adjAOE * homeDE) hPP += 1; else aPP += 1; }
-          var pFav = hPP >= aPP ? homeName : awayName;
-          var pHi = Math.max(hPP, aPP), pLo = Math.min(hPP, aPP);
-          expectedResult = pFav + " " + pHi + " - " + pLo;
-        }
-        var fBallScore = (homeInfo.net_srs != null && awayInfo.net_srs != null) ? homeInfo.net_srs + awayInfo.net_srs : null;
-        var fBubble = gameBubbleImpact(homeAbbr, awayAbbr);
+        var fPred = predictionText(fg.game_id, homeAbbr, homeName, awayName)
+          || modelPredictionText(homeAbbr, awayAbbr, fg.neutralSite, homeAbbr, homeName, awayName);
+        if (fPred) expectedResult = fPred.text;
+        var fBallScore = ballScoreUpcoming(homeInfo.net_srs, awayInfo.net_srs, gameHomeWin(fg.game_id, homeAbbr, awayAbbr, fg.neutralSite));
+        var fBubble = gameExpectedImpact(fg.game_id, homeAbbr, awayAbbr);
         fRows.push({
           away_name: awayName, away_abbr: awayAbbr, home_name: homeName, home_abbr: homeAbbr,
           expected_result: expectedResult, ball_score: fBallScore, bubble_impact: fBubble
@@ -4609,15 +4812,20 @@ function buildGameRow(g) {
   }
   /* no fallback: a projection computed from today's ratings would include
      this game's own result (only locked, pre-game predictions are shown) */
-  var ballScore=(winInfo.net_srs!=null&&loseInfo.net_srs!=null)?winInfo.net_srs+loseInfo.net_srs:null;
+  var ballScore=ballScoreFinal(winInfo.net_srs,loseInfo.net_srs,winPts-losePts,(g.n_ot||0)>0);
   var actualMargin=winPts-losePts;
-  var upsetScore=expectedMargin!=null?actualMargin-expectedMargin:null;
+  /* an upset: the projected loser won. Score = how many points better than projected;
+     plus the winner's pre-game chance (proj_win: the locked prediction) */
+  var upsetScore=(expectedMargin!=null&&expectedMargin<0)?actualMargin-expectedMargin:null;
+  var winChance=g.proj_win!=null?(teamWon?g.proj_win:1-g.proj_win):null;
+  var gid=g.game_id!=null?String(g.game_id).replace(/\.0$/,""):null;
+  var realized=gid?gameRealizedImpact(gid,winAbbr,loseAbbr):null;
   return {
     date:g.date,game_id:g.game_id,winner_name:winName,winner_abbr:winAbbr,loser_name:loseName,loser_abbr:loseAbbr,
     score:winPts+" - "+losePts,winner_loc:winLoc,matchup_conf:matchupConf,
     expected_margin:expectedMarginStr,_expected_margin_val:expectedMargin,
-    upset_score:upsetScore,ball_score:ballScore,
-    bubble_impact:gameBubbleImpact(winAbbr,loseAbbr)
+    upset_score:upsetScore,_upset_win:winChance,ball_score:ballScore,
+    bubble_impact:realized?realized.value:null,_bubble_tip:realized?realized.tip:null
   };
 }
 
@@ -4660,7 +4868,7 @@ function renderPlayedGames() {
   var tbody=document.getElementById("gamePlayedTbody"), frags=[];
   rows.forEach(function(r){
     var cells=GAME_COLS.map(function(c){
-      var v=r[c.key], display=c.fmt?c.fmt(v):(v!=null?v:"\u2013"), cls=c.cls?c.cls(v):"";
+      var v=r[c.key], display=c.fmt?c.fmt(v,r):(v!=null?v:"\u2013"), cls=c.cls?c.cls(v):"";
       var style="text-align:"+(c.align||"center");
       if(c.key==="winner_name"&&r.winner_abbr) display='<a href="javascript:void(0)" onclick="goToTeamPage(\''+r.winner_abbr.replace(/'/g, "\\'")+'\')" style="color:var(--accent);text-decoration:none">'+ppLogoImg(r.winner_abbr,18)+' '+display+'</a>';
       if(c.key==="loser_name"&&r.loser_abbr) display='<a href="javascript:void(0)" onclick="goToTeamPage(\''+r.loser_abbr.replace(/'/g, "\\'")+'\')" style="color:var(--accent);text-decoration:none">'+ppLogoImg(r.loser_abbr,18)+' '+display+'</a>';
@@ -4690,27 +4898,13 @@ function renderFutureGames() {
     var matchupConf=(homeConf&&awayConf&&homeConf===awayConf)?homeConf:"Non Conf";
     var homeInfo=GAME_TEAM_LOOKUP[homeAbbr]||{}, awayInfo=GAME_TEAM_LOOKUP[awayAbbr]||{};
     var expectedResult="\u2013", _expVal=null;
-    var homeOE=homeInfo.OffEff_srs,homeDE=homeInfo.DefEff_srs,homeT=homeInfo.Tempo_srs;
-    var awayOE=awayInfo.OffEff_srs,awayDE=awayInfo.DefEff_srs,awayT=awayInfo.Tempo_srs;
-    var gPred=predictionText(g.game_id,homeAbbr,homeName,awayName);
-    if(gPred){
-      expectedResult=gPred.text; _expVal=gPred.margin;
-    } else if(homeOE!=null&&homeDE!=null&&awayOE!=null&&awayDE!=null&&homeT!=null&&awayT!=null){
-      var poss=homeT*awayT/GAME_AVG_POSS;
-      var adjHOE=homeOE,adjAOE=awayOE;
-      if(!g.neutralSite){adjHOE+=GAME_HOME_ADV/2;adjAOE-=GAME_HOME_ADV/2;}
-      var hPP=Math.round(adjHOE*awayDE/100*poss/100*GAME_SCORE_SCALE);
-      var aPP=Math.round(adjAOE*homeDE/100*poss/100*GAME_SCORE_SCALE);
-      if(hPP===aPP){if(adjHOE*awayDE>=adjAOE*homeDE)hPP+=1;else aPP+=1;}
-      _expVal=hPP-aPP;
-      var pFav=hPP>=aPP?homeName:awayName;
-      var pHi=Math.max(hPP,aPP),pLo=Math.min(hPP,aPP);
-      expectedResult=pFav+" "+pHi+" - "+pLo;
-    }
-    var ballScore=(homeInfo.net_srs!=null&&awayInfo.net_srs!=null)?homeInfo.net_srs+awayInfo.net_srs:null;
+    var gPred=predictionText(g.game_id,homeAbbr,homeName,awayName)
+      ||modelPredictionText(homeAbbr,awayAbbr,g.neutralSite,homeAbbr,homeName,awayName);
+    if(gPred){ expectedResult=gPred.text; _expVal=gPred.margin; }
+    var ballScore=ballScoreUpcoming(homeInfo.net_srs,awayInfo.net_srs,gameHomeWin(g.game_id,homeAbbr,awayAbbr,g.neutralSite));
     var time="";
     if(g.time_detail){var m=g.time_detail.match(/(\d+):(\d+)\s*(AM|PM)/);if(m)time=m[0];else time=g.time_detail;}
-    rows.push({away_name:awayName,away_abbr:awayAbbr,home_name:homeName,home_abbr:homeAbbr,matchup_conf:matchupConf,time:time,expected_result:expectedResult,_expected_result_val:_expVal,ball_score:ballScore,bubble_impact:gameBubbleImpact(homeAbbr,awayAbbr)});
+    rows.push({away_name:awayName,away_abbr:awayAbbr,home_name:homeName,home_abbr:homeAbbr,matchup_conf:matchupConf,time:time,expected_result:expectedResult,_expected_result_val:_expVal,ball_score:ballScore,bubble_impact:gameExpectedImpact(g.game_id,homeAbbr,awayAbbr)});
   });
   rows.sort(function(a,b){var va=a[gameFutureSortCol],vb=b[gameFutureSortCol];if(va==null)return 1;if(vb==null)return -1;if(typeof va==="string"){va=va.toLowerCase();vb=(vb||"").toLowerCase();}return gameFutureSortAsc?(va>vb?1:va<vb?-1:0):(va<vb?1:va>vb?-1:0);});
   document.getElementById("gameCountLabel").textContent=rows.length+" upcoming games";
@@ -4721,7 +4915,7 @@ function renderFutureGames() {
   var tbody=document.getElementById("gameFutureTbody"), frags=[];
   rows.forEach(function(r){
     var cells=GAME_FUTURE_COLS.map(function(c){
-      var v=r[c.key], display=c.fmt?c.fmt(v):(v!=null?v:"\u2013"), cls=c.cls?c.cls(v):"";
+      var v=r[c.key], display=c.fmt?c.fmt(v,r):(v!=null?v:"\u2013"), cls=c.cls?c.cls(v):"";
       var style="text-align:"+(c.align||"center");
       if(c.key==="away_name"&&r.away_abbr) display='<a href="javascript:void(0)" onclick="goToTeamPage(\''+r.away_abbr.replace(/'/g, "\\'")+'\')" style="color:var(--accent);text-decoration:none">'+ppLogoImg(r.away_abbr,18)+' '+display+'</a>';
       if(c.key==="home_name"&&r.home_abbr) display='<a href="javascript:void(0)" onclick="goToTeamPage(\''+r.home_abbr.replace(/'/g, "\\'")+'\')" style="color:var(--accent);text-decoration:none">'+ppLogoImg(r.home_abbr,18)+' '+display+'</a>';
@@ -4756,7 +4950,7 @@ function renderGameUpsets() {
     r._rank=i+1;
     var cells=GAME_UPSET_COLS.map(function(c){
       var v=c.key==="_rank"?r._rank:r[c.key];
-      var display=c.fmt?c.fmt(v):(v!=null?v:"\u2013"), cls=c.cls?c.cls(v):"";
+      var display=c.fmt?c.fmt(v,r):(v!=null?v:"\u2013"), cls=c.cls?c.cls(v):"";
       var style="text-align:"+(c.align||"center");
       if(c.key==="winner_name"&&r.winner_abbr) display='<a href="javascript:void(0)" onclick="goToTeamPage(\''+r.winner_abbr.replace(/'/g, "\\'")+'\')" style="color:var(--accent);text-decoration:none">'+ppLogoImg(r.winner_abbr,18)+' '+display+'</a>';
       if(c.key==="loser_name"&&r.loser_abbr) display='<a href="javascript:void(0)" onclick="goToTeamPage(\''+r.loser_abbr.replace(/'/g, "\\'")+'\')" style="color:var(--accent);text-decoration:none">'+ppLogoImg(r.loser_abbr,18)+' '+display+'</a>';
@@ -4853,7 +5047,7 @@ var PAGE_TITLES = {
   advOff: "Advanced Offensive Stats", advDef: "Advanced Defensive Stats", bubble: "Bubble Watch",
   players: "Player Ratings (RAPM)", confRatings: "Conference Power Rankings",
   confDetail: "Conference View",
-  brack: "My Bracket", seedOdds: "Seed Odds", seedHistory: "Seed History", compare: "Comparison Tool", sheets: "Teamsheet Ranks",
+  brack: "My Bracket", seedOdds: "Seed Odds", confBids: "Conference Bids", seedHistory: "Seed History", compare: "Comparison Tool", sheets: "Teamsheet Ranks",
   gameResults: "Latest Game Results", gamePreview: "Game Preview", boxScore: "Box Score", blog: "Blog",
   predTracker: "Prediction Tracker",
   tpOverview: "Team Page — Overview", tpRoster: "Team Page — Roster",
@@ -4924,6 +5118,7 @@ function switchPage(page) {
   }
   else if (page === "brack") { document.getElementById("panelBrack").classList.add("active"); renderBracket(); }
   else if (page === "seedOdds") { document.getElementById("panelSeedOdds").classList.add("active"); renderSeedOdds(); }
+  else if (page === "confBids") { document.getElementById("panelConfBids").classList.add("active"); renderConfBids(); }
   else if (page === "preseason") { document.getElementById("panelPreseason").classList.add("active"); renderPreseason(); }
   else if (page === "prePlayers") { document.getElementById("panelPrePlayers").classList.add("active"); renderPrePlayers(); }
   else if (page === "seedHistory") { document.getElementById("panelSeedHistory").classList.add("active"); renderSeedHistory(); }
@@ -6015,6 +6210,9 @@ document.getElementById("tpSubOff").addEventListener("click", function(){ tpActi
 document.getElementById("tpSubDef").addEventListener("click", function(){ tpActiveView="def"; document.querySelectorAll("#tpSubGameLog .compare-toggle").forEach(function(b){b.classList.remove("active");}); this.classList.add("active"); tpRenderGameLog(); });
 
 /* ---- Resume Simulator ---- */
+/* WAB for one game: build_site.py's formula (logistic K 0.17, home 3.0 per 100
+   possessions), which reproduces the NCAA's official WAB -- not the game-prediction
+   model, on purpose (see build_site.py). */
 function tpComputeWabForGame(oppSrs, homeAway, bubbleEM) {
   var K=0.17, HOME_ADV=3.0, AVG_POSS=68.9;
   var locAdj = homeAway==="home" ? HOME_ADV : homeAway==="away" ? -HOME_ADV : 0;
@@ -6024,34 +6222,50 @@ function tpComputeWabForGame(oppSrs, homeAway, bubbleEM) {
   return { wabWin: 1.0 - pBubble, wabLoss: 0.0 - pBubble };
 }
 
-/* Win probability from net ratings and location -- simulate.py's model. */
-function tpWinP(teamEm, oppEm, homeAway) {
-  var loc = homeAway === "home" ? 3.0 : homeAway === "away" ? -3.0 : 0;
-  return 1 / (1 + Math.exp(-0.17 * (teamEm - oppEm + loc) * 0.689));
+/* The game model on net ratings -- simulate.py's, with the prediction model's
+   calibration (predictions.json meta; these defaults until it loads): expected
+   margin stretch * (team - opp) * 0.689 + home edge, both larger early in the
+   season (w = the preseason prior's share of the two ratings), normal with SD
+   sigma. -> {z, c}: P(win) = normCdf(z); c = dz / d(team rating). */
+function tpGameZ(teamEm, oppEm, homeAway, oppAbbr) {
+  var M = PRED_META || {}, T = M.teams || {};
+  var H = M.home_pts != null ? M.home_pts : 2.40, He = M.home_pts_early != null ? M.home_pts_early : 2.72;
+  var es = M.early_stretch != null ? M.early_stretch : 0.162, sd = M.sigma || 11.59, k = M.prior_games || 4;
+  var gT = T[tpSelectedTeam] ? T[tpSelectedTeam][3] : (tpTeamInfo.games_count || 0);
+  var gO = T[oppAbbr] ? T[oppAbbr][3] : ((tpAllTeams[oppAbbr] || {}).games_count || 0);
+  var w = (k / (k + gT) + k / (k + gO)) / 2;
+  var loc = homeAway === "home" ? 1 : homeAway === "away" ? -1 : 0;
+  var c = (1 + es * w) * 0.689 / sd;
+  return { z: c * (teamEm - oppEm) + (H + He * w) * loc / sd, c: c };
+}
+function tpWinP(teamEm, oppEm, homeAway, oppAbbr) {
+  return normCdf(tpGameZ(teamEm, oppEm, homeAway, oppAbbr).z);
 }
 /* The team's rating after the results picked in the what-if: weighs them
    against how uncertain its rating is now -- posterior mode of a normal
    prior (SD 1/sqrt(1/6.3^2 + games/16.8^2), as in simulate.py: wide before
-   the season, narrow by February) and a logistic game model. An 0-10 start
-   moves a preseason rating a long way; in February the same picks move it
-   far less. */
+   the season, narrow by February) and the game model above (Fisher scoring).
+   An 0-10 start moves a preseason rating a long way; in February the same
+   picks move it far less. */
 function tpUpdatedRating(futureGames, selections) {
   var r0 = tpNet(tpSelectedTeam);
   if (r0 == null) return null;
   var gp = tpTeamInfo.games_count || 0;
   var prec = 1 / (6.3 * 6.3) + gp / (16.8 * 16.8);
-  var g = 0.17 * 0.689, r = r0;
-  for (var it = 0; it < 8; it++) {
-    var grad = -(r - r0) * prec, hess = -prec;
+  var r = r0;
+  for (var it = 0; it < 10; it++) {
+    var grad = -(r - r0) * prec, info = prec;
     futureGames.forEach(function(gm, i) {
       var sel = selections[i];
       var on = tpNet(gm.opp_abbr);
       if (!sel || on == null) return;
-      var pw = tpWinP(r, on, gm.neutralSite ? "neutral" : gm.homeAway);
-      grad += g * ((sel === "win" ? 1 : 0) - pw);
-      hess -= g * g * pw * (1 - pw);
+      var g = tpGameZ(r, on, gm.neutralSite ? "neutral" : gm.homeAway, gm.opp_abbr);
+      var pw = Math.min(Math.max(normCdf(g.z), 1e-9), 1 - 1e-9);
+      var dens = Math.exp(-g.z * g.z / 2) / Math.sqrt(2 * Math.PI);
+      grad += g.c * dens * (sel === "win" ? 1 / pw : -1 / (1 - pw));
+      info += g.c * g.c * dens * dens / (pw * (1 - pw));
     });
-    r -= grad / hess;
+    r += grad / info;
   }
   return r;
 }
@@ -6077,12 +6291,12 @@ function tpRenderResumeSim(wins, losses) {
   if (simNote) simNote.style.display = isPreseason() ? "" : "none";
   var thead = document.getElementById("tpSchedTable").querySelector("thead");
   var tbody = document.getElementById("tpSchedTable").querySelector("tbody");
-  var AVG_POSS = 68.9, HOME_ADV_WAB = 3.0, SCORE_SCALE = 1.10;
 
   if (!futureGames.length) {
     thead.innerHTML = "";
     tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-dim)">No upcoming games found</td></tr>';
     document.getElementById("tpWhatifWrap").style.display = "none";
+    tpRenderTwins();  /* the twins still apply with no games left (Selection Sunday) */
     return;
   }
   document.getElementById("tpWhatifWrap").style.display = "block";
@@ -6114,24 +6328,12 @@ function tpRenderResumeSim(wins, losses) {
 
     /* Projected score */
     var expectedStr = "\u2013";
-    var teamOE=tpTeamInfo.OffEff_srs, teamDE=tpTeamInfo.DefEff_srs, teamT=tpTeamInfo.Tempo_srs;
-    var oppOE=opp?opp.OffEff_srs:null, oppDE=opp?opp.DefEff_srs:null, oppT=opp?opp.Tempo_srs:null;
-    var simPred = predictionText(g.game_id, tpSelectedTeam, tpTeamInfo.team_displayName||tpSelectedTeam, oppName);
-    if (simPred) {
-      expectedStr = simPred.text;
-    } else if (teamOE!=null && teamDE!=null && oppOE!=null && oppDE!=null && teamT!=null && oppT!=null) {
-      var posn = teamT*oppT/AVG_POSS;
-      var adjTeamOE=teamOE, adjOppOE=oppOE;
-      if (g.homeAway==="home") { adjTeamOE+=HOME_ADV_WAB/2; adjOppOE-=HOME_ADV_WAB/2; }
-      else if (g.homeAway==="away") { adjTeamOE-=HOME_ADV_WAB/2; adjOppOE+=HOME_ADV_WAB/2; }
-      var teamProjPtsRaw = adjTeamOE*oppDE/100*posn/100*SCORE_SCALE;
-      var oppProjPtsRaw = adjOppOE*teamDE/100*posn/100*SCORE_SCALE;
-      var teamProjPts = Math.round(teamProjPtsRaw);
-      var oppProjPts = Math.round(oppProjPtsRaw);
-      if (teamProjPts===oppProjPts) { if(teamProjPtsRaw>=oppProjPtsRaw) teamProjPts+=1; else oppProjPts+=1; }
-      var projFav = teamProjPts>=oppProjPts ? (tpTeamInfo.team_displayName||tpSelectedTeam) : oppName;
-      expectedStr = projFav+" "+Math.max(teamProjPts,oppProjPts)+" - "+Math.min(teamProjPts,oppProjPts);
-    }
+    var tpName = tpTeamInfo.team_displayName||tpSelectedTeam;
+    var tpAway = g.homeAway==="away";
+    var simPred = predictionText(g.game_id, tpSelectedTeam, tpName, oppName)
+      || modelPredictionText(tpAway ? g.opp_abbr : tpSelectedTeam, tpAway ? tpSelectedTeam : g.opp_abbr,
+                             g.neutralSite, tpSelectedTeam, tpName, oppName);
+    if (simPred) expectedStr = simPred.text;
 
     /* WAB */
     var wabWin="\u2013", wabLoss="\u2013", wabWinCls="", wabLossCls="";
@@ -6171,6 +6373,8 @@ function tpRenderResumeSim(wins, losses) {
   });
 
   tpUpdateWhatIf(wins, losses, futureGames, bubbleEM);
+  tpRenderPath(futureGames, wins, losses);
+  tpRenderTwins();
 
   /* Render sim chart */
   setTimeout(function(){ tpRenderSimChart(); }, 50);
@@ -6232,7 +6436,7 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
     futureGames.forEach(function(gm, i) {
       var on = tpNet(gm.opp_abbr);
       if (tpWhatifSelections[i] || on == null) return;
-      expL += 1 - tpWinP(rUpd, on, gm.neutralSite ? "neutral" : gm.homeAway); nU++;
+      expL += 1 - tpWinP(rUpd, on, gm.neutralSite ? "neutral" : gm.homeAway, gm.opp_abbr); nU++;
     });
     if (nU) pLoss = Math.min(Math.max(expL / nU, 0.01), 0.99);
   }
@@ -6277,8 +6481,33 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
     return { make: wTotal>0 ? wMake/wTotal : null, seed: wSeedW>0 ? wSeed/wSeedW : null };
   }
 
-  var effectiveLosses = Math.max(0, Math.min(totalGames, selectedLosses+lossShift));
-  var proj = weightedProjection(effectiveLosses);
+  /* The simulation's own answer when it has one (sim_results by_game: make% and
+     avg seed in the sims where the team won / lost each remaining game). One pick
+     is exact; several combine as each pick's shift from the baseline (make% in
+     log-odds, seed in seed lines), a pick resting on few sims shrunk toward the
+     baseline. So a near-certain win (Michigan over MVSU) leaves the odds where
+     they were. Without it (an older sim file): the seed_by_losses estimate. */
+  var byGame = tpSimTeam && tpSimTeam.by_game, proj = null;
+  if (byGame && (selectedWins + selectedLosses > 0)) {
+    var nSim = totalSims || 40000;
+    var logit = function(p) { p = Math.min(Math.max(p, 0.0005), 0.9995); return Math.log(p / (1 - p)); };
+    var base = currentMakePct / 100, L = logit(base), seedShift = 0, used = 0;
+    futureGames.forEach(function(g, i) {
+      var sel = tpWhatifSelections[i], bg = byGame[g.game_id];
+      if (!sel || !bg) return;
+      var won = sel === "win", n = nSim * (won ? bg[0] : 1 - bg[0]), k = n / (n + 10);
+      var m = won ? bg[1] : bg[2], sd = won ? bg[3] : bg[4];
+      if (m != null) L += k * (logit(m / 100) - logit(base));
+      if (sd != null && currentSeed != null) seedShift += k * (sd - currentSeed);
+      used++;
+    });
+    if (used) proj = { make: 100 / (1 + Math.exp(-L)),
+                       seed: currentSeed != null ? Math.min(Math.max(currentSeed + seedShift, 1), 16) : null };
+  }
+  if (!proj) {
+    var effectiveLosses = Math.max(0, Math.min(totalGames, selectedLosses+lossShift));
+    proj = weightedProjection(effectiveLosses);
+  }
   var projMake = (losses+selectedLosses>=MAX_LOSSES) ? 0 : proj.make;
   var projSeed = (losses+selectedLosses>=MAX_LOSSES) ? null : proj.seed;
 
@@ -6311,6 +6540,91 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
     if (Math.abs(deltaWab)<0.005) { wabDEl.textContent="No change"; wabDEl.className="wc-delta flat"; }
     else { wabDEl.textContent=(deltaWab>0?"▲ +":"▼ ")+deltaWab.toFixed(2); wabDEl.className="wc-delta "+(deltaWab>0?"up":"down"); }
   } else { wabEl.textContent=(currentWab>=0?"+":"")+currentWab.toFixed(2); wabDEl.textContent="Current"; wabDEl.className="wc-delta flat"; }
+}
+
+/* ---- Path to the field ----
+   The rest-of-season record that gets a team to a given chance of an at-large
+   bid, from the simulation's odds by remaining losses (seed_by_losses). Loss
+   counts with few sims are skipped, and the odds are kept non-increasing in
+   losses (sim noise can wiggle). Remaining regular-season games only. */
+function tpRenderPath(futureGames, wins, losses) {
+  var el = document.getElementById("tpPathWrap");
+  if (!el) return;
+  var sbl = (tpSimTeam && tpSimTeam.seed_by_losses) || [];
+  var n = futureGames.length;
+  var total = sbl.reduce(function(s, b){ return s + b.sims; }, 0);
+  if (!sbl.length || !n || !total) { el.innerHTML = ""; return; }
+  var minSims = Math.max(30, 0.002 * total);
+  var known = sbl.filter(function(b){ return b.sims >= minSims; }).sort(function(a, b){ return a.losses - b.losses; });
+  if (!known.length) { el.innerHTML = ""; return; }
+  var mono = [], run = 101;
+  known.forEach(function(b){ run = Math.min(run, b.make_pct); mono.push({ L: b.losses, make: run }); });
+  var tiers = [{ label: "Lock", p: 95 }, { label: "Likely in", p: 75 }, { label: "Coin flip", p: 50 }, { label: "Long shot", p: 20 }];
+  var rows = tiers.map(function(t) {
+    var ok = mono.filter(function(m){ return m.make >= t.p; });
+    var cell, fin = "–", odds = "–";
+    if (!ok.length) cell = '<span style="color:var(--text-dim)">out of reach</span>';
+    else {
+      var m = ok[ok.length - 1], L = Math.min(m.L, n);
+      cell = L >= n ? "any record" : (n - L) + "-" + L + " or better";
+      fin = (wins + n - L) + "-" + (losses + L);
+      odds = m.make.toFixed(0) + "%";
+    }
+    return "<tr><td style='text-align:left'><b>" + t.label + "</b> <span style='color:var(--text-dim)'>(" + t.p + "%+)</span></td><td>" +
+           cell + "</td><td>" + fin + "</td><td>" + odds + "</td></tr>";
+  }).join("");
+  el.innerHTML = '<h3 style="font-size:.92rem;margin:6px 0 6px">🧭 Path to the Field</h3>' +
+    '<p class="pre-note" style="margin:0 0 8px">At-large odds by how the rest of the regular season goes (' + n +
+    ' games left), from the season simulation. Conference tournament games not included.</p>' +
+    '<div style="overflow-x:auto"><table class="tp-table" style="max-width:560px"><thead><tr><th style="text-align:left">Target</th>' +
+    '<th>Rest of season</th><th>Final record</th><th>At-large odds there</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+
+/* ---- Résumé twins ----
+   The Selection Sunday résumés (2024-2026) most like this team's today, and what
+   the committee did with them (resume_twins.json, build_resume_twins.py). */
+var TWINS = null;
+fetch(dataUrl("resume_twins.json"))
+  .then(function(r){ return r.ok ? r.json() : {}; })
+  .then(function(d){ TWINS = d || {}; if (activePage === "tpResumeSim") tpRenderTwins(); })
+  .catch(function(){ TWINS = {}; });
+
+function tpRenderTwins() {
+  var el = document.getElementById("tpTwinsWrap");
+  if (!el) return;
+  var x = TWINS && TWINS[tpSelectedTeam];
+  if (!x || !x.twins || !x.twins.length) { el.innerHTML = ""; return; }
+  var t = tpTeamInfo || {};
+  var netNow = NET_RANKS[tpSelectedTeam] || t.rank_net;
+  var netLabel = NET_RANKS[tpSelectedTeam] ? "NET" : "NET*";
+  var q = function(w, l){ return (w || 0) + "-" + (l || 0); };
+  var badge = function(w) {
+    if (w.how === "out") return '<span class="bubble-out" style="padding:1px 6px;border-radius:4px">Out</span>';
+    if (w.how === "out-76") return '<span class="bubble-out" style="padding:1px 6px;border-radius:4px" title="One of that season\'s 8 best r\u00e9sum\u00e9s left out of the 68-team field: in at 76">Out \u00b7 in at 76</span>';
+    return '<span class="' + (w.how === "AQ" ? "bubble-aq" : "bubble-in") + '" style="padding:1px 6px;border-radius:4px">' +
+           (w.how === "AQ" ? "AQ" : "At-large") + " · " + w.seed + " seed</span>";
+  };
+  var head = '<tr><th style="text-align:left">Season</th><th style="text-align:left">Team</th><th>Outcome</th><th>' + netLabel +
+             '</th><th>WAB Rk</th><th>SOS Rk</th><th>Q1</th><th>Q2</th><th>Q3/Q4 L</th><th>Record</th></tr>';
+  var now = '<tr style="font-weight:700;background:var(--surface)"><td style="text-align:left">Now</td><td style="text-align:left">' +
+            (t.team_displayName || tpSelectedTeam) + '</td><td>–</td><td>' + (netNow || "–") + '</td><td>' + (t.rank_wab || "–") +
+            '</td><td>' + (t.rank_sos || "–") + '</td><td>' + q(t.q1_w, t.q1_l) + '</td><td>' + q(t.q2_w, t.q2_l) + '</td><td>' +
+            ((t.q3_l || 0) + (t.q4_l || 0)) + '</td><td>' + (t.record || "–") + '</td></tr>';
+  var rows = x.twins.map(function(w) {
+    return '<tr><td style="text-align:left">' + (w.season - 1) + "-" + String(w.season).slice(2) + '</td><td style="text-align:left">' + w.team +
+           '</td><td>' + badge(w) + '</td><td>' + w.NET + '</td><td>' + w.WAB + '</td><td>' + (w.SOS || "–") + '</td><td>' + w.Q1 +
+           '</td><td>' + w.Q2 + '</td><td>' + w.Q34L + '</td><td>' + w.W + "-" + w.L + '</td></tr>';
+  }).join("");
+  var n76 = x.n_in_76 != null ? x.n_in_76 : x.n_in;
+  var summary = n76 + " of " + x.n + " in a 76-team field" + (n76 !== x.n_in ? " (" + x.n_in + " got into the 68)" : "") +
+                (x.avg_seed_in ? ", avg seed " + x.avg_seed_in : "");
+  el.innerHTML = '<h3 style="font-size:.92rem;margin:6px 0 6px">👯 Résumé Twins: ' + summary + '</h3>' +
+    '<p class="pre-note" style="margin:0 0 8px">The ' + x.n + ' Selection Sunday résumés from 2023-24 to 2025-26 most like this team\'s today ' +
+    '(NET, WAB and SOS ranks; Q1 wins, Q1+Q2 win share and Q3/Q4 losses per game) and what the committee did with them. ' +
+    'Those fields were 68 teams; \u201cin at 76\u201d marks each season\'s 8 best r\u00e9sum\u00e9s left out, which this year\'s 76-team field would take. ' +
+    'If the season ended today: early on, résumés are thin and the twins rough. One-bid-league automatic qualifiers aren\'t used as twins.' +
+    (netLabel === "NET*" ? " *Our rating rank until the official NET is published." : "") + '</p>' +
+    '<div style="overflow-x:auto"><table class="tp-table"><thead>' + head + '</thead><tbody>' + now + rows + '</tbody></table></div>';
 }
 
 /* ---- Chart helpers ---- */
@@ -6431,7 +6745,6 @@ function tpRenderAdjEChart() {
   var canvas = document.getElementById("tpAdjeCanvas");
   var setup = tpSetupCanvas(canvas);
   var ctx=setup.ctx, w=setup.w, h=setup.h;
-  var HOME_ADV=3.0;
   var chrono = tpGames.slice().reverse();
   var teamNetSrs = tpTeamInfo.net_srs || 0;
 
@@ -6441,8 +6754,10 @@ function tpRenderAdjEChart() {
     var actualAdjE=oe-de;
     var opp=tpAllTeams[g.opp_team_abbr];
     var oppNetSrs=opp?opp.net_srs||0:0;
-    var locAdj=g.homeAway==="home"?HOME_ADV:g.homeAway==="away"?-HOME_ADV:0;
-    var expectedAdjE=teamNetSrs-oppNetSrs+locAdj;
+    /* OffEff_game_adj / DefEff_game_adj already have the home edge taken out, so
+       the expectation is the neutral-court one (adding it again double-counted it:
+       home games read ~3 pts worse than they were, road games ~3 better) */
+    var expectedAdjE=teamNetSrs-oppNetSrs;
     return {diff:actualAdjE-expectedAdjE,actual:actualAdjE,expected:expectedAdjE};
   });
   var diffs = vals.map(function(v){return v?v.diff:null;});
@@ -8213,31 +8528,22 @@ function gpRecalcProjection() {
   homeAdj.details.forEach(function(d) { d.side = "home"; allDetails.push(d); });
 
   var aInfo = st.awayInfo, hInfo = st.homeInfo;
-  var aT = aInfo.Tempo_srs, hT = hInfo.Tempo_srs;
   var scoreEl = document.getElementById("gpProjScore");
   var spreadEl = document.getElementById("gpProjSpread");
   var wrapEl = document.getElementById("gpProjectedWrap");
-  if (!scoreEl || aT == null || hT == null) return;
-
-  var poss = aT * hT / GAME_AVG_POSS;
-  var haAdj = st.isNeutral ? 0 : GAME_HOME_ADV / 2;
+  /* the site's prediction formula (modelPredict), before and after the injuries */
+  var base = modelPredict(st.homeAbbr, st.awayAbbr, st.isNeutral);
+  var hurt = modelPredict(st.homeAbbr, st.awayAbbr, st.isNeutral,
+    { homeOE: homeOEAdj, homeDE: homeDEAdj, awayOE: awayOEAdj, awayDE: awayDEAdj });
+  if (!scoreEl || !base || !hurt) return;
+  var poss = base.poss;
 
   /* Baseline (no injuries) */
-  var bHOE = (hInfo.OffEff_srs || 0) + haAdj;
-  var bAOE = (aInfo.OffEff_srs || 0) - haAdj;
-  var bHDE = hInfo.DefEff_srs || 0;
-  var bADE = aInfo.DefEff_srs || 0;
-  var baseHome = bHOE * bADE / 100 * poss / 100 * GAME_SCORE_SCALE;
-  var baseAway = bAOE * bHDE / 100 * poss / 100 * GAME_SCORE_SCALE;
+  var baseHome = base.home_pts, baseAway = base.away_pts;
   var baseSpread = baseHome - baseAway;
 
   /* Adjusted */
-  var adjHOE = (hInfo.OffEff_srs || 0) + homeOEAdj + haAdj;
-  var adjAOE = (aInfo.OffEff_srs || 0) + awayOEAdj - haAdj;
-  var adjHDE = (hInfo.DefEff_srs || 0) + homeDEAdj;
-  var adjADE = (aInfo.DefEff_srs || 0) + awayDEAdj;
-  var newHome = adjHOE * adjADE / 100 * poss / 100 * GAME_SCORE_SCALE;
-  var newAway = adjAOE * adjHDE / 100 * poss / 100 * GAME_SCORE_SCALE;
+  var newHome = hurt.home_pts, newAway = hurt.away_pts;
   var newSpread = newHome - newAway;
 
   var awayName = aInfo.team_displayName || st.awayAbbr;
@@ -8369,17 +8675,14 @@ function renderGamePreview() {
 
   /* ── Projected score ── */
   var isNeutral = schedEntry ? schedEntry.neutralSite : false;
-  var hOE = homeInfo.OffEff_srs, hDE = homeInfo.DefEff_srs, hT = homeInfo.Tempo_srs;
-  var aOE = awayInfo.OffEff_srs, aDE = awayInfo.DefEff_srs, aT = awayInfo.Tempo_srs;
-  var projHome = null, projAway = null, spread = null;
-  if (hOE != null && hDE != null && aOE != null && aDE != null && hT != null && aT != null) {
-    var poss = hT * aT / GAME_AVG_POSS;
-    var adjHOE = hOE + (isNeutral ? 0 : GAME_HOME_ADV / 2);
-    var adjAOE = aOE - (isNeutral ? 0 : GAME_HOME_ADV / 2);
-    projHome = Math.round(adjHOE * aDE / 100 * poss / 100 * GAME_SCORE_SCALE);
-    projAway = Math.round(adjAOE * hDE / 100 * poss / 100 * GAME_SCORE_SCALE);
-    if (projHome === projAway) { if (adjHOE * aDE >= adjAOE * hDE) projHome += 1; else projAway += 1; }
-    spread = projHome - projAway;
+  var projHome = null, projAway = null, spread = null, poss = null;
+  var mp = modelPredict(homeAbbr, awayAbbr, isNeutral);  /* = the published prediction for a scheduled game */
+  if (mp) {
+    poss = mp.poss;
+    projHome = Math.round(mp.home_pts);
+    projAway = Math.round(mp.away_pts);
+    if (projHome === projAway) { if (mp.home_pts >= mp.away_pts) projHome += 1; else projAway += 1; }
+    spread = mp.home_pts - mp.away_pts;
   }
 
   html += '<div class="gp-projected" id="gpProjectedWrap">';
@@ -9765,7 +10068,7 @@ if (_ppTrendsSel) _ppTrendsSel.addEventListener("change", function() { ppDrawTre
     }
   }
   var teamPages = ["rank","advOff","advDef"];
-  var brackPages = ["sheets","quad","compare","brack","bubble","seedOdds","seedHistory"];
+  var brackPages = ["sheets","quad","compare","brack","bubble","seedOdds","confBids","seedHistory"];
   var tpPages = ["tpOverview","tpRoster","tpGameLog","tpResumeSim","tpTrends"];
   var ppPages = ["players","ppPage"];
   var gamePages = ["gameResults","boxScore","gamePreview","predTracker"];
