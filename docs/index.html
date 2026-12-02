@@ -516,8 +516,14 @@ tr.pre-dim td { color: var(--text-dim); }
 .compare-toggle-group { display: flex; gap: 6px; margin-left: auto; }
 /* Resume Simulator: What-If + Path to the Field, with the Rooting Guide beside them (below on narrow screens) */
 .tp-sim-row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
-.tp-sim-main { flex: 1 1 560px; min-width: 0; }
-.tp-root { flex: 0 1 440px; min-width: 300px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+/* the main column stops at its content's width (cards + Path table), so the guide sits right beside it */
+.tp-sim-main { flex: 1 1 580px; max-width: 620px; min-width: 0; }
+.tp-root { flex: 1 1 330px; max-width: 520px; min-width: 300px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+.tp-root-more { display: none; }
+.tp-root.open .tp-root-more { display: block; }
+.tp-root-toggle { background: none; border: none; color: var(--accent); cursor: pointer; font-size: .76rem; padding: 6px 0 0; }
+.tp-root details { font-size: .72rem; color: var(--text-dim); margin-top: 6px; }
+.tp-root summary { cursor: pointer; }
 .tp-root h3 { font-size: .92rem; margin: 0 0 2px; }
 .tp-root-sub { font-size: .72rem; color: var(--text-dim); margin-bottom: 10px; }
 .tp-root-own { font-size: .8rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 8px; }
@@ -6703,11 +6709,10 @@ function tpRenderRooting() {
     h += '<div style="font-size:.8rem;color:var(--text-dim);padding:6px 0">Nothing ' + (playsToday ? "else " : "") + 'on today’s slate moves ' + name(team) + '’s ' + measure + ' by 0.1 points or more.</div>';
   }
   var maxD = Math.max.apply(null, rg.games.map(function(g) { return g.d; }).concat([0.5]));
-  rg.games.forEach(function(g) {
+  var SHOW = 5;   /* the rest behind "Show more", so the guide stays about as tall as What-If + Path */
+  rg.games.forEach(function(g, gi) {
     var sg = sched(g["for"], g.vs, g.g) || sched(g.vs, g["for"], g.g);
     var when = sg ? (sg.time_detail || "") : "";
-    var away = sg ? (sg.homeAway === "away" ? (sched(g["for"], g.vs, g.g) ? g["for"] : g.vs) : (sched(g["for"], g.vs, g.g) ? g.vs : g["for"])) : g.vs;
-    var home = away === g["for"] ? g.vs : g["for"];
     var size = g.d >= 0.5 ? "Big" : g.d >= 0.25 ? "Medium" : "Small";
     /* why: rivals (competition) and/or the team's own games against them */
     var opp = g.d - g.comp, c = g.comp;
@@ -6736,17 +6741,25 @@ function tpRenderRooting() {
     } else {
       why = rival + " — " + (rg.metric === "make" ? "a loss drops them behind you." : "a loss moves you up.");
     }
-    var link = 'goToGamePreview(\'' + away.replace(/'/g, "\\'") + '\',\'' + home.replace(/'/g, "\\'") + '\')';
-    h += '<div class="tp-root-row"><div class="tp-root-top">'
-      + '<span style="flex:1 1 auto">Root for <a href="javascript:void(0)" onclick="' + link + '" style="color:var(--accent);text-decoration:none;font-weight:600">'
-      + ppLogoImg(g["for"], 16) + ' ' + name(g["for"]) + '</a> <span style="color:var(--text-dim)">over</span> ' + name(g.vs) + '</span>'
+    /* each team name opens that team's Resume Simulator */
+    var teamLink = function(a, label, style) {
+      return '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + a.replace(/'/g, "\\'") + '\',\'tpResumeSim\')" style="color:var(--accent);text-decoration:none;' + (style || "") + '">' + label + '</a>';
+    };
+    h += '<div class="tp-root-row' + (gi >= SHOW ? ' tp-root-more' : '') + '"><div class="tp-root-top">'
+      + '<span style="flex:1 1 auto">Root for ' + teamLink(g["for"], ppLogoImg(g["for"], 16) + ' ' + name(g["for"]), "font-weight:600")
+      + ' <span style="color:var(--text-dim)">over</span> ' + teamLink(g.vs, name(g.vs)) + '</span>'
       + '<span class="tp-root-bar" title="' + size + '"><span style="width:' + Math.max(8, Math.round(100 * g.d / maxD)) + '%"></span></span>'
       + '<span style="flex:0 0 auto;font-weight:700;min-width:66px;text-align:right" title="Points of ' + measure + '">' + g.d.toFixed(2) + ' pts</span></div>'
       + '<div class="tp-root-why"><span class="tp-root-tag">' + size + (when ? ' · ' + when : '') + '</span> — ' + why + '</div></div>';
   });
-  h += '<div class="tp-root-sub" style="margin:8px 0 0">Each game is played out both ways in 10,000 simulated seasons. Counts rivals’ résumés and '
-    + name(team) + '’s own games against both teams (a win over a team is worth more when that team wins). One game rarely moves another team’s odds by more than a point.</div>';
+  if (rg.games.length > SHOW) {
+    h += '<button class="tp-root-toggle" onclick="var r=document.getElementById(\'tpRootWrap\');r.classList.toggle(\'open\');'
+      + 'this.textContent=r.classList.contains(\'open\')?\'Show fewer\':\'Show ' + (rg.games.length - SHOW) + ' more\'">Show ' + (rg.games.length - SHOW) + ' more</button>';
+  }
+  h += '<details><summary>How this works</summary>Each game is played out both ways in 10,000 simulated seasons. Counts rivals’ résumés and '
+    + name(team) + '’s own games against both teams (a win over a team is worth more when that team wins). One game rarely moves another team’s odds by more than a point.</details>';
   el.innerHTML = h;
+  el.classList.remove("open");
   el.style.display = "";
 }
 
@@ -8516,13 +8529,14 @@ function loadPlayerPage(playerId) {
 }
 
 /* Navigate to team page from anywhere in the SPA */
-function goToTeamPage(abbr) {
+function goToTeamPage(abbr, page) {
   if (!abbr) return;
   tpSelectedTeam = abbr;
   tpRendered = false;
   tpLineupTeamLoaded = null;
   activePage = "__init__";
-  switchPage("tpOverview");
+  switchPage(page || "tpOverview");   /* e.g. "tpResumeSim" (the Rooting Guide's links) */
+  window.scrollTo(0, 0);
 }
 
 function goToGameResults(dateStr) {
