@@ -514,6 +514,20 @@ tr.pre-dim td { color: var(--text-dim); }
 }
 .compare-clear:hover { border-color: var(--red); color: var(--red); }
 .compare-toggle-group { display: flex; gap: 6px; margin-left: auto; }
+/* Resume Simulator: What-If + Path to the Field, with the Rooting Guide beside them (below on narrow screens) */
+.tp-sim-row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+.tp-sim-main { flex: 1 1 560px; min-width: 0; }
+.tp-root { flex: 0 1 440px; min-width: 300px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.tp-root h3 { font-size: .92rem; margin: 0 0 2px; }
+.tp-root-sub { font-size: .72rem; color: var(--text-dim); margin-bottom: 10px; }
+.tp-root-own { font-size: .8rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 8px; }
+.tp-root-row { padding: 7px 0; border-bottom: 1px solid var(--border); }
+.tp-root-row:last-child { border-bottom: none; }
+.tp-root-top { display: flex; align-items: center; gap: 8px; font-size: .82rem; }
+.tp-root-bar { flex: 0 0 70px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.tp-root-bar span { display: block; height: 100%; background: var(--green); }
+.tp-root-why { font-size: .72rem; color: var(--text-dim); margin-top: 2px; line-height: 1.4; }
+.tp-root-tag { font-size: .66rem; text-transform: uppercase; letter-spacing: .03em; color: var(--text-dim); }
 .compare-toggle {
   background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
   color: var(--text-dim); font-size: .72rem; padding: 4px 10px; cursor: pointer;
@@ -1382,6 +1396,8 @@ footer {
     <!-- Resume Simulator sub-panel -->
     <div class="tp-sub" id="tpSubResumeSim" style="display:none;">
       <div id="tpWhatifWrap" style="margin-bottom:12px;">
+       <div class="tp-sim-row">
+       <div class="tp-sim-main">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
           <h3 style="font-size:.92rem;">📊 What-If Simulator</h3>
           <button class="compare-toggle" id="tpWhatifReset">Reset all</button>
@@ -1411,6 +1427,9 @@ footer {
           </div>
         </div>
         <div id="tpPathWrap" style="margin-bottom:14px;"></div>
+       </div>
+       <div class="tp-root" id="tpRootWrap" style="display:none;"></div>
+       </div>
       </div>
       <div id="tpTwinsWrap" style="margin-bottom:14px;"></div>
       <div style="overflow-x:auto"><table class="tp-table" id="tpSchedTable"><thead></thead><tbody></tbody></table></div>
@@ -6635,10 +6654,100 @@ function tpRenderResumeSim(wins, losses) {
 
   tpUpdateWhatIf(wins, losses, futureGames, bubbleEM);
   tpRenderPath(futureGames, wins, losses);
+  tpRenderRooting();
   tpRenderTwins();
 
   /* Render sim chart */
   setTimeout(function(){ tpRenderSimChart(); }, 50);
+}
+
+
+/* ---- Rooting Guide (simulate.py + rooting.py: sim_results "rooting") ----
+   For the next slate (today, on the daily run): who this team should root for.
+   Each game is played out both ways in 10,000 simulated seasons; the number is
+   the change in the team's measure -- at-large odds for teams under 95%, else
+   the chance of a 1 seed (contenders) or of a top-4 seed. "comp" is the part
+   from the two teams' own résumés (rivals passing or falling behind); the rest
+   comes through the team's games against them. */
+function tpRenderRooting() {
+  var el = document.getElementById("tpRootWrap");
+  var rg = tpSimTeam && tpSimTeam.rooting;
+  if (!rg || isPreseason()) { el.style.display = "none"; return; }
+  var team = tpSelectedTeam;
+  var info = {}; (DATA || []).forEach(function(t) { info[t.team_abbr] = t; });
+  var name = function(a) { return (rg.names && rg.names[a]) || (info[a] && info[a].team_displayName) || a; };   /* school names from the sim */
+  var md = function(d) { var p = String(d).split("-"); return parseInt(p[1], 10) + "/" + parseInt(p[2], 10); };
+  var dt = new Date(rg.date + "T12:00:00");
+  var dayLbl = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][dt.getDay()] + " " + md(rg.date);
+  var measure = { make: "at-large odds", one: "chance of a 1 seed", top4: "chance of a top-4 seed" }[rg.metric];
+  /* the slate game's details from the schedule (either team's entry) */
+  var sched = function(a, b, gid) {
+    var lst = SCHEDULE_RAW[a] || [];
+    for (var i = 0; i < lst.length; i++) if (String(lst[i].game_id) === String(gid) || (lst[i].date === rg.date && lst[i].opp_abbr === b)) return lst[i];
+    return null;
+  };
+  var h = '<h3>🙌 Rooting Guide — ' + dayLbl + '</h3>'
+    + '<div class="tp-root-sub">Who ' + name(team) + ' should root for today, by how much each result moves its <b>' + measure + '</b>.</div>';
+  /* the team's own game */
+  (SCHEDULE_RAW[team] || []).forEach(function(g) {
+    if (g.date !== rg.date) return;
+    var bg = tpSimTeam.by_game && tpSimTeam.by_game[String(g.game_id)];
+    var opp = (g.homeAway === "away" ? "@ " : g.neutralSite ? "vs " : "vs ") + (g.opp_displayName || g.opp_abbr);
+    var stakes = "";
+    if (bg && rg.metric === "make" && bg[1] != null && bg[2] != null) stakes = 'win → <b>' + bg[1].toFixed(1) + '%</b> · lose → <b>' + bg[2].toFixed(1) + '%</b> at-large';
+    else if (bg && bg[3] != null && bg[4] != null) stakes = 'win → avg seed <b>' + bg[3].toFixed(1) + '</b> · lose → <b>' + bg[4].toFixed(1) + '</b>';
+    h += '<div class="tp-root-own"><span class="tp-root-tag">Your game</span><br><b>' + opp + '</b> ' + (g.time_detail || "") + (stakes ? '<br>' + stakes : '') + '</div>';
+  });
+  if (!rg.games.length) {
+    var playsToday = (SCHEDULE_RAW[team] || []).some(function(g) { return g.date === rg.date; });
+    h += '<div style="font-size:.8rem;color:var(--text-dim);padding:6px 0">Nothing ' + (playsToday ? "else " : "") + 'on today’s slate moves ' + name(team) + '’s ' + measure + ' by 0.1 points or more.</div>';
+  }
+  var maxD = Math.max.apply(null, rg.games.map(function(g) { return g.d; }).concat([0.5]));
+  rg.games.forEach(function(g) {
+    var sg = sched(g["for"], g.vs, g.g) || sched(g.vs, g["for"], g.g);
+    var when = sg ? (sg.time_detail || "") : "";
+    var away = sg ? (sg.homeAway === "away" ? (sched(g["for"], g.vs, g.g) ? g["for"] : g.vs) : (sched(g["for"], g.vs, g.g) ? g.vs : g["for"])) : g.vs;
+    var home = away === g["for"] ? g.vs : g["for"];
+    var size = g.d >= 0.5 ? "Big" : g.d >= 0.25 ? "Medium" : "Small";
+    /* why: rivals (competition) and/or the team's own games against them */
+    var opp = g.d - g.comp, c = g.comp;
+    var rival;
+    if (rg.metric === "make") {
+      var sv = SIM[g.vs];
+      rival = name(g.vs) + " is a bubble rival" + (sv ? " (" + Math.round(sv.make_pct) + "% at-large)" : "");
+    } else {
+      var ps = info[g.vs] && info[g.vs].proj_seed;
+      rival = name(g.vs) + (ps && !isNaN(ps) ? " is a projected " + ps + " seed" : " is a seeding rival");
+    }
+    var tieTxt = Object.keys(g.ties || {}).map(function(a) {
+      var t = g.ties[a], bits = [];
+      if (t.beat) bits.push("beat " + name(a));
+      if (t.lost) bits.push("lost to " + name(a));
+      if (t.play && t.play.length) bits.push("play " + name(a) + " " + t.play.map(md).join(", "));
+      return bits.join(" and ");
+    }).filter(Boolean).join("; ");
+    var why;
+    if (tieTxt && Math.abs(opp) >= 0.25 * g.d) {
+      tieTxt = "You " + tieTxt;
+      if (Math.abs(c) < 0.25 * g.d) why = tieTxt + " — " + name(g["for"]) + " winning makes " + (Object.keys(g.ties).length > 1 ? "those games" : "that") + " worth more.";
+      else if (c > 0 && opp < 0) why = rival + ", which outweighs that " + tieTxt.charAt(0).toLowerCase() + tieTxt.slice(1) + ".";
+      else if (c < 0) why = tieTxt + " — that outweighs " + name(g["for"]) + " being a rival.";
+      else why = rival + ", and " + tieTxt.charAt(0).toLowerCase() + tieTxt.slice(1) + ".";
+    } else {
+      why = rival + " — " + (rg.metric === "make" ? "a loss drops them behind you." : "a loss moves you up.");
+    }
+    var link = 'goToGamePreview(\'' + away.replace(/'/g, "\\'") + '\',\'' + home.replace(/'/g, "\\'") + '\')';
+    h += '<div class="tp-root-row"><div class="tp-root-top">'
+      + '<span style="flex:1 1 auto">Root for <a href="javascript:void(0)" onclick="' + link + '" style="color:var(--accent);text-decoration:none;font-weight:600">'
+      + ppLogoImg(g["for"], 16) + ' ' + name(g["for"]) + '</a> <span style="color:var(--text-dim)">over</span> ' + name(g.vs) + '</span>'
+      + '<span class="tp-root-bar" title="' + size + '"><span style="width:' + Math.max(8, Math.round(100 * g.d / maxD)) + '%"></span></span>'
+      + '<span style="flex:0 0 auto;font-weight:700;min-width:66px;text-align:right" title="Points of ' + measure + '">' + g.d.toFixed(2) + ' pts</span></div>'
+      + '<div class="tp-root-why"><span class="tp-root-tag">' + size + (when ? ' · ' + when : '') + '</span> — ' + why + '</div></div>';
+  });
+  h += '<div class="tp-root-sub" style="margin:8px 0 0">Each game is played out both ways in 10,000 simulated seasons. Counts rivals’ résumés and '
+    + name(team) + '’s own games against both teams (a win over a team is worth more when that team wins). One game rarely moves another team’s odds by more than a point.</div>';
+  el.innerHTML = h;
+  el.style.display = "";
 }
 
 /* Reset button */
@@ -10432,7 +10541,7 @@ var FUN_PAGES = {
                { k: "deficit", label: "Down", title: "The winner's deficit at its low point", h: function(r) { return r.deficit > 0 ? r.deficit : "–"; } },
                { k: "when", label: "When", sortable: false, h: function(r) { return '<span style="white-space:nowrap">' + r.period + " " + r.clock + "</span>"; } },
                funIntCol("max_deficit", "Biggest Deficit", "The winner's biggest deficit of the game"),
-               { k: "score", label: "Final", sortable: false, h: function(r) { return r.score + (r.n_ot ? " (" + (r.n_ot > 1 ? r.n_ot : "") + "OT)" : ""); } }] },
+               { k: "score", label: "Final", sortable: false, h: function(r) { return funGame(r.game_id, r.score + (r.n_ot ? " (" + (r.n_ot > 1 ? r.n_ot : "") + "OT)" : "")); } }] },
       { key: "teams", label: "Teams", unit: "teams", rows: function(d) { return d.teams; }, sort: ["cb_net", false], searchKeys: ["team"], confKeys: ["team"],
         cols: [funTeamCol("team"), funIntCol("games", "G"), funIntCol("cb_wins", "Comeback Wins"), { k: "blown", label: "Blown Leads", asc: true, h: function(r) { return r.blown; } },
                funSignedCol("cb_net", "Net", 0, "Comeback wins minus blown leads", true), funIntCol("max_overcome", "Biggest Deficit Overcome"),
@@ -10471,7 +10580,7 @@ var FUN_PAGES = {
                { k: "pts", label: "Run", h: function(r) { return '<b>' + r.pts + '-0</b>'; } },
                { k: "from", label: "Score", sortable: false, h: function(r) { return '<span style="white-space:nowrap">' + r.from + " → " + r.to + "</span>"; } },
                { k: "when", label: "When", sortable: false, h: function(r) { return '<span style="white-space:nowrap">' + r.start_period + " " + r.start + " → " + (r.period !== r.start_period ? r.period + " " : "") + r.end + "</span>"; } },
-               { k: "won", label: "Result", v: function(r) { return r.won ? 1 : 0; }, h: function(r) { return '<span class="' + (r.won ? "net-pos" : "net-neg") + '">' + (r.won ? "W " : "L ") + r.final + '</span>'; } }] },
+               { k: "won", label: "Result", v: function(r) { return r.won ? 1 : 0; }, h: function(r) { return '<span class="' + (r.won ? "net-pos" : "net-neg") + '">' + (r.won ? "W " : "L ") + '</span>' + funGame(r.game_id, r.final); } }] },
       { key: "teams", label: "Teams", unit: "teams", rows: function(d) { return d.teams; }, sort: ["runs_net", false], searchKeys: ["team"], confKeys: ["team"],
         cols: [funTeamCol("team"), funIntCol("games", "G"), funIntCol("runs_for", "Runs Made"), { k: "runs_against", label: "Runs Allowed", asc: true, h: function(r) { return r.runs_against; } },
                funSignedCol("runs_net", "Net", 0, null, true), funIntCol("big_for", "Biggest Made"),
