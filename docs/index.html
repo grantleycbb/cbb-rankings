@@ -1811,6 +1811,7 @@ footer {
       <button class="game-tab active" data-gtab="daily" style="background:transparent;border:none;color:var(--text-dim);padding:8px 16px;font-size:.82rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;">Daily Games</button>
       <button class="game-tab" data-gtab="upsets" style="background:transparent;border:none;color:var(--text-dim);padding:8px 16px;font-size:.82rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;">Biggest Upsets</button>
       <button class="game-tab" data-gtab="best" style="background:transparent;border:none;color:var(--text-dim);padding:8px 16px;font-size:.82rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;">Best Games</button>
+      <button class="game-tab" data-gtab="wins" style="background:transparent;border:none;color:var(--text-dim);padding:8px 16px;font-size:.82rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;">Best Wins</button>
       <button class="game-tab" data-gtab="bubble" style="background:transparent;border:none;color:var(--text-dim);padding:8px 16px;font-size:.82rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;">Bubble Impact</button>
     </div>
     <div id="gameDailyTab">
@@ -4999,7 +5000,14 @@ function buildGameRow(g) {
   /* each side's quadrant for this game, by today's ranks (the team sheets' quads) */
   var locW=winLoc==="H"?"home":winLoc==="A"?"away":"neutral", locL=winLoc==="H"?"away":winLoc==="A"?"home":"neutral";
   var now=realized?gameHindsightImpact(winAbbr,loseAbbr,getOfficialQuad(locW,loseInfo.rank_seed),getOfficialQuad(locL,winInfo.rank_seed)):null;
+  /* the winner's WAB for the game: g is one side's row, so for the other side's
+     win look up that team's row for the same game */
+  var wg=teamWon?g:null;
+  if(!wg){ var wl=GAMES_DATA[winAbbr]||[]; for(var wi=0;wi<wl.length;wi++){ if(wl[wi].game_id===g.game_id){ wg=wl[wi]; break; } } }
+  var winWab=wg&&wg.wab!=null?wg.wab:null;
+  var winQuad=getOfficialQuad(locW,loseInfo.rank_seed);
   return {
+    win_wab:winWab,_win_quad:winQuad,_lose_rank:loseInfo.rank_net!=null?loseInfo.rank_net:null,
     date:g.date,game_id:g.game_id,winner_name:winName,winner_abbr:winAbbr,loser_name:loseName,loser_abbr:loseAbbr,
     score:winPts+" - "+losePts,winner_loc:winLoc,matchup_conf:matchupConf,
     expected_margin:expectedMarginStr,_expected_margin_val:expectedMargin,
@@ -5134,6 +5142,13 @@ var GAME_LIST_TABS = {
     note: "The season's best games so far by ball score (0-100): how good the two teams are (today's ratings, weighted toward the weaker one) times how close it finished (overtime counts fully, 20+ points not at all). Top 100.",
     keep: function(r){ return r.ball_score != null; },
     cols: GAME_LIST_BASE.concat([{ key: "ball_score", label: "Ball Score", fmt: function(v){ return v != null ? v.toFixed(0) : "\u2013"; }, heat: "high" }]) },
+  wins: { title: "Best Wins", sort: "win_wab", limit: 100, unit: "wins",
+    note: "The season's best wins by WAB (wins above bubble): how much more the win was worth than a typical bubble team would expect from the same game, by today's ratings. A road win over a top team is near +1; a home win over a weak one is near 0. Top 100.",
+    keep: function(r){ return r.win_wab != null; },
+    cols: GAME_LIST_BASE.filter(function(c){ return c.key !== "expected_margin"; }).concat([
+      { key: "_lose_rank", label: "Loser Rtg Rank", title: "The loser's rating rank today (adjusted net rating, what WAB is figured from)", fmt: function(v){ return v != null ? "#" + v : "\u2013"; } },
+      { key: "_win_quad", label: "Quad", title: "Quadrant of the win for the winner, by today's ranks", fmt: function(v){ return v ? "Q" + v : "\u2013"; } },
+      { key: "win_wab", label: "WAB", title: "The winner's wins above bubble for this game", fmt: function(v){ return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013"; }, heat: "high" }]) },
   bubble: { title: "Bubble Impact", sort: "bubble_impact", limit: 100, unit: "games",
     note: "Games that moved the needle. Then: how far the result moved both teams' at-large odds, from the morning of the game to after it, in percentage points (games before Dec 2, 2026 rebuilt from each morning's data with the current model). Now: how much the result still matters: both teams' at-large odds today vs with the result flipped. A loss that hurt in November counts for little by March if the team ends up far from the cut line either way.",
     keep: function(r){ return r.bubble_impact != null && r.bubble_impact >= 0.1; },
