@@ -514,11 +514,89 @@ tr.pre-dim td { color: var(--text-dim); }
 }
 .compare-clear:hover { border-color: var(--red); color: var(--red); }
 .compare-toggle-group { display: flex; gap: 6px; margin-left: auto; }
-/* Resume Simulator: What-If + Path to the Field, with the Rooting Guide beside them (below on narrow screens) */
-.tp-sim-row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
-/* the main column stops at its content's width (cards + Path table), so the guide sits right beside it */
-.tp-sim-main { flex: 1 1 580px; max-width: 620px; min-width: 0; }
-.tp-root { flex: 1 1 330px; max-width: 520px; min-width: 300px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+/* Tournament Outlook, two rows: the What-If cards | Path to the Field, then the games |
+   the Rooting Guide (each right-hand box drops below on narrow screens). The seed chart
+   runs full width under them. A slim copy of the cards (.tp-wi-float) is fixed to the
+   top of the screen while the games are scrolled, so picks always show their effect. */
+.tp-sim-row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.tp-top-row { align-items: stretch; }
+/* the What-If box takes most of the spare width (3:2), Path to the Field stops at 560px */
+.tp-wi-box { flex: 3 1 520px; min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; display: flex; flex-direction: column; }
+.tp-wi-hint { font-size: .74rem; color: var(--text-dim); margin: 10px 0 0; }
+.tp-sim-main { flex: 1 1 600px; min-width: 0; }
+.tp-wi-float { display: none; position: fixed; top: 0; left: 250px; right: 0; z-index: 50; background: var(--bg);
+  border-bottom: 1px solid var(--border); box-shadow: 0 8px 10px -8px rgba(0,0,0,.45); padding: 7px 24px; gap: 28px; align-items: center; }
+.tp-wi-float.show { display: flex; }
+.tp-wi-float .tpf { white-space: nowrap; }
+.tp-wi-float .lbl { font-size: .62rem; color: var(--text-dim); text-transform: uppercase; }
+.tp-wi-float b { font-size: .98rem; }
+.tp-wi-float .wc-delta { font-size: .72rem; margin-left: 6px; }
+.tp-wi-float .tpf-reset { margin-left: auto; }
+.tp-wi-cards { display: flex; gap: 10px; flex-wrap: wrap; }
+.tp-wi-card { flex: 1 1 0; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; text-align: center; min-width: 110px; }  /* stretch to the box */
+.tp-wi-lbl { font-size: .7rem; color: var(--text-dim); text-transform: uppercase; }
+.tp-wi-val { font-size: 1.1rem; font-weight: 700; }
+/* the change line: styled by position, since the script swaps its class (wc-delta up/down) */
+.tp-wi-card > div:nth-child(3) { font-size: .72rem; }
+.tp-wi-dim { color: var(--text-dim); }
+.tp-path { flex: 2 1 400px; max-width: 560px; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+.tp-path:empty { display: none; }
+.tp-path h3 { font-size: .92rem; margin: 0 0 2px; }
+.tp-path .tp-table th, .tp-path .tp-table td { padding: 6px 5px; white-space: normal; }  /* "or better" wraps under the record when the box is narrow */
+.tp-path-rng { font-size: .68rem; color: var(--text-dim); font-weight: 400; }
+.tp-simchart { position: relative; margin-top: 8px; }
+#tpSimCanvas { height: 200px; }
+/* in place of the seed chart for teams with next to no at-large chance */
+.tp-wi-longshot { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; margin-top: 8px;
+  padding: 16px 22px; border: 1px dashed var(--border); border-radius: 6px; color: var(--text-dim); font-size: .84rem; line-height: 1.5; }
+/* narrow screens: one column -- cards, games, Path to the Field, Rooting Guide, chart
+   (the rows and the What-If box dissolve so their parts can be put in that order) */
+@media (max-width: 1265px) {
+  #tpWhatifWrap:not([style*="none"]) { display: flex !important; flex-direction: column; gap: 12px; }
+  #tpWhatifWrap .tp-sim-row, #tpWhatifWrap .tp-wi-box { display: contents; }
+  /* in a column a flex-basis is a height: size these by their content instead */
+  #tpWhatifWrap .tp-sim-main, #tpWhatifWrap .tp-path, #tpWhatifWrap .tp-root { flex: none; max-width: none; min-width: 0; }
+  #tpWhatifWrap .tp-sim-main { order: 2; }
+  #tpWhatifWrap .tp-path { order: 3; }
+  #tpWhatifWrap .tp-root, #tpWhatifWrap .tp-ct-block { order: 4; }   /* the block first: it's earlier in the page */
+  #tpWhatifWrap .tp-simchart, #tpWhatifWrap .tp-wi-longshot { order: 5; }
+  .tp-wi-hint { display: none; }
+  #tpSimCanvas { height: 300px; }
+}
+.tp-wi-any { font-size: .7rem; color: var(--text-dim); margin-top: 2px; white-space: nowrap; }
+.tp-wi-any b { color: var(--text); }
+.tp-wi-any .wc-delta { font-size: .66rem; }
+/* conference tournament rows under the schedule */
+#tpSchedTable tr.tp-ct-sep td { border-top: 2px dashed var(--border); padding: 12px 8px 8px; text-align: left; font-size: .8rem; font-weight: 600; }
+#tpSchedTable tr.tp-ct-sep select, #tpSchedTable select.tp-ct-opp { background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; font-size: .78rem; padding: 2px 4px; }
+#tpSchedTable select.tp-ct-opp { max-width: 200px; }
+#tpSchedTable tr.tp-ct-locked td { opacity: .45; }
+#tpSchedTable td.tp-ct-msg { text-align: left; font-size: .78rem; color: var(--text-dim); padding: 8px; }
+.tp-ct-unc { font-weight: 400; color: var(--text-dim); font-style: italic; }
+.tp-ct-path { margin-top: 12px; }
+.tp-twins-mini th, .tp-twins-mini td { padding: 5px 4px; }
+.tp-tw-badge { padding: 1px 5px; border-radius: 4px; white-space: nowrap; font-size: .72rem; }
+.tp-ct-block:empty { display: none; }
+.tp-ct-path h4 { font-size: .84rem; margin: 0 0 4px; }
+@media (max-width: 1366px) { #tpSchedTable th, #tpSchedTable td { padding-left: 5px; padding-right: 5px; } .tp-wi-card { padding: 8px 6px; } }
+@media (max-width: 768px) {
+  /* one slim line of four on phones */
+  .tp-wi-cards { flex-wrap: nowrap; gap: 4px; }
+  .tp-wi-card { flex: 1 1 0; min-width: 0; padding: 4px 2px; }
+  .tp-wi-lbl { font-size: .58rem; letter-spacing: 0; white-space: nowrap; }
+  .tp-wi-val { font-size: .92rem; }
+  .tp-wi-card > div:nth-child(3) { font-size: .6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #tpWiRecordSub { display: none; }
+  .tp-wi-box { flex-basis: 100%; }
+  /* the slim copy: four even columns, clear of the fixed menu button */
+  .tp-wi-float { left: 0; padding: 6px 8px 6px 60px; gap: 6px; }
+  .tp-wi-float .tpf { flex: 1 1 0; min-width: 0; text-align: center; }
+  .tp-wi-float b { font-size: .86rem; }
+  .tp-wi-float .wc-delta { display: block; margin-left: 0; font-size: .6rem; }
+  .tp-wi-float .tpf-reset { display: none; }
+}
+.tp-root { flex: 0 1 340px; min-width: 300px; max-width: 440px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
 .tp-root-more { display: none; }
 .tp-root.open .tp-root-more { display: block; }
 .tp-root-toggle { background: none; border: none; color: var(--accent); cursor: pointer; font-size: .76rem; padding: 6px 0 0; }
@@ -1138,9 +1216,9 @@ footer {
     </div>
     <div class="nav-submenu" id="subTeamPage">
       <div class="nav-sub-item" data-page="tpOverview">Overview</div>
+      <div class="nav-sub-item" data-page="tpResumeSim">Tournament Outlook</div>
       <div class="nav-sub-item" data-page="tpRoster">Roster</div>
       <div class="nav-sub-item" data-page="tpGameLog">Full Game Log</div>
-      <div class="nav-sub-item" data-page="tpResumeSim">Resume Simulator</div>
       <div class="nav-sub-item" data-page="tpLineups">Lineup Ratings</div>
     </div>
 
@@ -1152,8 +1230,8 @@ footer {
     </div>
     <div class="nav-submenu" id="subPlayerRatings">
       <div class="nav-sub-item" data-page="players">Full Rankings</div>
-      <div class="nav-sub-item" data-page="prePlayers">Preseason Projections</div>
       <div class="nav-sub-item" data-page="ppPage">Player Page</div>
+      <div class="nav-sub-item" data-page="prePlayers">Preseason Projections</div>
     </div>
 
     <!-- Conference Ratings (expandable) -->
@@ -1176,9 +1254,9 @@ footer {
     </div>
     <div class="nav-submenu" id="subGameResults">
       <div class="nav-sub-item" data-page="gameResults">All Results</div>
+      <div class="nav-sub-item" data-page="predTracker">Prediction Tracker</div>
       <div class="nav-sub-item" data-page="gamePreview">Game Preview</div>
       <div class="nav-sub-item" data-page="boxScore">Box Score</div>
-      <div class="nav-sub-item" data-page="predTracker">Prediction Tracker</div>
     </div>
 
     <!-- Bracketology (expandable) -->
@@ -1188,14 +1266,14 @@ footer {
       <span class="nav-expand" id="expandBrack">&#9654;</span>
     </div>
     <div class="nav-submenu" id="subBracketology">
-      <div class="nav-sub-item" data-page="sheets">Teamsheet Ranks</div>
-      <div class="nav-sub-item" data-page="quad">Quadrant Records</div>
-      <div class="nav-sub-item" data-page="compare">Comparison Tool</div>
       <div class="nav-sub-item" data-page="brack">My Bracket</div>
       <div class="nav-sub-item" data-page="bubble">Bubble Watch</div>
       <div class="nav-sub-item" data-page="seedOdds">Seed Odds</div>
-      <div class="nav-sub-item" data-page="confBids">Conference Bids</div>
+      <div class="nav-sub-item" data-page="sheets">Teamsheet Ranks</div>
+      <div class="nav-sub-item" data-page="quad">Quadrant Records</div>
+      <div class="nav-sub-item" data-page="compare">Comparison Tool</div>
       <div class="nav-sub-item" data-page="seedHistory">Seed History</div>
+      <div class="nav-sub-item" data-page="confBids">Conference Bids</div>
     </div>
 
     <!-- FUN! (expandable) -->
@@ -1308,8 +1386,8 @@ footer {
       </div>
       <span id="tpTeamName" style="font-weight:700;font-size:1.05rem;"></span>
       <span id="tpRecord" style="color:var(--text-dim);font-size:.9rem;"></span>
-      <span style="color:var(--text-dim);font-size:.78rem;">Season:</span>
-      <select id="tpSeasonSelect" title="View this team in another season"></select>
+      <span id="tpSeasonWrap"><span style="color:var(--text-dim);font-size:.78rem;">Season:</span>
+      <select id="tpSeasonSelect" title="View this team in another season"></select></span>
     </div>
 
     <!-- Overview sub-panel -->
@@ -1399,50 +1477,48 @@ footer {
       <div style="overflow-x:auto"><table class="tp-table" id="tpGameLogTable"><thead></thead><tbody></tbody></table></div>
     </div>
 
-    <!-- Resume Simulator sub-panel -->
+    <!-- Tournament Outlook sub-panel (page id tpResumeSim: kept, so old links work) -->
     <div class="tp-sub" id="tpSubResumeSim" style="display:none;">
       <div id="tpWhatifWrap" style="margin-bottom:12px;">
-       <div class="tp-sim-row">
-       <div class="tp-sim-main">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+       <!-- row 1: the What-If cards | Path to the Field -->
+       <div class="tp-sim-row tp-top-row">
+       <div class="tp-wi-box">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
           <h3 style="font-size:.92rem;">📊 What-If Simulator</h3>
           <button class="compare-toggle" id="tpWhatifReset">Reset all</button>
         </div>
-        <p class="pre-note" id="tpWhatifNote" style="display:none;margin:-4px 0 10px">Before the first game, opponent ranks, ratings, quadrants and the
+        <p class="pre-note" id="tpWhatifNote" style="display:none;margin:0 0 6px">Before the first game, opponent ranks, ratings, quadrants and the
           tournament odds come from the preseason projections. They switch to in-season ratings as games are played.</p>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
-          <div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px 16px;text-align:center;min-width:120px;">
-            <div style="font-size:.72rem;color:var(--text-dim);text-transform:uppercase;">Projected Record</div>
-            <div style="font-size:1.1rem;font-weight:700;" id="tpWiRecord">–</div>
-            <div style="font-size:.72rem;color:var(--text-dim);" id="tpWiRecordSub"></div>
+        <div class="tp-wi-bar" id="tpWiBar">
+          <div class="tp-wi-cards">
+            <div class="tp-wi-card"><div class="tp-wi-lbl"><span class="full-name">Projected </span>Record</div><div class="tp-wi-val" id="tpWiRecord">–</div><div class="tp-wi-sub tp-wi-dim" id="tpWiRecordSub"></div></div>
+            <div class="tp-wi-card"><div class="tp-wi-lbl"><span class="full-name">At-large </span>Odds</div><div class="tp-wi-val" id="tpWiMakePct">–</div><div class="tp-wi-sub" id="tpWiMakeDelta"></div><div class="tp-wi-any" id="tpWiAnyLine" style="display:none" title="In the field either way: at-large or the automatic bid">Overall <b id="tpWiAnyVal"></b> <span id="tpWiAnyDelta"></span></div></div>
+            <div class="tp-wi-card"><div class="tp-wi-lbl"><span class="full-name">Projected </span>Seed</div><div class="tp-wi-val" id="tpWiSeed">–</div><div class="tp-wi-sub" id="tpWiSeedDelta"></div></div>
+            <div class="tp-wi-card"><div class="tp-wi-lbl"><span class="full-name">Projected </span>WAB</div><div class="tp-wi-val" id="tpWiWab">–</div><div class="tp-wi-sub" id="tpWiWabDelta"></div></div>
           </div>
-          <div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px 16px;text-align:center;min-width:120px;">
-            <div style="font-size:.72rem;color:var(--text-dim);text-transform:uppercase;">Tournament Odds</div>
-            <div style="font-size:1.1rem;font-weight:700;" id="tpWiMakePct">–</div>
-            <div style="font-size:.72rem;" id="tpWiMakeDelta"></div>
-          </div>
-          <div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px 16px;text-align:center;min-width:120px;">
-            <div style="font-size:.72rem;color:var(--text-dim);text-transform:uppercase;">Projected Seed</div>
-            <div style="font-size:1.1rem;font-weight:700;" id="tpWiSeed">–</div>
-            <div style="font-size:.72rem;" id="tpWiSeedDelta"></div>
-          </div>
-          <div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px 16px;text-align:center;min-width:120px;">
-            <div style="font-size:.72rem;color:var(--text-dim);text-transform:uppercase;">Projected WAB</div>
-            <div style="font-size:1.1rem;font-weight:700;" id="tpWiWab">–</div>
-            <div style="font-size:.72rem;" id="tpWiWabDelta"></div>
-          </div>
+          <p class="pre-note" id="tpWiNote" style="display:none;margin:6px 0 0"></p>
         </div>
-        <div id="tpPathWrap" style="margin-bottom:14px;"></div>
+        <p class="tp-wi-hint">Pick W or L on any game below; these numbers follow you down the page.</p>
+        <div class="tp-wi-longshot" id="tpWiLongshot" style="display:none;"></div>
+        <div class="tp-simchart">
+          <canvas id="tpSimCanvas" style="width:100%;"></canvas>
+          <div class="chart-tooltip" id="tpSimTooltip" style="display:none;position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px;font-size:.78rem;pointer-events:none;z-index:10;"></div>
+        </div>
+        <div class="tp-ct-block" id="tpCtBlock"></div>
+       </div>
+       <div class="tp-path"><div id="tpPathWrap"></div><div id="tpTwinsWrap"></div></div>
+       </div>
+       <!-- row 2: the games | the Rooting Guide -->
+       <div class="tp-sim-row" style="margin-top:16px;">
+       <div class="tp-sim-main">
+        <div style="overflow-x:auto"><table class="tp-table" id="tpSchedTable"><thead></thead><tbody></tbody></table></div>
        </div>
        <div class="tp-root" id="tpRootWrap" style="display:none;"></div>
        </div>
+       <!-- shown (fixed to the top) once the cards scroll away and the games are on screen -->
+       <div class="tp-wi-float" id="tpWiFloat"></div>
       </div>
-      <div id="tpTwinsWrap" style="margin-bottom:14px;"></div>
-      <div style="overflow-x:auto"><table class="tp-table" id="tpSchedTable"><thead></thead><tbody></tbody></table></div>
-      <div style="margin:16px auto;position:relative;">
-        <canvas id="tpSimCanvas" style="width:100%;height:300px;"></canvas>
-        <div class="chart-tooltip" id="tpSimTooltip" style="display:none;position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px;font-size:.78rem;pointer-events:none;z-index:10;"></div>
-      </div>
+      <div id="tpTwinsAlt" style="margin-bottom:14px;"></div>
     </div>
 
     <!-- Lineup Ratings sub-panel -->
@@ -1657,9 +1733,12 @@ footer {
   <!-- ===== BRACKET PANEL ===== -->
   <div class="panel" id="panelBrack">
     <div id="bracketWrap">
-      <div id="bracketModeBar" style="display:none;margin-bottom:8px;gap:6px;align-items:center;flex-wrap:wrap">
-        <button class="bk-mode" data-mode="proj">Projected Selection Sunday</button>
-        <button class="bk-mode" data-mode="today">If the season ended today</button>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <div id="bracketModeBar" style="display:none;gap:6px;align-items:center;flex-wrap:wrap">
+          <button class="bk-mode" data-mode="proj">Projected Selection Sunday</button>
+          <button class="bk-mode" data-mode="today">If the season ended today</button>
+        </div>
+        <button class="compare-toggle" id="bracketSaveImg" style="margin-left:auto" onclick="bracketSaveImage()" title="Download this bracket as a PNG image, for sharing">📷 Save as image</button>
       </div>
       <p class="pre-note" id="bracketNote" style="display:none"></p>
       <div class="bracket-grid" id="bracketGrid"></div>
@@ -2228,6 +2307,7 @@ fetch(dataUrl("data.json"))
   .then(function(d){
     DATA = d;
     DATA_LOADED = true;
+    if (!d.some(function(t){ return t.net_srs != null; })) loadPreseason();   /* before opening night: the whole site runs on it */
     if (["rank","quad","advOff","advDef","bubble"].indexOf(activePage) >= 0) {
       buildHeader(); render();
     }
@@ -2308,10 +2388,22 @@ fetch(dataUrl("teamsheets.json"))
   })
   .catch(function(){ SHEETS_LOADED = true; if (activePage === "sheets") renderTeamSheets(); });
 
-fetch(dataUrl("players.json"))
-  .then(function(r){ return r.json(); })
-  .then(function(d){ PLAYERS_DATA = d; PLAYERS_LOADED = true; if (activePage === "players") renderPlayers(); tryRenderDashboard(); tryRenderActivePage(); })
-  .catch(function(){ PLAYERS_LOADED = true; tryRenderDashboard(); });
+/* players.json (~2 MB) and preseason.json (~1.4 MB) load only for the pages that use them
+   (loadDataFor, from switchPage) -- and preseason.json for every page before opening night,
+   when the whole site runs on it (after data.json: no team rated yet) */
+function loadPlayers() {
+  if (loadPlayers.started) return;
+  loadPlayers.started = true;
+  fetch(dataUrl("players.json"))
+    .then(function(r){ return r.json(); })
+    .then(function(d){ PLAYERS_DATA = d; PLAYERS_LOADED = true; if (activePage === "players") renderPlayers(); tryRenderDashboard(); tryRenderActivePage(); })
+    .catch(function(){ PLAYERS_LOADED = true; tryRenderDashboard(); });
+}
+function loadDataFor(page) {
+  var tp = page.indexOf("tp") === 0;
+  if (tp || ["welcome", "players", "ppPage", "gamePreview"].indexOf(page) >= 0) loadPlayers();
+  if (tp || ["preseason", "prePlayers", "players", "ppPage"].indexOf(page) >= 0) loadPreseason();
+}
 
 /* Game Results panel data */
 var SCHED_BY_DATE = {};
@@ -2406,8 +2498,26 @@ function modelPredictionText(homeAbbr, awayAbbr, neutral, aAbbr, aName, bName) {
                             isHome ? p.home_win : 1 - p.home_win, aName, bName);
 }
 
-fetch(dataUrl("schedule.json"))
-  .then(function(r){ return r.json(); })
+/* schedule.min.json (compact_games_json.py): columns plus a string table, ~a quarter of
+   schedule.json to download and parse; expanded back to the same per-team lists */
+fetch(dataUrl("schedule.min.json"))
+  .then(function(r){ if (!r.ok) throw new Error(); return r.json(); })
+  .then(function(c){
+    var out = {}, isStr = {};
+    c.str_cols.forEach(function(k){ isStr[k] = true; });
+    Object.keys(c.teams).forEach(function(abbr) {
+      out[abbr] = c.teams[abbr].map(function(row) {
+        var g = {};
+        for (var i = 0; i < c.cols.length; i++) {
+          var v = row[i];
+          g[c.cols[i]] = isStr[c.cols[i]] && v != null ? c.strings[v] : v;
+        }
+        return g;
+      });
+    });
+    return out;
+  })
+  .catch(function(){ return fetch(dataUrl("schedule.json")).then(function(r){ return r.json(); }); })
   .then(function(scheduleData){
     SCHEDULE_RAW = scheduleData;
     var seenSched = {};
@@ -2817,7 +2927,9 @@ var SEED_ODDS_COLS = [
   { key: "_rank",         label: "#" },
   { key: "team_displayName", label: "Team", align: "left" },
   { key: "conference",    label: "Conf",       align: "left" },
-  { key: "make_pct",      label: "Make%",      fmt: function(v){ return v != null ? v.toFixed(1) : "\u2013"; } },
+  { key: "make_pct",      label: "At-large%",  fmt: function(v){ return v != null ? v.toFixed(1) : "\u2013"; } },
+  { key: "any_pct",       label: "Overall%",   title: "In the field either way: at-large or the automatic bid (conference tournaments simulated)",
+    fmt: function(v){ return v != null ? v.toFixed(1) : "\u2013"; } },
   { key: "avg_seed_if_make", label: "Avg Seed", fmt: function(v){ return v != null ? v.toFixed(2) : "\u2013"; } },
   { key: "seed_1_pct",  label: "1 Seed" }, { key: "seed_2_pct",  label: "2 Seed" },
   { key: "seed_3_pct",  label: "3 Seed" }, { key: "seed_4_pct",  label: "4 Seed" },
@@ -2882,6 +2994,7 @@ function renderSeedOdds() {
     var sk = c.key === "_rank" ? seedOddsSortCol : c.key;
     var arrow = c.key !== "_rank" && sk === seedOddsSortCol ? (seedOddsSortAsc ? " \u25B2" : " \u25BC") : "";
     th.textContent = c.label + arrow;
+    if (c.title) th.title = c.title;
     if (c.align) th.style.textAlign = c.align;
     if (c.key !== "_rank") {
       th.addEventListener("click", (function(col) { return function() {
@@ -2909,11 +3022,11 @@ function renderSeedOdds() {
       } else {
         var v = r[c.key];
         display = c.fmt ? c.fmt(v) : (v != null ? v : "\u2013");
-        if (typeof v === "number" && v > 0 && c.key !== "make_pct" && c.key !== "avg_seed_if_make") {
+        if (typeof v === "number" && v > 0 && c.key !== "make_pct" && c.key !== "any_pct" && c.key !== "avg_seed_if_make") {
           var bg = c.key === "out_pct" ? outHeat(v) : seedHeat(v);
           if (bg) style += ";background:" + bg;
         }
-        if (c.key === "make_pct" && v != null) {
+        if ((c.key === "make_pct" || c.key === "any_pct") && v != null) {
           var bg2 = seedHeat(v);
           if (bg2) style += ";background:" + bg2;
         }
@@ -3206,6 +3319,154 @@ function renderBracket() {
   document.getElementById("bubbleSection").innerHTML = bubbles.map(function(b) {
     return '<div class="bubble-box"><div class="bubble-header ' + b.cls + '"><span>' + b.label + '</span>' + hdr + '</div>' + b.teams.map(function(t){ return bubbleRow(t); }).join("") + '</div>';
   }).join("");
+  BRACKET_LAST = { byLine: byLine, first4: first4, next4: next4, piOpp: piOpp,
+                   label: pre ? "Preseason projection" : !hasTwo ? "Bracket" : bracketMode === "proj" ? "Projected Selection Sunday" : "If the season ended today" };
+}
+
+/* ---- My Bracket as an image (PNG) ----
+   The bracket as shown (the mode picked), drawn on a canvas for sharing: four columns of
+   seed lines, a logo and school name per team, 🏆 for automatic bids, "play-in" on the play-in
+   teams, and the First / Next Four Out with the grantley cbb logo in the space under the
+   first two columns (or below, if it doesn't fit). Columns sized to the longest row; saved at
+   2x for sharp text. */
+var BRACKET_LAST = null;   /* what renderBracket drew: {byLine, first4, next4, piOpp, label} */
+function bracketLoadImg(url) {
+  return new Promise(function(res) {
+    if (!url) { res(null); return; }
+    var im = new Image();
+    im.onload = function() { res(im); };
+    im.onerror = function() { res(null); };
+    im.src = url;
+  });
+}
+function bracketSaveImage() {
+  var B = BRACKET_LAST;
+  if (!B) return;
+  var btn = document.getElementById("bracketSaveImg");
+  if (btn) { btn.disabled = true; btn.textContent = "Making image…"; }
+  var done = function() { if (btn) { btn.disabled = false; btn.textContent = "📷 Save as image"; } };
+  var all = [];
+  for (var l = 1; l <= 16; l++) (B.byLine[l] || []).forEach(function(t) { all.push(t); });
+  B.first4.concat(B.next4).forEach(function(t) { all.push(t); });
+  var logos = {};
+  Promise.all([bracketLoadImg("grantley_cbb.png")].concat(all.map(function(t) {
+    return bracketLoadImg(ppLogoUrl(t.team_abbr)).then(function(im) { logos[t.team_abbr] = im; });
+  }))).then(function(res) {
+    var canvas = bracketDraw(B, logos, res[0]);
+    canvas.toBlob(function(blob) {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "grantley-cbb-bracket-" + new Date().toISOString().slice(0, 10) + ".png";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      done();
+    }, "image/png");
+  }).catch(done);
+}
+function bracketDraw(B, logos, brand) {
+  /* sized to fit: every column as wide as the longest row (logo, name, 🏆, play-in tag) needs */
+  var SC = 2, PAD = 18, SEED_W = 58, GAP = 10, ROW = 38, BOX_ROW = 36, HEAD = 38;
+  var NAME_PX = 21, TAG_PX = 11;
+  var INK = "#16202e", LINE = "#2a3340", DIM = "#6b7686", SEED_BG = "#e9edf3", ALT = "#f5f7fa", NAVY = "#0c1f44", ORANGE = "#e8742a";
+  var FONT = '"Segoe UI", Helvetica, Arial, sans-serif';
+  var cv = document.createElement("canvas");
+  var ctx = cv.getContext("2d");
+  var name = function(t) { return _logoMap[t.team_abbr] || t.team_displayName; };
+  var cols = [[1, 4], [5, 8], [9, 12], [13, 16]];
+  /* measure: a row's width without the seed cell */
+  ctx.font = "600 " + NAME_PX + "px " + FONT;
+  var nameW = function(t) { ctx.font = "600 " + NAME_PX + "px " + FONT; return ctx.measureText(name(t)).width; };
+  ctx.font = "18px " + FONT; var TROPHY_W = ctx.measureText("🏆").width;
+  ctx.font = "600 " + TAG_PX + "px " + FONT; var TAG_W = ctx.measureText("PLAY-IN").width;
+  var rowW = function(t, tags, h) {
+    return 6 + (h - 8) + 10 + nameW(t) + (tags && t.bracket === "auto" ? 6 + TROPHY_W : 0) + (tags && B.piOpp[t.team_abbr] ? 14 + TAG_W : 0) + 12;
+  };
+  /* each column as wide as its own longest row */
+  var colW = cols.map(function(r) {
+    var w = 0;
+    for (var l = r[0]; l <= r[1]; l++) (B.byLine[l] || []).forEach(function(t) { w = Math.max(w, rowW(t, true, ROW)); });
+    return SEED_W + Math.ceil(w);
+  });
+  var colX = function(c) { var x = PAD; for (var k = 0; k < c; k++) x += colW[k] + GAP; return x; };
+  var boxW = 0;
+  ctx.font = "800 17px " + FONT;
+  boxW = Math.max(ctx.measureText("FIRST FOUR OUT").width + 30, 0);
+  B.first4.concat(B.next4).forEach(function(t) { boxW = Math.max(boxW, rowW(t, false, BOX_ROW)); });
+  boxW = Math.ceil(boxW);
+  var LOGO_W = 170;
+  var colRows = cols.map(function(r) { var n = 0; for (var l = r[0]; l <= r[1]; l++) n += Math.max((B.byLine[l] || []).length, 1); return n; });
+  var gridH = Math.max.apply(null, colRows) * ROW;
+  var boxH = HEAD + 4 * BOX_ROW, footH = Math.max(boxH, 190);
+  var footW = LOGO_W + 2 * boxW + 2 * 12;
+  var under = gridH - Math.max(colRows[0], colRows[1]) * ROW - 22;
+  var footBelow = under < footH;
+  if (!footBelow && footW > colW[0] + colW[1] + GAP) {   /* widen the first two columns just enough for it */
+    var more = footW - (colW[0] + colW[1] + GAP);
+    colW[0] += Math.ceil(more / 2); colW[1] += Math.ceil(more / 2);
+  }
+  var W = Math.max(colX(3) + colW[3] + PAD, PAD * 2 + footW);
+  var H = PAD * 2 + gridH + (footBelow ? 22 + footH : 0);
+  cv.width = W * SC; cv.height = H * SC;
+  ctx.scale(SC, SC);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+  var teamRow = function(t, x, y, w, h, shade, tags) {
+    if (shade) { ctx.fillStyle = ALT; ctx.fillRect(x, y, w, h); }
+    var lg = logos[t.team_abbr], s = h - 8;
+    if (lg) ctx.drawImage(lg, x + 6, y + 4, s, s);
+    if (tags && B.piOpp[t.team_abbr]) {
+      ctx.font = "600 " + TAG_PX + "px " + FONT; ctx.fillStyle = DIM; ctx.textAlign = "right";
+      ctx.fillText("PLAY-IN", x + w - 10, y + h / 2 + 4);
+      ctx.textAlign = "left";
+    }
+    ctx.font = "600 " + NAME_PX + "px " + FONT; ctx.fillStyle = INK;
+    var nx = x + s + 16, label = name(t), lw = ctx.measureText(label).width;
+    ctx.fillText(label, nx, y + h / 2 + 7);
+    if (tags && t.bracket === "auto") { ctx.font = "18px " + FONT; ctx.fillText("🏆", nx + lw + 6, y + h / 2 + 7); }
+  };
+  /* seed lines */
+  cols.forEach(function(r, c) {
+    var x = colX(c), y = PAD, COL_W = colW[c];
+    for (var l = r[0]; l <= r[1]; l++) {
+      var block = B.byLine[l] || [];
+      var h = Math.max(block.length, 1) * ROW;
+      ctx.fillStyle = SEED_BG; ctx.fillRect(x, y, SEED_W, h);
+      ctx.font = "800 38px " + FONT; ctx.fillStyle = INK; ctx.textAlign = "center";
+      ctx.fillText(String(l), x + SEED_W / 2, y + h / 2 + 13);
+      ctx.textAlign = "left";
+      block.forEach(function(t, i) { teamRow(t, x + SEED_W, y + i * ROW, COL_W - SEED_W, ROW, i % 2 === 1, true); });
+      ctx.strokeStyle = LINE; ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, COL_W, h);
+      ctx.beginPath(); ctx.moveTo(x + SEED_W, y); ctx.lineTo(x + SEED_W, y + h); ctx.stroke();
+      y += h;
+    }
+  });
+  /* the logo, the bracket's name and date, and the First / Next Four Out */
+  var fx = PAD, fy = footBelow ? PAD + gridH + 22 : PAD + Math.max(colRows[0], colRows[1]) * ROW + 22;
+  if (brand) ctx.drawImage(brand, fx + (LOGO_W - 100) / 2, fy, 100, 100);
+  ctx.textAlign = "center";
+  ctx.font = "800 21px " + FONT; ctx.fillStyle = NAVY;
+  ctx.fillText("grantley cbb", fx + LOGO_W / 2, fy + 128);
+  ctx.font = "600 14px " + FONT; ctx.fillStyle = ORANGE;
+  ctx.fillText(B.label, fx + LOGO_W / 2, fy + 148);
+  ctx.font = "13px " + FONT; ctx.fillStyle = DIM;
+  ctx.fillText(new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), fx + LOGO_W / 2, fy + 166);
+  ctx.font = "11px " + FONT;
+  ctx.fillText("grantleycbb.github.io/cbb-rankings", fx + LOGO_W / 2, fy + 183);
+  ctx.textAlign = "left";
+  [["FIRST FOUR OUT", B.first4], ["NEXT FOUR OUT", B.next4]].forEach(function(bx, k) {
+    var x = fx + LOGO_W + 12 + k * (boxW + 12), y = fy, w = boxW;
+    ctx.fillStyle = SEED_BG; ctx.fillRect(x, y, w, HEAD);
+    ctx.font = "800 17px " + FONT; ctx.fillStyle = INK; ctx.textAlign = "center";
+    ctx.fillText(bx[0], x + w / 2, y + 25);
+    ctx.textAlign = "left";
+    bx[1].slice(0, 4).forEach(function(t, i) { teamRow(t, x, y + HEAD + i * BOX_ROW, w, BOX_ROW, i % 2 === 1, false); });
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, w, boxH);
+    ctx.beginPath(); ctx.moveTo(x, y + HEAD); ctx.lineTo(x + w, y + HEAD); ctx.stroke();
+  });
+  return cv;
 }
 
 /* ================================================================
@@ -4111,7 +4372,7 @@ function renderConfTourney(conf) {
     '<p class="pre-note" style="margin:0 0 4px">' + c.note + '</p>' +
     '<p class="pre-note" style="margin:0 0 10px">' + c.n_field + ' of ' + c.n_members + ' teams' + (campus ? ' · campus sites where noted' : ' · neutral site') +
     ' · ' + c.games_played + ' conference games played, ' + c.games_left + ' left. Each conference’s rest of season and tournament simulated ' +
-    (meta.n_sim || 10000).toLocaleString() + ' times (the seed-odds game model). Seeds: conference win %, then head-to-head among tied teams, then rating ' +
+    (meta.n_sim || 10000).toLocaleString() + ' times' + (meta.source === "season simulation" ? ' (the same simulated seasons as the seed odds and Tournament Outlook)' : ' (the seed-odds game model)') + '. Seeds: conference win %, then head-to-head among tied teams, then rating ' +
     '(each conference’s own tiebreakers aren’t modeled yet).</p>';
   /* odds table */
   var showMake = c.n_field < c.n_members;
@@ -4467,7 +4728,8 @@ function gameExpectedImpact(gid, a, b) {
 var GAME_STAKES = {};
 fetch(dataUrl("game_stakes.json"))
   .then(function(r){ return r.ok ? r.json() : {}; })
-  .then(function(d){ GAME_STAKES = d || {}; if (activePage === "gameResults" && typeof renderPlayedGames === "function") renderPlayedGames(); })
+  /* the whole day again (played or upcoming): renderPlayedGames alone set a future day's label to "0 games" */
+  .then(function(d){ GAME_STAKES = d || {}; if (activePage === "gameResults" && _gameResultsInited) renderGameDate(); })
   .catch(function(){});
 /* Bubble impact NOW: how much the result still matters to today's at-large odds --
    each team's odds as is vs with this result flipped (sim_results "flip", by the
@@ -4505,8 +4767,42 @@ function gameHeatColor(val, min, max) {
    WELCOME DASHBOARD
    ================================================================ */
 function tryRenderDashboard() {
+  if (activePage !== "welcome") return;   /* drawn when Welcome is opened (switchPage) */
   if (!DATA_LOADED || !GAMES_LOADED || !PLAYERS_LOADED) return;
   renderWelcomeDashboard();
+}
+/* A day's best performances (all its lines; the dashboard takes the top 5): best_performances.json
+   (build_fun_stats.py: the last two weeks' top 10s) -- one small file instead of the day's ~85 box
+   scores, which it falls back to for a day it doesn't have (an older season). Once per day. */
+var DASH_PERF_FILE = null, DASH_PERF_DAY = {};
+function dashPerformances(day, gameIds) {
+  if (DASH_PERF_DAY[day]) return DASH_PERF_DAY[day];
+  if (!DASH_PERF_FILE) {
+    DASH_PERF_FILE = fetch(dataUrl("best_performances.json"))
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .catch(function() { return null; });
+  }
+  DASH_PERF_DAY[day] = DASH_PERF_FILE.then(function(f) {
+    if (f && f.dates && f.dates[day]) return f.dates[day];
+    var all = [];
+    return Promise.all(gameIds.map(function(gid) {
+      return fetch(dataUrl("box/" + gid + ".json"))
+        .then(function(r) { if (!r.ok) throw new Error(); return r.json(); })
+        .then(function(bs) {
+          [bs.home, bs.away].forEach(function(side) {
+            if (!side || !side.players) return;
+            side.players.forEach(function(p) {
+              if (p.dnp || !p.min) return;
+              all.push({ name: p.name, playerId: p.id || '', team: side.abbr, teamName: side.name,
+                         pts: p.pts || 0, reb: p.reb || 0, ast: p.ast || 0, stl: p.stl || 0, blk: p.blk || 0,
+                         score: (p.pts || 0) + (p.reb || 0) + (p.ast || 0) + (p.stl || 0) + (p.blk || 0), gameId: gid });
+            });
+          });
+        })
+        .catch(function() {});
+    })).then(function() { return all; });
+  });
+  return DASH_PERF_DAY[day];
 }
 
 function dashLogo(abbr) {
@@ -4618,57 +4914,31 @@ function renderWelcomeDashboard() {
         });
       });
     }
+    var drawPerfs = function(allPerfs) {
+      var top5 = allPerfs.slice().sort(function(a, b) { return b.score - a.score; }).slice(0, 5);
+      var hp = '<h3>&#11088; Best Performances' + (fmtDate ? ' &middot; ' + fmtDate : '') + '</h3>';
+      if (top5.length) {
+        hp += '<table><thead><tr><th>Player</th><th>Team</th><th style="text-align:center">PTS</th><th style="text-align:center">REB</th><th style="text-align:center">AST</th><th style="text-align:center">STL</th><th style="text-align:center">BLK</th></tr></thead><tbody>';
+        top5.forEach(function(p) {
+          var pLink = p.playerId ? '<a href="javascript:void(0)" onclick="ppNavigateToPlayer(\'' + p.playerId + '\')" style="color:var(--accent);text-decoration:none">' + p.name + '</a>' : p.name;
+          hp += '<tr>';
+          hp += '<td>' + pLink + '</td>';
+          hp += '<td>' + dashLogo(p.team) + '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + (p.team || '').replace(/'/g, "\\'") + '\')" style="color:var(--accent);text-decoration:none;font-size:.75rem">' + (p.teamName || p.team) + '</a></td>';
+          hp += '<td style="text-align:center;font-weight:600">' + p.pts + '</td>';
+          hp += '<td style="text-align:center">' + p.reb + '</td>';
+          hp += '<td style="text-align:center">' + p.ast + '</td>';
+          hp += '<td style="text-align:center">' + p.stl + '</td>';
+          hp += '<td style="text-align:center">' + p.blk + '</td>';
+          hp += '</tr>';
+        });
+        hp += '</tbody></table>';
+      } else {
+        hp += '<p class="dash-empty">No box scores available</p>';
+      }
+      perfEl.innerHTML = hp;
+    };
     if (yesterdayIds.length) {
-      var perfLoaded = 0;
-      var allPerfs = [];
-      yesterdayIds.forEach(function(gid) {
-        fetch(dataUrl("box/" + gid + ".json"))
-          .then(function(r) { if (!r.ok) throw new Error(); return r.json(); })
-          .then(function(bs) {
-            var sides = [bs.home, bs.away];
-            sides.forEach(function(side) {
-              if (!side || !side.players) return;
-              side.players.forEach(function(p) {
-                if (p.dnp || !p.min) return;
-                var score = (p.pts || 0) + (p.reb || 0) + (p.ast || 0) + (p.stl || 0) + (p.blk || 0);
-                allPerfs.push({
-                  name: p.name, playerId: p.id || '', team: side.abbr, teamName: side.name,
-                  pts: p.pts || 0, reb: p.reb || 0, ast: p.ast || 0, stl: p.stl || 0, blk: p.blk || 0,
-                  score: score, gameId: gid
-                });
-              });
-            });
-          })
-          .catch(function() {})
-          .then(function() {
-            perfLoaded++;
-            if (perfLoaded === yesterdayIds.length) {
-              /* All loaded — render top 5 */
-              allPerfs.sort(function(a, b) { return b.score - a.score; });
-              var top5 = allPerfs.slice(0, 5);
-              var hp = '<h3>&#11088; Best Performances' + (fmtDate ? ' &middot; ' + fmtDate : '') + '</h3>';
-              if (top5.length) {
-                hp += '<table><thead><tr><th>Player</th><th>Team</th><th style="text-align:center">PTS</th><th style="text-align:center">REB</th><th style="text-align:center">AST</th><th style="text-align:center">STL</th><th style="text-align:center">BLK</th></tr></thead><tbody>';
-                top5.forEach(function(p) {
-                  var pLink = p.playerId ? '<a href="javascript:void(0)" onclick="ppNavigateToPlayer(\'' + p.playerId + '\')" style="color:var(--accent);text-decoration:none">' + p.name + '</a>' : p.name;
-                  hp += '<tr>';
-                  hp += '<td>' + pLink + '</td>';
-                  hp += '<td>' + dashLogo(p.team) + '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + (p.team || '').replace(/'/g, "\\'") + '\')" style="color:var(--accent);text-decoration:none;font-size:.75rem">' + (p.teamName || p.team) + '</a></td>';
-                  hp += '<td style="text-align:center;font-weight:600">' + p.pts + '</td>';
-                  hp += '<td style="text-align:center">' + p.reb + '</td>';
-                  hp += '<td style="text-align:center">' + p.ast + '</td>';
-                  hp += '<td style="text-align:center">' + p.stl + '</td>';
-                  hp += '<td style="text-align:center">' + p.blk + '</td>';
-                  hp += '</tr>';
-                });
-                hp += '</tbody></table>';
-              } else {
-                hp += '<p class="dash-empty">No box scores available</p>';
-              }
-              perfEl.innerHTML = hp;
-            }
-          });
-      });
+      dashPerformances(yesterday, yesterdayIds).then(drawPerfs);
     } else {
       perfEl.innerHTML = '<h3>&#11088; Best Performances</h3><p class="dash-empty">No games found</p>';
     }
@@ -5294,7 +5564,7 @@ var PAGE_TITLES = {
   gameResults: "Latest Game Results", gamePreview: "Game Preview", boxScore: "Box Score", blog: "Blog",
   predTracker: "Prediction Tracker",
   tpOverview: "Team Page — Overview", tpRoster: "Team Page — Roster",
-  tpGameLog: "Team Page — Full Game Log", tpResumeSim: "Team Page — Resume Simulator",
+  tpGameLog: "Team Page — Full Game Log", tpResumeSim: "Team Page — Tournament Outlook",
   tpTrends: "Team Page — Trends",
   tpLineups: "Team Page — Lineup Ratings",
   ppPage: "Player Page",
@@ -5309,6 +5579,7 @@ var PAGE_SORT_DEFAULTS = {
 };
 
 function switchPage(page) {
+  loadDataFor(page);
   /* the Resume Simulator plays out remaining games -- nothing to simulate
      for a finished season (anything before the current one) */
   if (page === "tpResumeSim" && Number(getSeason()) < DEFAULT_SEASON) page = "tpOverview";
@@ -5344,7 +5615,7 @@ function switchPage(page) {
     document.getElementById("panelTeamRatings").classList.add("active");
     document.getElementById("mainTable").classList.toggle("adv-mode", page === "advOff" || page === "advDef");
     buildHeader(); render();
-  } else if (page === "welcome") { document.getElementById("panelWelcome").classList.add("active"); }
+  } else if (page === "welcome") { document.getElementById("panelWelcome").classList.add("active"); tryRenderDashboard(); }
   else if (page === "players") { document.getElementById("panelPlayers").classList.add("active"); renderPlayers(); }
   else if (page === "confRatings") {
     document.getElementById("panelConfRatings").classList.add("active");
@@ -5394,6 +5665,8 @@ function switchPage(page) {
     document.querySelectorAll(".tp-sub").forEach(function(el){ el.style.display = "none"; });
     var subMap = { tpOverview:"tpSubOverview", tpRoster:"tpSubRoster", tpGameLog:"tpSubGameLog", tpResumeSim:"tpSubResumeSim", tpTrends:"tpSubTrends", tpLineups:"tpSubLineups" };
     if (subMap[page]) document.getElementById(subMap[page]).style.display = "block";
+    /* Tournament Outlook is current-season only: no season picker there */
+    document.getElementById("tpSeasonWrap").style.display = page === "tpResumeSim" ? "none" : "";
     tpActiveSub = page;
     renderTeamPage();
   }
@@ -5464,17 +5737,21 @@ document.getElementById("playerConfFilter").addEventListener("change", function(
 var PRESEASON = null;
 var preSortCol = "rank", preSortAsc = true;
 
-fetch(dataUrl("preseason.json"))
-  .then(function(r){ if (!r.ok) throw new Error(); return r.json(); })
-  .then(function(d){
-    PRESEASON = d;
-    PRESEASON.byAbbr = {};
-    d.teams.forEach(function(t){ PRESEASON.byAbbr[t.team_abbr] = t; });
-    if (activePage === "preseason") renderPreseason();
-    tryRenderDashboard();
-    tryRenderActivePage();
-  })
-  .catch(function(){ PRESEASON = null; if (activePage === "preseason") renderPreseason(); });
+function loadPreseason() {   /* see loadDataFor */
+  if (loadPreseason.started) return;
+  loadPreseason.started = true;
+  fetch(dataUrl("preseason.json"))
+    .then(function(r){ if (!r.ok) throw new Error(); return r.json(); })
+    .then(function(d){
+      PRESEASON = d;
+      PRESEASON.byAbbr = {};
+      d.teams.forEach(function(t){ PRESEASON.byAbbr[t.team_abbr] = t; });
+      if (activePage === "preseason") renderPreseason();
+      tryRenderDashboard();
+      tryRenderActivePage();
+    })
+    .catch(function(){ PRESEASON = null; if (activePage === "preseason") renderPreseason(); });
+}
 
 function seasonLabel(s) { s = parseInt(s, 10); return (s - 1) + "-" + String(s).slice(-2); }
 // poss_share is a share of the team's player-possessions (5 on the floor),
@@ -6510,7 +6787,51 @@ document.getElementById("tpSubLog").addEventListener("click", function(){ tpActi
 document.getElementById("tpSubOff").addEventListener("click", function(){ tpActiveView="off"; document.querySelectorAll("#tpSubGameLog .compare-toggle").forEach(function(b){b.classList.remove("active");}); this.classList.add("active"); tpRenderGameLog(); });
 document.getElementById("tpSubDef").addEventListener("click", function(){ tpActiveView="def"; document.querySelectorAll("#tpSubGameLog .compare-toggle").forEach(function(b){b.classList.remove("active");}); this.classList.add("active"); tpRenderGameLog(); });
 
-/* ---- Resume Simulator ---- */
+/* ---- Tournament Outlook (page id tpResumeSim) ---- */
+/* The slim copy of the What-If cards: fixed to the top of the screen once the cards
+   have scrolled away, while the games are still on screen (it lives inside the
+   Tournament Outlook panel, so it's gone with the panel) */
+function tpFloatVisibility() {
+  var f = document.getElementById("tpWiFloat"), cards = document.getElementById("tpWiBar"), tbl = document.getElementById("tpSchedTable");
+  if (!f) return;
+  var on = !!(cards && cards.offsetParent && tbl && tbl.rows.length > 1 &&
+              cards.getBoundingClientRect().bottom < 0 && tbl.getBoundingClientRect().bottom > 90);
+  f.classList.toggle("show", on);
+}
+function tpSyncFloat() {
+  var f = document.getElementById("tpWiFloat");
+  if (!f) return;
+  var txt = function(id) { var e = document.getElementById(id); return e ? e.textContent : ""; };
+  var item = function(lbl, valId, deltaId) {
+    var d = deltaId && document.getElementById(deltaId), dt = d ? d.textContent : "";
+    return '<div class="tpf"><div class="lbl">' + lbl + '</div><b>' + txt(valId) + '</b>' +
+           (dt && dt !== "Current" ? '<span class="' + d.className + '">' + dt + '</span>' : "") + '</div>';
+  };
+  var anyOn = document.getElementById("tpWiAnyLine") && document.getElementById("tpWiAnyLine").style.display !== "none";
+  f.innerHTML = item("Record", "tpWiRecord") + item("At-large odds", "tpWiMakePct", "tpWiMakeDelta") +
+                (anyOn ? item("Overall", "tpWiAnyVal", "tpWiAnyDelta") : "") +
+                item("Seed", "tpWiSeed", "tpWiSeedDelta") + item("WAB", "tpWiWab", "tpWiWabDelta") +
+                '<button class="compare-toggle tpf-reset" onclick="document.getElementById(\'tpWhatifReset\').click()">Reset all</button>';
+  tpFloatVisibility();
+}
+(function() {
+  var queued = false, kick = function() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function() { queued = false; tpFloatVisibility(); });
+  };
+  window.addEventListener("scroll", kick, { passive: true });
+  /* on resize the boxes change width: redraw the seed chart to fit (once resizing settles) */
+  var redraw = null;
+  window.addEventListener("resize", function() {
+    kick();
+    clearTimeout(redraw);
+    redraw = setTimeout(function() {
+      var c = document.getElementById("tpSimCanvas");
+      if (c && c.offsetParent && Math.abs(c.width / (window.devicePixelRatio || 1) - c.clientWidth) > 2) try { tpRenderSimChart(); } catch (e) {}
+    }, 150);
+  });
+})();
 /* WAB for one game: build_site.py's formula (logistic K 0.17, home 3.0 per 100
    possessions), which reproduces the NCAA's official WAB -- not the game-prediction
    model, on purpose (see build_site.py). */
@@ -6595,7 +6916,7 @@ function tpRenderResumeSim(wins, losses) {
 
   if (!futureGames.length) {
     thead.innerHTML = "";
-    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-dim)">No upcoming games found</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-dim)">No upcoming games found</td></tr>';
     document.getElementById("tpWhatifWrap").style.display = "none";
     tpRenderTwins();  /* the twins still apply with no games left (Selection Sunday) */
     return;
@@ -6610,7 +6931,18 @@ function tpRenderResumeSim(wins, losses) {
   var bubbleEM = bubbleSlice.length ? bubbleSlice.reduce(function(s,v){return s+v;},0)/bubbleSlice.length : 0;
   var teamAdjE = tpTeamInfo.net_srs || 0;
 
-  thead.innerHTML = '<tr><th style="text-align:center;width:60px">Result</th><th style="text-align:left">Date</th><th style="text-align:left">Opponent</th><th>Opp AdjE Rk</th><th>Opp AdjE</th><th>Loc</th><th>Proj Quad</th><th style="text-align:left">Projected Score</th><th>WAB w/ Win</th><th>WAB w/ Loss</th></tr>';
+  thead.innerHTML = '<tr><th style="text-align:center;width:60px">Result</th><th style="text-align:left">Date</th><th style="text-align:left">Opponent</th><th title="Opponent rank by adjusted efficiency margin">Opp Rk</th><th>Proj Quad</th><th style="text-align:left">Projected Score</th><th title="WAB for this game with a win / with a loss">WAB if W / L</th></tr>';
+  /* our school name ("Purdue", not "Purdue Boilermakers"), as the opponents' schedules
+     list it -- keeps the Projected Score column narrow */
+  var tpSchool = null;
+  futureGames.some(function(g) {
+    return (SCHEDULE_RAW[g.opp_abbr] || []).some(function(x) {
+      if (x.opp_abbr === tpSelectedTeam && x.opp_displayName) { tpSchool = x.opp_displayName; return true; }
+      return false;
+    });
+  });
+  tpSchool = tpSchool || tpTeamInfo.team_displayName || tpSelectedTeam;
+  TP_SCHOOL = tpSchool;
 
   var rows = futureGames.map(function(g, idx) {
     var opp = tpAllTeams[g.opp_abbr];
@@ -6624,12 +6956,13 @@ function tpRenderResumeSim(wins, losses) {
     var quadCls = quad ? "quad-"+quad : "";
     var quadDisp = quad ? "Q"+quad : "\u2013";
     var oppName = g.opp_displayName || g.opp_abbr || "\u2013";
+    var oppLoc = g.neutralSite ? oppName + ' <span style="color:var(--text-dim)">(N)</span>' : (g.homeAway==="away" ? "@ " : "") + oppName;
     var dParts = g.date ? g.date.split("-") : [];
     var dateDisp = dParts.length===3 ? parseInt(dParts[1])+"/"+parseInt(dParts[2]) : g.date||"\u2013";
 
     /* Projected score */
     var expectedStr = "\u2013";
-    var tpName = tpTeamInfo.team_displayName||tpSelectedTeam;
+    var tpName = tpSchool;
     var tpAway = g.homeAway==="away";
     var simPred = predictionText(g.game_id, tpSelectedTeam, tpName, oppName)
       || modelPredictionText(tpAway ? g.opp_abbr : tpSelectedTeam, tpAway ? tpSelectedTeam : g.opp_abbr,
@@ -6640,8 +6973,8 @@ function tpRenderResumeSim(wins, losses) {
     var wabWin="\u2013", wabLoss="\u2013", wabWinCls="", wabLossCls="";
     if (oppSrs!=null) {
       var wab = tpComputeWabForGame(oppSrs, g.homeAway, bubbleEM);
-      wabWin = (wab.wabWin>=0?"+":"")+wab.wabWin.toFixed(3);
-      wabLoss = (wab.wabLoss>=0?"+":"")+wab.wabLoss.toFixed(3);
+      wabWin = (wab.wabWin>=0?"+":"")+wab.wabWin.toFixed(2);
+      wabLoss = (wab.wabLoss>=0?"+":"−")+Math.abs(wab.wabLoss).toFixed(2);
       wabWinCls = wab.wabWin>0?"net-pos":wab.wabWin<0?"net-neg":"";
       wabLossCls = wab.wabLoss>0?"net-pos":wab.wabLoss<0?"net-neg":"";
     }
@@ -6650,10 +6983,13 @@ function tpRenderResumeSim(wins, losses) {
     var winCls = sel==="win" ? "sel-win" : "";
     var lossCls = sel==="loss" ? "sel-loss" : "";
 
-    return '<tr><td><div class="wl-toggle"><button class="wl-btn '+winCls+'" data-idx="'+idx+'" data-res="win">W</button><button class="wl-btn '+lossCls+'" data-idx="'+idx+'" data-res="loss">L</button></div></td>'
-      +'<td style="text-align:left"><a href="#" onclick="goToGameResults(\''+g.date+'\');return false;" style="color:var(--accent);text-decoration:none">'+dateDisp+'</a></td><td style="text-align:left">'+(g.opp_abbr?'<a href="#" onclick="goToTeamPage(\''+g.opp_abbr+'\');return false;" style="color:var(--accent);text-decoration:none">'+(g.homeAway==="away"?"@ ":"")+oppName+'</a>':(g.homeAway==="away"?"@ ":"")+oppName)+'</td><td>'+oppRank+'</td>'
-      +'<td class="'+adjECls+'">'+oppAdjE+'</td><td>'+loc+'</td><td class="'+quadCls+'">'+quadDisp+'</td>'
-      +'<td style="text-align:left">'+(expectedStr!=="\u2013"&&g.opp_abbr?'<a href="javascript:void(0)" onclick="goToGamePreview(\''+((g.homeAway==="away"?tpSelectedTeam:g.opp_abbr).replace(/'/g,"\\'"))+'\',' + '\''+((g.homeAway==="away"?g.opp_abbr:tpSelectedTeam).replace(/'/g,"\\'"))+'\')" style="color:var(--accent);text-decoration:none">'+expectedStr+'</a>':expectedStr)+'</td><td class="'+wabWinCls+'">'+wabWin+'</td><td class="'+wabLossCls+'">'+wabLoss+'</td></tr>';
+    var lockBtns = oppSrs == null   /* not a D1 opponent: a locked win */
+      ? '<button class="wl-btn sel-win" disabled title="Not a Division I opponent: counted as a win">W</button><button class="wl-btn" disabled title="Not a Division I opponent: counted as a win">L</button>'
+      : '<button class="wl-btn '+winCls+'" data-idx="'+idx+'" data-res="win">W</button><button class="wl-btn '+lossCls+'" data-idx="'+idx+'" data-res="loss">L</button>';
+    return '<tr><td><div class="wl-toggle">'+lockBtns+'</div></td>'
+      +'<td style="text-align:left"><a href="#" onclick="goToGameResults(\''+g.date+'\');return false;" style="color:var(--accent);text-decoration:none">'+dateDisp+'</a></td><td style="text-align:left">'+(g.opp_abbr?'<a href="#" onclick="goToTeamPage(\''+g.opp_abbr+'\');return false;" style="color:var(--accent);text-decoration:none">'+oppLoc+'</a>':oppLoc)+'</td><td>'+oppRank+'</td>'
+      +'<td class="'+quadCls+'">'+quadDisp+'</td>'
+      +'<td style="text-align:left">'+(expectedStr!=="\u2013"&&g.opp_abbr?'<a href="javascript:void(0)" onclick="goToGamePreview(\''+((g.homeAway==="away"?tpSelectedTeam:g.opp_abbr).replace(/'/g,"\\'"))+'\',' + '\''+((g.homeAway==="away"?g.opp_abbr:tpSelectedTeam).replace(/'/g,"\\'"))+'\')" style="color:var(--accent);text-decoration:none">'+expectedStr+'</a>':expectedStr)+'</td><td style="white-space:nowrap"><span class="'+wabWinCls+'">'+wabWin+'</span> <span style="color:var(--text-dim)">/</span> <span class="'+wabLossCls+'">'+wabLoss+'</span></td></tr>';
   });
   tbody.innerHTML = rows.join("");
 
@@ -6669,10 +7005,14 @@ function tpRenderResumeSim(wins, losses) {
         if (tpWhatifSelections[idx]==="win" && b.dataset.res==="win") b.classList.add("sel-win");
         if (tpWhatifSelections[idx]==="loss" && b.dataset.res==="loss") b.classList.add("sel-loss");
       });
+      tpRenderCtRows();
       tpUpdateWhatIf(wins, losses, futureGames, bubbleEM);
+      tpRenderCtBlock();
     });
   });
 
+  TP_WI_CTX = { wins: wins, losses: losses, futureGames: futureGames, bubbleEM: bubbleEM };
+  tpRenderCtRows();
   tpUpdateWhatIf(wins, losses, futureGames, bubbleEM);
   tpRenderPath(futureGames, wins, losses);
   tpRenderRooting();
@@ -6756,7 +7096,7 @@ function tpRenderRooting() {
     } else {
       why = rival + " — " + (rg.metric === "make" ? "a loss drops them behind you." : "a loss moves you up.");
     }
-    /* each team name opens that team's Resume Simulator */
+    /* each team name opens that team's Tournament Outlook */
     var teamLink = function(a, label, style) {
       return '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + a.replace(/'/g, "\\'") + '\',\'tpResumeSim\')" style="color:var(--accent);text-decoration:none;' + (style || "") + '">' + label + '</a>';
     };
@@ -6778,9 +7118,352 @@ function tpRenderRooting() {
   el.style.display = "";
 }
 
+/* ---- Conference tournament (simulate.py + conf_tourney_sim.py: conf_tourney_outlook.json) ----
+   Under the schedule, the team's conference tournament. It opens once the whole regular
+   season is picked ("fill the rest" picks the favorites): the odds then come from the
+   simulated seasons with exactly that regular-season record, by the round the team went out
+   in (or won it), as a shift from that record's odds. The seed defaults to the most likely
+   one for that record; the seed and the opponents set who it plays (the rows' quadrant, WAB,
+   record). An opponent picked for one game drops out of the later games' lists. */
+var CT_OUTLOOK = {};   /* conference slug -> its teams' data (null while loading) */
+var tpCt = { team: null };
+var TP_WI_CTX = null;
+var TP_SCHOOL_CACHE = {};
+/* the team's conference file only (simulate.py writes one per conference) */
+function tpCtSlug(conf) { return String(conf || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
+function tpLoadCt(slug) {
+  if (!slug || slug in CT_OUTLOOK) return;
+  CT_OUTLOOK[slug] = null;
+  fetch(dataUrl("conf_tourney_outlook/" + slug + ".json"))
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){ CT_OUTLOOK[slug] = (d && d.teams) || {}; if (activePage === "tpResumeSim" && TP_WI_CTX) tpCtRefresh(true); })
+    .catch(function(){ CT_OUTLOOK[slug] = {}; });
+}
+function tpSchoolName(abbr) {   /* "Rutgers", not "Rutgers Scarlet Knights" (the schedules' opponent names) */
+  if (TP_SCHOOL_CACHE[abbr]) return TP_SCHOOL_CACHE[abbr];
+  var nm = null;
+  Object.keys(SCHEDULE_RAW || {}).some(function(t) {
+    return (SCHEDULE_RAW[t] || []).some(function(g) { if (g.opp_abbr === abbr && g.opp_displayName) { nm = g.opp_displayName; return true; } return false; });
+  });
+  nm = nm || (tpAllTeams[abbr] && tpAllTeams[abbr].team_displayName) || abbr;
+  TP_SCHOOL_CACHE[abbr] = nm;
+  return nm;
+}
+function tpCtShort(name) {
+  return { "First round": "R1", "Second round": "R2", "Third round": "R3", "Fourth round": "R4", "Fifth round": "R5",
+           "Quarterfinals": "QF", "Semifinals": "SF", "Final": "Final", "Play-in": "Play-in" }[name] || name;
+}
+function tpCtData() {
+  var slug = tpCtSlug((tpTeamInfo && tpTeamInfo.conference) || "");
+  if (!(slug in CT_OUTLOOK)) { tpLoadCt(slug); return null; }
+  var d = CT_OUTLOOK[slug] && CT_OUTLOOK[slug][tpSelectedTeam];
+  return d && d.by && Object.keys(d.by).length ? d : null;
+}
+/* the regular season as picked: complete?, losses in the picks, games left to pick */
+function tpCtRegular() {
+  var c = TP_WI_CTX, n = c ? c.futureGames.length : 0, picked = 0, L = 0;
+  for (var i = 0; i < n; i++) {
+    if (tpNet(c.futureGames[i].opp_abbr) == null) { picked++; continue; }   /* non-D1: a locked win */
+    var p = tpWhatifSelections[i];
+    if (!p) continue;
+    picked++;
+    if (p === "loss") L++;
+  }
+  return { complete: n > 0 && picked === n, L: L, left: n - picked };
+}
+/* each game's opponents, without the ones picked for the games before it (renormalized), and
+   the one picked (else the most likely left): [{list: [[abbr, pct, H/A/N]], o: {abbr, pct, where, ha}}] */
+function tpCtOpps(games) {
+  var used = {}, out = [];
+  games.forEach(function(gm, k) {
+    var left = gm.opp.filter(function(x) { return !used[x[0]]; });
+    var tot = left.reduce(function(s, x) { return s + x[1]; }, 0) || 1;
+    var list = left.map(function(x) { return [x[0], 100 * x[1] / tot, x[2]]; });
+    var pick = list.filter(function(x) { return x[0] === tpCt.opp[k]; })[0] || list[0];
+    var o = pick ? { abbr: pick[0], pct: pick[1], where: pick[2], ha: pick[2] === "H" ? "home" : pick[2] === "A" ? "away" : "neutral" } : null;
+    if (o) used[o.abbr] = true;
+    out.push({ list: list, o: o });
+  });
+  return out;
+}
+function tpCtOpp(st, k) { return st.opps[k] ? st.opps[k].o : null; }
+/* where things stand: {d, reg, seedOdds, seed, by, games, opps, w, lost, champ, cond, base} -- cond /
+   base: the sims with the picked record, by how far the team went / all of them */
+function tpCtState() {
+  var d = tpCtData();
+  if (!d) return null;
+  var reg = tpCtRegular();
+  var near = reg.complete ? tpCtNearestRecord(d, reg.L) : null;
+  var byL = near ? d.byL[String(near.L)] : null;
+  var src = byL ? tpCtShiftSeeds(d, near.L, reg.L) : d.seeds, seedOdds = {};
+  var avail = Object.keys(d.by).map(Number);
+  Object.keys(src).forEach(function(k) {   /* onto the seeds with games to show (the nearest one) */
+    var sd = Number(k), to = avail.reduce(function(a, x) { return a == null || Math.abs(x - sd) < Math.abs(a - sd) ? x : a; }, null);
+    if (to != null) seedOdds[String(to)] = (seedOdds[String(to)] || 0) + src[k];
+  });
+  if (!Object.keys(seedOdds).length) Object.keys(d.by).forEach(function(k) { seedOdds[k] = d.seeds[k] || 0; });
+  var best = Object.keys(seedOdds).reduce(function(a, k) { return a == null || seedOdds[k] > seedOdds[a] ? k : a; }, null);
+  if (tpCt.team !== tpSelectedTeam) tpCt = { team: tpSelectedTeam, seed: null, manual: false, picks: {}, opp: {} };
+  if (!tpCt.manual || !d.by[String(tpCt.seed)]) {
+    if (tpCt.seed !== Number(best)) { tpCt.picks = {}; tpCt.opp = {}; }
+    tpCt.seed = Number(best);
+    tpCt.manual = false;
+  }
+  if (!reg.complete) tpCt.picks = {};   /* tournament picks need the whole regular season picked */
+  var by = d.by[String(tpCt.seed)], games = by.games || [];
+  var w = 0, lost = false, champ = false;
+  for (var k = 0; k < games.length; k++) {
+    var p = tpCt.picks[k];
+    if (!p) break;
+    if (p === "loss") { lost = true; break; }
+    w++;
+    if (k === games.length - 1) champ = true;
+  }
+  var cond = null, base = null;
+  /* the bid: a team that can't take it (aq_ineligible) never got it in the sims it won */
+  var champBuckets = Object.keys(d.by).map(function(k) { return (d.by[k].out || {}).c; }).filter(Boolean);
+  var aqOk = !champBuckets.length || champBuckets.some(function(v) { return v[2] >= 1; });
+  var aggOf = function(outs) {
+    return function(keys) {
+      var n = 0, a = 0, q = 0, y = 0, sd = 0, sn = 0;
+      keys.forEach(function(key) {
+        var v = outs[key];
+        if (!v) return;
+        n += v[0]; a += v[0] * v[1]; q += v[0] * v[2]; y += v[0] * v[3];
+        if (v[4] != null) { sd += v[4] * v[0] * v[3]; sn += v[0] * v[3]; }
+      });
+      return n ? { n: n, atl: a / n, aq: q / n, any: y / n, seed: sn ? sd / sn : null } : null;
+    };
+  };
+  if (byL) {
+    var outs = byL.out || {};
+    var agg = function(keys) {
+      var n = 0, a = 0, q = 0, y = 0, sd = 0, sn = 0;
+      keys.forEach(function(key) {
+        var v = outs[key];
+        if (!v) return;
+        n += v[0]; a += v[0] * v[1]; q += v[0] * v[2]; y += v[0] * v[3];
+        if (v[4] != null) { sd += v[4] * v[0] * v[3]; sn += v[0] * v[3]; }
+      });
+      return n ? { n: n, atl: a / n, aq: q / n, any: y / n, seed: sn ? sd / sn : null } : null;
+    };
+    base = agg(Object.keys(outs));
+    if (champ) cond = agg(["c"]);
+    else if (lost) cond = agg(["r" + games[w].r]);
+    else if (w > 0) {   /* still alive after the round of its last win */
+      var r0 = games[w - 1].r;
+      cond = agg(Object.keys(outs).filter(function(key) { return key === "c" || (key.charAt(0) === "r" && Number(key.slice(1)) > r0); }));
+    }
+    if (!cond && (w > 0 || lost)) {   /* that record never went this far in the sims: this seed's sims (by wins) */
+      var so = by.out || {}, sAgg = aggOf(so);
+      base = sAgg(Object.keys(so));
+      cond = champ ? sAgg(["c"]) : lost ? sAgg([String(w)]) : sAgg(Object.keys(so).filter(function(key) { return key === "c" || Number(key) >= w; }));
+    }
+  }
+  return { d: d, reg: reg, byL: byL, seedOdds: seedOdds, seed: tpCt.seed, by: by, games: games, opps: tpCtOpps(games),
+           w: w, lost: lost, champ: champ, cond: cond, base: base, aqOk: aqOk, estimated: !!(near && near.L !== reg.L) };
+}
+/* the seed line on the automatic bid: the sims where it won the tournament with that record --
+   few, so pooled with records up to 2 losses either side; none under 30 sims */
+function tpCtChampSeed(st) {
+  if (!st || !st.d.byL) return null;
+  var n = 0, sum = 0, seen = {};
+  for (var dL = 0; dL <= 2 && n < 30; dL++) {
+    [st.reg.L - dL, st.reg.L + dL].forEach(function(l) {
+      if (seen[l]) return;
+      seen[l] = true;
+      var b = st.d.byL[String(l)], v = b && b.out && b.out.c;
+      if (v && v[4] != null) { n += v[0]; sum += v[0] * v[4]; }
+    });
+  }
+  return n >= 30 ? sum / n : null;
+}
+/* the simulated record nearest the picked one ({L}: regular-season losses to come) */
+function tpCtNearestRecord(d, L) {
+  var ks = d.byL ? Object.keys(d.byL).map(Number) : [];
+  if (!ks.length) return null;
+  return { L: ks.reduce(function(a, k) { return a == null || Math.abs(k - L) < Math.abs(a - L) ? k : a; }, null) };
+}
+/* seed odds for a record the sims didn't reach: the nearest record's, moved by the seed lines a loss
+   is worth there (from the records next to it, 0.5-3) times how far past it the pick is */
+function tpCtShiftSeeds(d, nearL, L) {
+  var base = d.byL[String(nearL)].seeds, gap = nearL - L;   /* > 0: fewer losses than the sims reached */
+  if (!gap) return base;
+  var field = d.field || 99;
+  var mean = function(sd) {
+    var n = 0, t = 0;
+    Object.keys(sd || {}).forEach(function(k) { var v = Number(k) || field + 1; n += sd[k]; t += sd[k] * v; });
+    return n ? t / n : null;
+  };
+  var inner = d.byL[String(nearL + 2 * Math.sign(gap))] || d.byL[String(nearL + Math.sign(gap))];
+  var m0 = mean(base), m1 = inner ? mean(inner.seeds) : null;
+  var per = m0 != null && m1 != null ? Math.abs(m1 - m0) / (inner === d.byL[String(nearL + 2 * Math.sign(gap))] ? 2 : 1) : 1;
+  var shift = Math.round(Math.min(Math.max(per, 0.5), 3) * Math.abs(gap));
+  var out = {};
+  Object.keys(base).forEach(function(k) {
+    var v = Number(k) || field + 1;   /* non-qualifier: just past the field */
+    v = gap > 0 ? Math.max(1, v - shift) : v + shift;
+    var key = v > field ? "0" : String(v);
+    out[key] = (out[key] || 0) + base[k];
+  });
+  return out;
+}
+function tpCtRefresh(path) {
+  var c = TP_WI_CTX;
+  if (!c) return;
+  tpRenderCtRows();
+  tpUpdateWhatIf(c.wins, c.losses, c.futureGames, c.bubbleEM);
+  tpRenderCtBlock();
+}
+/* "Fill the rest": the games not picked yet, as the team's expected record -- every game against
+   a non-Division I team a win, then as many wins as it's expected to get, in the games it's likeliest to win. (Every favorite would turn an
+   underdog-heavy schedule into a terrible season: Purdue 12-20.) */
+function tpCtFillRest() {
+  var c = TP_WI_CTX;
+  if (!c) return;
+  var me = tpNet(tpSelectedTeam), open = [], expW = 0;
+  c.futureGames.forEach(function(g, i) {
+    if (tpWhatifSelections[i]) return;
+    var on = tpNet(g.opp_abbr);
+    if (on == null) return;   /* not Division I: already a locked win */
+    var p = me == null ? 0.5 : tpWinP(me, on, g.neutralSite ? "neutral" : g.homeAway, g.opp_abbr);
+    open.push({ i: i, p: p });
+    expW += p;
+  });
+  var nW = Math.round(expW);
+  open.sort(function(a, b) { return b.p - a.p; }).forEach(function(x, k) { tpWhatifSelections[x.i] = k < nW ? "win" : "loss"; });
+  tpRenderResumeSim(c.wins, c.losses);
+}
+function tpRenderCtRows() {
+  var tbody = document.querySelector("#tpSchedTable tbody");
+  if (!tbody || !TP_WI_CTX) return;
+  tbody.querySelectorAll("tr.tp-ct-row").forEach(function(r) { r.remove(); });
+  var st = tpCtState();
+  if (!st) return;
+  var d = st.d, reg = st.reg, bubbleEM = TP_WI_CTX.bubbleEM, school = TP_SCHOOL || tpSelectedTeam;
+  var seeds = Object.keys(st.seedOdds).map(Number).sort(function(a, b) { return (a || 99) - (b || 99); });
+  var opts = seeds.map(function(sd) {
+    var pc = st.seedOdds[String(sd)] || 0;
+    return '<option value="' + sd + '"' + (sd === st.seed ? " selected" : "") + '>' + (sd === 0 ? "non-qualifier" : sd + " seed") +
+           ' (' + (pc >= 0.5 ? Math.round(pc) + "%" : "<1%") + ')</option>';
+  }).join("");
+  var allNeutral = (d.sites || []).every(function(x) { return x !== "campus"; });
+  var h = '<tr class="tp-ct-row tp-ct-sep"><td colspan="7">🏆 ' + d.conf + ' Tournament · as the <select class="tp-ct-seed" title="' +
+          (st.byL ? "Chance of each seed with the record picked above" : "Chance of each seed in the simulations") + '">' + opts + '</select>' +
+          (allNeutral ? ' · neutral site' : '') + (d.status !== "confirmed" ? ' <span class="tp-ct-unc">(format not confirmed yet)</span>' : '') +
+          (st.estimated ? ' <span class="tp-ct-unc" title="The simulation never reached this record often enough: the seed odds are the nearest record’s, moved along the trend">(seed estimated: past the simulated records)</span>' : '') + '</td></tr>';
+  if (!reg.complete) {
+    h += '<tr class="tp-ct-row"><td colspan="7" class="tp-ct-msg">Pick every regular-season game to play out the tournament (' + reg.left +
+         ' left). <button class="compare-toggle tp-ct-fill" style="margin-left:6px" title="As many wins as they’re expected to get, in the games they’re likeliest to win">Fill the rest with their expected record</button></td></tr>';
+  }
+  if (st.seed === 0) {
+    h += '<tr class="tp-ct-row"><td colspan="7" class="tp-ct-msg">' + (d.barred ? school + ' isn’t eligible for the ' + d.conf + ' tournament this season.'
+         : 'Misses the ' + d.conf + ' tournament in this scenario (the top ' + d.field + ' qualify).') + '</td></tr>';
+  }
+  var dim = function(x) { return '<span style="color:var(--text-dim)">' + x + '</span>'; };
+  for (var k = 0; k < st.games.length; k++) {
+    var gm = st.games[k], rname = d.rounds[gm.r] || ("Game " + (k + 1));
+    if (k > 0 && tpCt.picks[k - 1] === "loss") break;   /* out: no more rows */
+    var open = reg.complete && (k === 0 || tpCt.picks[k - 1] === "win");
+    var pick = tpCt.picks[k], ol = st.opps[k], o = ol && ol.o;
+    if (!o) break;
+    var oppName = tpSchoolName(o.abbr), on = tpNet(o.abbr), rank = tpRankOf(o.abbr) || "–";
+    var quad = typeof rank === "number" ? getOfficialQuad(o.ha, rank) : null;
+    var cells = '<td style="text-align:left" title="' + rname + '">' + tpCtShort(rname) + '</td>';
+    if (open) {
+      var sel = '<select class="tp-ct-opp" data-ct="' + k + '" title="Likely opponents (chance, if ' + school + ' gets here)">' +
+                ol.list.map(function(x) {
+                  return '<option value="' + x[0] + '"' + (x[0] === o.abbr ? " selected" : "") + '>' + (x[2] === "A" ? "@ " : "") +
+                         tpSchoolName(x[0]) + ' (' + (x[1] >= 0.5 ? Math.round(x[1]) + "%" : "<1%") + ')</option>';
+                }).join("") + '</select>';
+      var home = o.where === "A" ? o.abbr : tpSelectedTeam, away = o.where === "A" ? tpSelectedTeam : o.abbr;
+      var pred = modelPredictionText(home, away, o.where === "N", tpSelectedTeam, school, oppName);
+      var wab = on != null ? tpComputeWabForGame(on, o.ha, bubbleEM) : null;
+      cells += '<td style="text-align:left">' + sel + '</td><td>' + rank + '</td><td class="' + (quad ? "quad-" + quad : "") + '">' + (quad ? "Q" + quad : "–") + '</td>' +
+               '<td style="text-align:left">' + (pred ? pred.text : "–") + '</td>' +
+               '<td style="white-space:nowrap">' + (wab ? '<span class="net-pos">+' + wab.wabWin.toFixed(2) + '</span> ' + dim("/") +
+               ' <span class="net-neg">−' + Math.abs(wab.wabLoss).toFixed(2) + '</span>' : "–") + '</td>';
+    } else {
+      cells += '<td style="text-align:left">' + dim((o.where === "A" ? "@ " : "") + oppName + " (" + Math.round(o.pct) + "%)") + '</td><td>' + rank +
+               '</td><td>–</td><td colspan="2" style="text-align:left">' + dim(reg.complete ? "Win the game before to unlock" : "Pick the regular season first") + '</td>';
+    }
+    h += '<tr class="tp-ct-row' + (open ? "" : " tp-ct-locked") + '"><td><div class="wl-toggle">' +
+         '<button class="wl-btn' + (pick === "win" ? " sel-win" : "") + '" data-ct="' + k + '" data-res="win"' + (open ? "" : " disabled") + '>W</button>' +
+         '<button class="wl-btn' + (pick === "loss" ? " sel-loss" : "") + '" data-ct="' + k + '" data-res="loss"' + (open ? "" : " disabled") + '>L</button>' +
+         '</div></td>' + cells + '</tr>';
+  }
+  if (st.champ) {
+    var noBid = !st.aqOk;
+    h += '<tr class="tp-ct-row"><td colspan="7" class="tp-ct-msg">🏆 Wins the ' + d.conf + ' Tournament' +
+         (noBid ? ', but ' + school + ' can’t take the automatic bid (not eligible for the NCAA tournament yet).' : ': the automatic bid.') + '</td></tr>';
+  } else if (st.lost) {
+    h += '<tr class="tp-ct-row"><td colspan="7" class="tp-ct-msg">Out in the ' + (d.rounds[st.games[st.w].r] || "tournament").toLowerCase() + '.</td></tr>';
+  }
+  tbody.insertAdjacentHTML("beforeend", h);
+  var clearAfter = function(k) { Object.keys(tpCt.picks).forEach(function(j) { if (Number(j) > k) delete tpCt.picks[j]; }); };
+  tbody.querySelectorAll("tr.tp-ct-row .wl-btn").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      var k = Number(btn.dataset.ct), res = btn.dataset.res;
+      if (tpCt.picks[k] === res) { delete tpCt.picks[k]; clearAfter(k); }
+      else { tpCt.picks[k] = res; if (res === "loss") clearAfter(k); }
+      tpCtRefresh();
+    });
+  });
+  tbody.querySelectorAll("select.tp-ct-opp").forEach(function(sl) {
+    sl.addEventListener("change", function() {
+      var k = Number(sl.dataset.ct);
+      tpCt.opp[k] = sl.value;
+      Object.keys(tpCt.opp).forEach(function(j) { if (Number(j) > k && tpCt.opp[j] === sl.value) delete tpCt.opp[j]; });
+      tpCtRefresh();
+    });
+  });
+  var ss = tbody.querySelector("select.tp-ct-seed");
+  if (ss) ss.addEventListener("change", function() { tpCt.seed = Number(ss.value); tpCt.manual = true; tpCt.picks = {}; tpCt.opp = {}; tpCtRefresh(); });
+  var fb = tbody.querySelector("button.tp-ct-fill");
+  if (fb) fb.addEventListener("click", tpCtFillRest);
+}
+/* Under the chart: odds by how far the team goes in its conference tournament -- with the whole
+   regular season picked, for that record (the odds the picks use); before that, as the seed shown */
+function tpCtPathBlock() {
+  var st = tpCtState();
+  if (!st) return "";
+  var d = st.d, rows = [];
+  var pct = function(v) { return v == null ? "–" : (v >= 99.5 ? ">99" : v < 0.5 && v > 0 ? "<1" : Math.round(v)) + "%"; };
+  var row = function(label, o) {
+    if (!o || o[0] < 100) return;   /* too few sims to say */
+    var aqIn = o[2] >= 99.5;
+    rows.push([label, aqIn ? "–" : pct(o[1]), aqIn ? "In (automatic bid)" : pct(o[3]) + (label === "Win it" && o[2] < 1 ? " (no bid: ineligible)" : "")]);
+  };
+  var outs = st.byL ? st.byL.out || {} : st.by.out || {};
+  var key = function(k) { return st.byL ? "r" + st.games[k].r : String(k); };   /* by record: by round; by seed: by wins */
+  if (st.seed === 0) row("Doesn’t qualify", outs[st.byL ? "x" : "0"]);
+  else {
+    st.games.forEach(function(g, k) {
+      var rn = d.rounds[g.r] || "";
+      row(k === 0 ? "Lose first game (" + tpCtShort(rn) + ")" : "Out in the " + rn.toLowerCase(), outs[key(k)]);
+    });
+    row("Win it", outs.c);
+  }
+  if (!rows.length) return "";
+  var who = st.byL ? "with the record picked above (" + (st.seed ? "most often the " + st.seed + " seed" : "") + ")"
+                   : "in the simulated seasons where they end up " + (st.seed ? "the " + st.seed + " seed" : "missing the tournament");
+  return '<div class="tp-ct-path"><h4>🏆 ' + d.conf + ' Tournament</h4>' +
+    '<p class="pre-note" style="margin:0 0 6px">At-large and overall odds by how far they go, ' + who + '. Overall counts the automatic bid.' +
+    (st.byL ? '' : ' Pick the whole regular season to see it for a record.') + '</p>' +
+    '<div style="overflow-x:auto"><table class="tp-table"><thead><tr><th style="text-align:left">Tournament</th>' +
+    '<th>At-large</th><th>Overall</th></tr></thead><tbody>' +
+    rows.map(function(r) { return '<tr><td style="text-align:left">' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join("") +
+    '</tbody></table></div></div>';
+}
+function tpRenderCtBlock() {
+  var ctb = document.getElementById("tpCtBlock");
+  if (ctb) ctb.innerHTML = tpCtPathBlock();
+}
+
 /* Reset button */
 document.getElementById("tpWhatifReset").addEventListener("click", function() {
   tpWhatifSelections = {};
+  tpCt = { team: null };   /* back to the most likely conference seed, no tournament picks */
   var w=0,l=0; tpGames.forEach(function(g){if(g._won)w++;else l++;}); tpRenderResumeSim(w,l);
 });
 
@@ -6789,11 +7472,27 @@ document.getElementById("tpWhatifReset").addEventListener("click", function() {
    what-if picks it moves by how many at-large contenders the new at-large odds pass
    (or fall behind) in the season simulation. Conference leaders (today's automatic
    bids) stay in. */
-function tpFieldStatus(abbr, makeNow, makeNew) {
+function tpFieldStatus(abbr, makeNow, makeNew, anyNow, anyNew) {
   var me = null;
   (DATA || []).forEach(function(t){ if (t.team_abbr === abbr) me = t; });
   if (!me || isPreseason()) return null;
-  if (me.bracket === "auto") return "in";
+  if (me.bracket === "auto") {
+    /* today's projected automatic bid (its conference's favorite): still in while its
+       automatic-bid chance (overall less at-large) stays the conference's best; past that,
+       it's an at-large candidate like any other (Miami OH at 21-10: 19% overall, 0% at-large) */
+    if (anyNew == null || (anyNew === anyNow && makeNew === makeNow)) return "in";
+    var aqNew = Math.max(0, anyNew - makeNew), rival = 0;
+    (DATA || []).forEach(function(t) {
+      var x = SIM[t.team_abbr];
+      if (t.team_abbr !== abbr && t.conference === me.conference && x && x.aq_pct > rival) rival = x.aq_pct;
+    });
+    if (aqNew >= rival) return "in";
+    var pool0 = DATA.filter(function(t){ return t.bracket !== "auto" && t.rank_slct != null && t.team_abbr !== abbr; });
+    var slots0 = pool0.filter(function(t){ return t.bracket === "at-large"; }).length;
+    var mk0 = function(t){ var x = SIM[t.team_abbr]; return x ? (x.make_pct || 0) : 0; };
+    var b1 = 1 + pool0.filter(function(t){ return mk0(t) > makeNew; }).length;
+    return b1 <= slots0 ? "in" : b1 <= slots0 + 4 ? "F4O" : b1 <= slots0 + 8 ? "N4O" : "OUT";
+  }
   var pool = DATA.filter(function(t){ return t.bracket !== "auto" && t.rank_slct != null && t.team_abbr !== abbr; });
   var slots = pool.filter(function(t){ return t.bracket === "at-large"; }).length + (me.bracket === "at-large" ? 1 : 0);
   if (!slots) return null;
@@ -6807,6 +7506,10 @@ function tpFieldStatus(abbr, makeNow, makeNew) {
   var r0 = pool.filter(function(t){ return mk(t) > makeNow; }).length;
   var r1 = pool.filter(function(t){ return mk(t) > makeNew; }).length;
   var b = b0 + (r1 - r0);
+  /* a big jump: today's rank says little -- most of the teams between (Maryland at 140th: 3.6%
+     to 82% at-large) sit at ~0% and never count as passed. Where the new odds rank among the
+     contenders' is the better guide, whichever is further in the direction of the move. */
+  b = makeNew > makeNow ? Math.min(b, r1 + 1) : Math.max(b, r1 + 1);
   return b <= slots ? "in" : b <= slots + 4 ? "F4O" : b <= slots + 8 ? "N4O" : "OUT";
 }
 
@@ -6816,8 +7519,22 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
   var currentWab = tpTeamInfo.season_wab || 0;
   var currentMakePct = tpSimTeam ? (tpSimTeam.make_pct||0) : 0;
   var currentSeed = tpSimTeam ? (tpSimTeam.avg_seed_if_make||null) : null;
+  var currentAnyPct = tpSimTeam && tpSimTeam.any_pct != null ? tpSimTeam.any_pct : null;   /* in the field either way */
+  var logit = function(p) { p = Math.min(Math.max(p, 0.0005), 0.9995); return Math.log(p / (1 - p)); };
+  /* conference tournament picks (tpCtState): wins, a loss, the chosen opponents' WAB */
+  var ct = tpCtState(), ctW = 0, ctL = 0, ctWab = 0;
+  if (ct) {
+    ctW = ct.w; ctL = ct.lost ? 1 : 0;
+    for (var ck = 0; ck < ctW + ctL; ck++) {
+      var co = tpCtOpp(ct, ck), con = co ? tpNet(co.abbr) : null;
+      if (con != null) { var cw = tpComputeWabForGame(con, co.ha, bubbleEM); ctWab += ck < ctW ? cw.wabWin : cw.wabLoss; }
+    }
+  }
+  var ctPicked = ctW + ctL > 0;
 
+  var lockedW = 0;   /* games against non-D1 teams (no rating): locked wins, not picks (the sims don't play them) */
   futureGames.forEach(function(g,i) {
+    if (tpNet(g.opp_abbr) == null) { lockedW++; return; }
     if (tpWhatifSelections[i]==="win") {
       selectedWins++;
       var on=tpNet(g.opp_abbr);
@@ -6829,17 +7546,19 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
     }
   });
   var totalGames = futureGames.length;
-  var unselected = totalGames - selectedWins - selectedLosses;
-  var projWins = wins + selectedWins;
-  var projLosses = losses + selectedLosses;
-  var projWab = currentWab + deltaWab;
+  var unselected = totalGames - lockedW - selectedWins - selectedLosses;
+  var projWins = wins + selectedWins + ctW + (selectedWins + selectedLosses + ctW + ctL > 0 ? lockedW : 0);
+  var projLosses = losses + selectedLosses + ctL;
+  var dWabTot = deltaWab + ctWab;
+  var projWab = currentWab + dWabTot;
+  var anyPick = selectedWins + selectedLosses > 0 || ctPicked;
 
   /* Record card */
   var recEl = document.getElementById("tpWiRecord");
   var recSubEl = document.getElementById("tpWiRecordSub");
-  if (selectedWins+selectedLosses > 0) {
+  if (selectedWins+selectedLosses+ctW+ctL > 0) {
     recEl.textContent = projWins+"-"+projLosses;
-    recSubEl.textContent = unselected>0 ? "("+unselected+" game"+(unselected>1?"s":"")+" unselected)" : "";
+    recSubEl.textContent = (unselected>0 ? "("+unselected+" game"+(unselected>1?"s":"")+" unselected)" : "") + (ctW+ctL ? " incl. conf. tournament" : "");
   } else {
     recEl.textContent = wins+"-"+losses;
     recSubEl.textContent = "(select games below)";
@@ -6853,7 +7572,7 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
      simulation's own expected losses. */
   var totalSims = sbl.reduce(function(s,b){return s+b.sims;},0);
   var expectedLosses = totalSims>0 ? sbl.reduce(function(s,b){return s+b.losses*b.sims;},0)/totalSims : 0;
-  var pLoss = totalGames>0 ? Math.min(Math.max(expectedLosses/totalGames,0.01),0.99) : 0.5;
+  var pLoss = totalGames-lockedW>0 ? Math.min(Math.max(expectedLosses/(totalGames-lockedW),0.01),0.99) : 0.5;
   var rUpd = (selectedWins + selectedLosses > 0) ? tpUpdatedRating(futureGames, tpWhatifSelections) : null;
   if (rUpd != null && unselected > 0) {
     var expL = 0, nU = 0;
@@ -6883,7 +7602,7 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
 
   function binom(n,k) { if(k<0||k>n)return 0; if(k===0||k===n)return 1; var r=1; for(var i=0;i<k;i++) r=r*(n-i)/(i+1); return r; }
 
-  function weightedProjection(baseLosses) {
+  function weightedProjection(baseLosses, key) {
     var wMake=0,wSeed=0,wSeedW=0,wTotal=0;
     for (var j=0;j<=unselected;j++) {
       var tL = baseLosses+j;
@@ -6895,8 +7614,8 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
       if(lo===hi)bHi=bLo;
       var bw=binom(unselected,j)*Math.pow(pLoss,j)*Math.pow(pWin,unselected-j);
       if(!bLo&&!bHi)continue;
-      var mLo=bLo?bLo.make_pct:(bHi?bHi.make_pct:0);
-      var mHi=bHi?bHi.make_pct:(bLo?bLo.make_pct:0);
+      var mLo=bLo?bLo[key]:(bHi?bHi[key]:0);
+      var mHi=bHi?bHi[key]:(bLo?bLo[key]:0);
       var mInterp=mLo+frac*(mHi-mLo);
       wTotal+=bw; wMake+=bw*mInterp;
       var sLo=bLo?bLo.avg_seed:null, sHi=bHi?bHi.avg_seed:null;
@@ -6911,16 +7630,18 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
      log-odds, seed in seed lines), a pick resting on few sims shrunk toward the
      baseline. So a near-certain win (Michigan over MVSU) leaves the odds where
      they were. Without it (an older sim file): the seed_by_losses estimate. */
+  /* the same for either measure: at-large (by_game 1/2, make_pct) or in the field either
+     way (by_game 5/6, any_pct) */
+  function projectOdds(basePct, iW, iL, key) {
   var byGame = tpSimTeam && tpSimTeam.by_game, proj = null;
   if (byGame && (selectedWins + selectedLosses > 0)) {
     var nSim = totalSims || 40000;
-    var logit = function(p) { p = Math.min(Math.max(p, 0.0005), 0.9995); return Math.log(p / (1 - p)); };
-    var base = currentMakePct / 100, L = logit(base), seedShift = 0, used = 0;
+    var base = basePct / 100, L = logit(base), seedShift = 0, used = 0;
     futureGames.forEach(function(g, i) {
       var sel = tpWhatifSelections[i], bg = byGame[g.game_id];
       if (!sel || !bg) return;
       var won = sel === "win", n = nSim * (won ? bg[0] : 1 - bg[0]), k = n / (n + 10);
-      var m = won ? bg[1] : bg[2], sd = won ? bg[3] : bg[4];
+      var m = won ? bg[iW] : bg[iL], sd = won ? bg[3] : bg[4];
       if (m != null) L += k * (logit(m / 100) - logit(base));
       if (sd != null && currentSeed != null) seedShift += k * (sd - currentSeed);
       used++;
@@ -6954,7 +7675,7 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
         };
         var pK = lossDist(-1)[kL] || 0;
         var mkShift = function(bg, won) {
-          var n = nSim * (won ? bg[0] : 1 - bg[0]), m = won ? bg[1] : bg[2];
+          var n = nSim * (won ? bg[0] : 1 - bg[0]), m = won ? bg[iW] : bg[iL];
           return m != null ? n / (n + 10) * (logit(m / 100) - logit(base)) : 0;
         };
         var sdShift = function(bg, won) {  /* seed lines, shrunk like the make% shifts */
@@ -6968,35 +7689,107 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
           dMk += mkShift(bg, won) - (pl * mkShift(bg, false) + (1 - pl) * mkShift(bg, true));
           dSd += sdShift(bg, won) - (pl * sdShift(bg, false) + (1 - pl) * sdShift(bg, true));
         });
-        proj = { make: 100 / (1 + Math.exp(-(logit(bk.make_pct / 100) + dMk))),
+        proj = { make: 100 / (1 + Math.exp(-(logit(bk[key] / 100) + dMk))),
                  seed: bk.avg_seed != null ? Math.min(Math.max(bk.avg_seed + dSd, 1), 16) : proj.seed };
       }
     }
   }
   if (!proj) {
     var effectiveLosses = Math.max(0, Math.min(totalGames, selectedLosses+lossShift));
-    proj = weightedProjection(effectiveLosses);
+    proj = weightedProjection(effectiveLosses, key);
   }
-  var projMake = (losses+selectedLosses>=MAX_LOSSES) ? 0 : proj.make;
-  var projSeed = (losses+selectedLosses>=MAX_LOSSES) ? null : proj.seed;
+  return proj;
+  }
+  var regPicked = selectedWins + selectedLosses > 0;
+  var proj = regPicked ? projectOdds(currentMakePct, 1, 2, "make_pct") : { make: currentMakePct, seed: currentSeed };
+  var projAny = currentAnyPct == null ? null : regPicked ? projectOdds(currentAnyPct, 5, 6, "any_pct").make : currentAnyPct;
+  var capOut = losses + selectedLosses + ctL >= MAX_LOSSES;
+  var projMake = capOut ? 0 : proj.make;
+  var projSeed = capOut ? null : proj.seed;
+  /* the conference tournament: the sims where it went that far, as a shift from the
+     team's odds overall (log-odds, shrunk by how many sims) */
+  var aqIn = !!(ct && ct.champ && ct.aqOk);   /* won it, and can take the bid */
+  if (ct && ct.cond) {
+    var kc = ct.cond.n / (ct.cond.n + 10);
+    var shiftBy = function(p, c, ref) { return p == null || c == null || ref == null ? p : 100 / (1 + Math.exp(-(logit(p / 100) + kc * (logit(c / 100) - logit(ref / 100))))); };
+    var refAtl = ct.base ? ct.base.atl : currentMakePct, refAny = ct.base ? ct.base.any : currentAnyPct;
+    if (projMake != null && !capOut) projMake = shiftBy(projMake, ct.cond.atl, refAtl);
+    projAny = shiftBy(projAny, ct.cond.any, refAny);
+  }
+  if (projAny != null && projMake != null && projAny < projMake) projAny = projMake;   /* either way includes at-large */
+  if (aqIn) projAny = 100;
+  else if (capOut && projAny != null) {
+    /* at-large out (17+ losses); overall is the automatic bid alone -- and past the records the sims
+       reached (Houston 9-23) there's nothing to estimate it from */
+    var rgCap = tpSimRange(sbl);
+    if (rgCap && selectedLosses > rgCap.hi) projAny = null;
+  }
 
-  /* Tournament odds card */
+  /* Picks past what the simulation can speak to (tpSimRange): no number. Adding up
+     each pick's shift there gives nonsense -- a lock stays ~100% at 17-15 because
+     each single loss barely moves it. 17+ total losses is the sim's hard cap (out). */
+  var wiNote = document.getElementById("tpWiNote"), noteTxt = "", beyond = false, edge = null, who = TP_SCHOOL || "They", farGap = false;
+  var pctTxt = function(v) { return v >= 99.95 ? "over 99.9%" : v.toFixed(1) + "%"; };
+  var rgW = tpSimRange(sbl), simsTxt = rgW ? rgW.total.toLocaleString("en-US") : "";
+  if (anyPick) {
+    if (capOut) {
+      noteTxt = (losses + selectedLosses + ctL) + " losses: the simulation treats any team with " + MAX_LOSSES +
+                " or more losses as out of the at-large pool, whatever the rest of the résumé.";
+    } else if (rgW && selectedLosses > Math.min(rgW.hi, totalGames)) {
+      /* worse than any record the sims measured: at most the worst one's odds */
+      beyond = "worse";
+      edge = tpBucket(sbl, rgW.hi);
+      var mHi = edge ? edge.make_pct : 0, recHi = (totalGames - rgW.hi) + "-" + rgW.hi;
+      farGap = selectedLosses - rgW.hi > 2;   /* a loss or two past it: the nearest record still says a lot; more: it doesn't */
+      noteTxt = (farGap ? "That many losses would put " + who + " in real danger" :
+                 mHi >= 95 ? who + " is probably still safe" : mHi >= 50 ? who + " would be sweating" : who + " would likely be out") +
+                ", but the simulations almost never see them losing that many of their remaining games (only " + rgW.above.toLocaleString("en-US") +
+                " of " + simsTxt + " seasons lost more than " + rgW.hi + " of " + totalGames + "), so there\u2019s no exact number. At " + recHi +
+                " they\u2019re in " + pctTxt(mHi) + " of the time; the more losses past that, the bigger the worry.";
+    } else if (rgW && selectedLosses + unselected < rgW.lo) {
+      /* better than any record the sims measured: at least the best one's odds */
+      beyond = "better";
+      edge = tpBucket(sbl, rgW.lo);
+      var mLo = edge ? edge.make_pct : 0, recLo = (totalGames - rgW.lo) + "-" + rgW.lo;
+      noteTxt = (mLo >= 95 ? who + " would make it" : mLo >= 75 ? who + " would very likely make it" : mLo >= 25 ? who + "\u2019s odds would only go up from here" : who + "\u2019s odds would improve") +
+                ", but the simulations almost never see them winning that many of their remaining games (only " + rgW.below.toLocaleString("en-US") +
+                " of " + simsTxt + " seasons had fewer than " + rgW.lo + " losses in the " + totalGames + "), so there\u2019s no exact number. At " + recLo +
+                " they\u2019re already in " + pctTxt(mLo) + " of the time, and this finish is better.";
+    }
+  }
+  if (wiNote) { wiNote.textContent = noteTxt; wiNote.style.display = noteTxt ? "" : "none"; }
+  if (beyond) { projMake = null; projSeed = null; projAny = null; }
+
+  /* At-large odds card */
   var makeEl = document.getElementById("tpWiMakePct"), makeDEl = document.getElementById("tpWiMakeDelta");
-  if (projMake!=null && (selectedWins+selectedLosses>0)) {
+  if (projMake!=null && anyPick) {
     makeEl.textContent = projMake.toFixed(1)+"%";
     var dMake = projMake - currentMakePct;
     if (Math.abs(dMake)<0.05) { makeDEl.textContent="No change"; makeDEl.className="wc-delta flat"; }
     else { makeDEl.textContent = (dMake>0?"▲ +":"▼ ")+dMake.toFixed(1)+"%"; makeDEl.className="wc-delta "+(dMake>0?"up":"down"); }
-  } else if (selectedWins+selectedLosses>0) { makeEl.textContent="N/A"; makeDEl.textContent="No sim data"; makeDEl.className="wc-delta flat"; }
+  } else if (anyPick) { makeEl.textContent="N/A"; makeDEl.textContent="No sim data"; makeDEl.className="wc-delta flat"; }
   else { makeEl.textContent=currentMakePct.toFixed(1)+"%"; makeDEl.textContent="Current"; makeDEl.className="wc-delta flat"; }
+  if (aqIn) { makeEl.textContent = "–"; makeDEl.textContent = "automatic bid"; makeDEl.className = "wc-delta up"; }
+  /* Overall: in the field either way (at-large or the automatic bid) */
+  var anyLine = document.getElementById("tpWiAnyLine");
+  if (anyLine) {
+    anyLine.style.display = currentAnyPct == null ? "none" : "";
+    if (currentAnyPct != null) {
+      var av = anyPick ? projAny : currentAnyPct, ad = document.getElementById("tpWiAnyDelta");
+      document.getElementById("tpWiAnyVal").textContent = aqIn ? "In (auto bid)" : av == null ? "—" : av.toFixed(1) + "%";
+      if (anyPick && av != null && !aqIn && Math.abs(av - currentAnyPct) >= 0.05) {
+        ad.textContent = (av > currentAnyPct ? "▲ +" : "▼ ") + (av - currentAnyPct).toFixed(1); ad.className = "wc-delta " + (av > currentAnyPct ? "up" : "down");
+      } else { ad.textContent = ""; ad.className = ""; }
+    }
+  }
 
   /* Seed card: the seed when the team is in the projected field; otherwise where it
      stands (F4O / N4O / OUT), with its average seed in the sims it got in as a note */
   var seedEl = document.getElementById("tpWiSeed"), seedDEl = document.getElementById("tpWiSeedDelta");
-  var picked = selectedWins + selectedLosses > 0;
+  var picked = anyPick;
   var stNow = tpFieldStatus(tpSelectedTeam, currentMakePct, currentMakePct);
-  var stNew = picked ? (projMake != null ? tpFieldStatus(tpSelectedTeam, currentMakePct, projMake) : stNow) : stNow;
-  if (losses + selectedLosses >= MAX_LOSSES) stNew = "OUT";
+  var stNew = picked ? (projMake != null ? tpFieldStatus(tpSelectedTeam, currentMakePct, projMake, currentAnyPct, projAny) : stNow) : stNow;
+  if (capOut) stNew = "OUT";
   var ifIn = function(sd) { return sd != null ? "if in: " + sd.toFixed(1) : ""; };
   if (stNew && stNew !== "in") {
     seedEl.textContent = stNew;
@@ -7013,13 +7806,31 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
     } else { seedDEl.textContent=""; seedDEl.className="wc-delta"; }
   } else if (picked) { seedEl.textContent="N/A"; seedDEl.textContent="No sim data"; seedDEl.className="wc-delta flat"; }
   else { seedEl.textContent=currentSeed!=null?currentSeed.toFixed(1):"\u2013"; seedDEl.textContent="Current"; seedDEl.className="wc-delta flat"; }
+  if (beyond && !aqIn) {   /* (won the automatic bid: in, whatever the regular season) */
+    var em = edge ? edge.make_pct : null, es = edge ? edge.avg_seed : null, ea = edge && edge.any_pct != null ? edge.any_pct : null;
+    var bound = function(v, lockTxt) {
+      if (v == null) return "\u2014";
+      if (beyond === "better") return v >= 99.5 ? lockTxt : "\u2265 " + v.toFixed(0) + "%";
+      return farGap ? "Uncertain" : v >= 95 ? "Likely in" : "\u2264 " + v.toFixed(0) + "%";
+    };
+    makeEl.textContent = bound(em, "In"); makeDEl.textContent = "too unlikely to project exactly"; makeDEl.className = "wc-delta flat";
+    seedEl.textContent = es != null ? es.toFixed(1) : "\u2014";
+    seedDEl.textContent = es != null ? (beyond === "better" ? "or better" : "or worse") : "too unlikely to project"; seedDEl.className = "wc-delta flat";
+    if (ea != null && document.getElementById("tpWiAnyVal")) { document.getElementById("tpWiAnyVal").textContent = bound(ea, "In"); document.getElementById("tpWiAnyDelta").textContent = ""; }
+  } else if (aqIn) {
+    /* in on the automatic bid: its seed line in those sims (whatever the at-large odds) */
+    var cs = tpCtChampSeed(ct);
+    seedEl.textContent = cs != null ? cs.toFixed(1) : "In";
+    seedDEl.textContent = "automatic bid"; seedDEl.className = "wc-delta up";
+  }
+  setTimeout(tpSyncFloat, 0);   /* after the WAB card below is set */
 
   /* WAB card */
   var wabEl = document.getElementById("tpWiWab"), wabDEl = document.getElementById("tpWiWabDelta");
-  if (selectedWins+selectedLosses>0) {
+  if (selectedWins+selectedLosses+ctW+ctL>0) {
     wabEl.textContent = (projWab>=0?"+":"")+projWab.toFixed(2);
-    if (Math.abs(deltaWab)<0.005) { wabDEl.textContent="No change"; wabDEl.className="wc-delta flat"; }
-    else { wabDEl.textContent=(deltaWab>0?"▲ +":"▼ ")+deltaWab.toFixed(2); wabDEl.className="wc-delta "+(deltaWab>0?"up":"down"); }
+    if (Math.abs(dWabTot)<0.005) { wabDEl.textContent="No change"; wabDEl.className="wc-delta flat"; }
+    else { wabDEl.textContent=(dWabTot>0?"▲ +":"▼ ")+dWabTot.toFixed(2); wabDEl.className="wc-delta "+(dWabTot>0?"up":"down"); }
   } else { wabEl.textContent=(currentWab>=0?"+":"")+currentWab.toFixed(2); wabDEl.textContent="Current"; wabDEl.className="wc-delta flat"; }
 }
 
@@ -7028,14 +7839,41 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
    bid, from the simulation's odds by remaining losses (seed_by_losses). Loss
    counts with few sims are skipped, and the odds are kept non-increasing in
    losses (sim noise can wiggle). Remaining regular-season games only. */
+/* The rest-of-season loss counts the simulation can speak to: those that came up in
+   enough simulated seasons (lo..hi). Outside that range the odds aren't known -- a
+   lock that never lost 12 of 24 in the sims isn't a lock at 12-12, it's unmeasured.
+   below/above: simulated seasons with fewer than lo / more than hi losses. */
+/* the seed_by_losses entry for exactly L remaining losses */
+function tpBucket(sbl, L) {
+  for (var i = 0; i < sbl.length; i++) if (sbl[i].losses === L) return sbl[i];
+  return null;
+}
+function tpSimRange(sbl) {
+  var total = sbl.reduce(function(s, b){ return s + b.sims; }, 0);
+  if (!total) return null;
+  var minSims = Math.max(30, 0.002 * total);
+  var known = sbl.filter(function(b){ return b.sims >= minSims; }).map(function(b){ return b.losses; });
+  if (!known.length) return null;
+  var lo = Math.min.apply(null, known), hi = Math.max.apply(null, known);
+  var r = { total: total, minSims: minSims, lo: lo, hi: hi, below: 0, above: 0, most: hi };
+  sbl.forEach(function(b) {
+    if (!b.sims) return;
+    if (b.losses < lo) r.below += b.sims;
+    if (b.losses > hi) r.above += b.sims;
+    if (b.losses > r.most) r.most = b.losses;
+  });
+  return r;
+}
+
 function tpRenderPath(futureGames, wins, losses) {
+  tpRenderCtBlock();   /* the conference tournament block (under the chart) */
   var el = document.getElementById("tpPathWrap");
   if (!el) return;
   var sbl = (tpSimTeam && tpSimTeam.seed_by_losses) || [];
   var n = futureGames.length;
-  var total = sbl.reduce(function(s, b){ return s + b.sims; }, 0);
-  if (!sbl.length || !n || !total) { el.innerHTML = ""; return; }
-  var minSims = Math.max(30, 0.002 * total);
+  var rg = tpSimRange(sbl);
+  if (!sbl.length || !n || !rg) { el.innerHTML = ""; return; }
+  var total = rg.total, minSims = rg.minSims;
   var known = sbl.filter(function(b){ return b.sims >= minSims; }).sort(function(a, b){ return a.losses - b.losses; });
   if (!known.length) { el.innerHTML = ""; return; }
   var mono = [], run = 101;
@@ -7052,43 +7890,70 @@ function tpRenderPath(futureGames, wins, losses) {
   });
   var rec = function(L) { return (n - L) + "-" + L; };
   var fin = function(L) { return (wins + n - L) + "-" + (losses + L); };
+  /* A band reaches past the simulated records only where the odds can't cross into
+     another band: better records are at least as good (so the top band, or a best
+     record that was simulated, can say "or better"), worse ones at least as bad */
+  var hiL = Math.min(rg.hi, n), bestKnown = rg.lo === 0, worstKnown = hiL >= n;
+  var unknown = function(){ return '<span style="color:var(--text-dim)" title="Came up in too few simulated seasons to estimate">too unlikely to project</span>'; };
   var rows = bands.map(function(t, i) {
     var dim = function(x){ return '<span style="color:var(--text-dim)">' + x + '</span>'; };
-    var cell, finCell = "–", odds = "–";
+    var cell, finCell = "–", odds = "–", msg = null;
     if (!t.ms.length) {
-      cell = dim(i < firstBand ? "out of reach" : i > lastBand ? "–" : "skipped: one loss takes the odds past it");
+      msg = i < firstBand ? (bestKnown ? dim("out of reach") : unknown())
+          : i > lastBand ? (worstKnown ? dim("–") : unknown())
+          : dim("skipped (one loss jumps past it)");
     } else {
       var best = t.ms[0], worst = t.ms[t.ms.length - 1];
-      if (i === firstBand && worst.L >= n) { cell = "any record"; finCell = "–"; }
-      else if (i === firstBand && i === lastBand) { cell = "any record"; }
-      else if (i === firstBand) { cell = rec(worst.L) + " or better"; finCell = fin(worst.L) + " or better"; }
-      else if (i === lastBand && i === bands.length - 1) { cell = rec(best.L) + " or worse"; finCell = fin(best.L) + " or worse"; }
+      var orBetter = i === firstBand && (i === 0 || bestKnown);
+      var orWorse = i === lastBand && (i === bands.length - 1 || worstKnown);
+      if (orBetter && orWorse) { cell = "any record"; finCell = "–"; }
+      else if (orBetter) { cell = rec(worst.L) + " or better"; finCell = fin(worst.L) + " or better"; }
+      else if (orWorse) { cell = rec(best.L) + " or worse"; finCell = fin(best.L) + " or worse"; }
       else if (best.L === worst.L) { cell = rec(best.L); finCell = fin(best.L); }
       else { cell = rec(worst.L) + " to " + rec(best.L); finCell = fin(worst.L) + " to " + fin(best.L); }
       var hi = best.make, lo = worst.make;
       odds = Math.round(lo) === Math.round(hi) ? hi.toFixed(0) + "%" : lo.toFixed(0) + "-" + hi.toFixed(0) + "%";
     }
-    return "<tr><td style='text-align:left'><b>" + t.label + "</b> <span style='color:var(--text-dim)'>(" + t.rng + ")</span></td><td>" +
-           cell + "</td><td>" + finCell + "</td><td>" + odds + "</td></tr>";
+    var head = "<tr><td style='text-align:left;white-space:nowrap'><b>" + t.label + "</b><div class='tp-path-rng'>" + t.rng + "</div></td>";
+    if (msg) return head + "<td colspan='3'>" + msg + "</td></tr>";   /* a band with no records: one message across */
+    return head + "<td>" + cell + "</td><td>" + finCell + "</td><td style='white-space:nowrap'>" + odds + "</td></tr>";
   }).join("");
-  el.innerHTML = '<h3 style="font-size:.92rem;margin:6px 0 6px">🧭 Path to the Field</h3>' +
-    '<p class="pre-note" style="margin:0 0 8px">At-large odds by how the rest of the regular season goes (' + n +
-    ' games left), from the season simulation: each band is the records that land the odds there. Conference tournament games not included.</p>' +
-    '<div style="overflow-x:auto"><table class="tp-table" style="max-width:560px"><thead><tr><th style="text-align:left">Target</th>' +
-    '<th>Rest of season</th><th>Final record</th><th>At-large odds</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  /* say where the table runs out of simulated seasons, when it matters */
+  var sims = total.toLocaleString("en-US"), notes = [];
+  if (!bestKnown && firstBand > 0)
+    notes.push("Better than " + rec(rg.lo) + " came up in too few of the " + sims + " simulated seasons to estimate (" +
+               rg.below.toLocaleString("en-US") + " had fewer than " + rg.lo + " losses), so a better finish could reach a higher band.");
+  if (!worstKnown && lastBand < bands.length - 1)
+    notes.push("Worse than " + rec(hiL) + " came up in too few of the " + sims + " simulated seasons to estimate (" +
+               rg.above.toLocaleString("en-US") + " had more than " + hiL + " losses; the most was " + rg.most + " of " + n +
+               "). It doesn't mean any record gets in: past that, the odds aren't known.");
+  var noteHtml = notes.map(function(x){ return '<p class="pre-note" style="margin:6px 0 0">' + x + '</p>'; }).join("");
+  el.innerHTML = '<h3>🧭 Path to the Field</h3>' +
+    '<p class="pre-note" style="margin:0 0 8px">At-large odds by rest-of-season record (' + n +
+    ' regular-season games left), from the season simulation; the conference tournament is in the odds, played out in every simulated season.</p>' +
+    '<div style="overflow-x:auto"><table class="tp-table"><thead><tr><th style="text-align:left">Target</th>' +
+    '<th>Rest of season</th><th>Final</th><th title="At-large odds">Odds</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + noteHtml;
+
 }
 
 /* ---- Résumé twins ----
    The Selection Sunday résumés (2024-2026) most like this team's today, and what
    the committee did with them (resume_twins.json, build_resume_twins.py). */
 var TWINS = null;
+var TP_TWINS_ALL = false;   /* Résumé Twins: all of them, not just the closest 4 */
+var TP_SCHOOL = null;   /* the selected team's school name, set by tpRenderResumeSim */
 fetch(dataUrl("resume_twins.json"))
   .then(function(r){ return r.ok ? r.json() : {}; })
   .then(function(d){ TWINS = d || {}; if (activePage === "tpResumeSim") tpRenderTwins(); })
   .catch(function(){ TWINS = {}; });
 
 function tpRenderTwins() {
-  var el = document.getElementById("tpTwinsWrap");
+  /* in the Path to the Field box, compact (the closest 4, the rest behind "Show all"); with
+     no games left (the What-If hidden, Selection Sunday) at the bottom of the page instead */
+  var hidden = (document.getElementById("tpWhatifWrap") || {}).style.display === "none";
+  var el = document.getElementById(hidden ? "tpTwinsAlt" : "tpTwinsWrap");
+  var other = document.getElementById(hidden ? "tpTwinsWrap" : "tpTwinsAlt");
+  if (other) other.innerHTML = "";
   if (!el) return;
   var x = TWINS && TWINS[tpSelectedTeam];
   if (!x || !x.twins || !x.twins.length) { el.innerHTML = ""; return; }
@@ -7097,32 +7962,31 @@ function tpRenderTwins() {
   var netLabel = NET_RANKS[tpSelectedTeam] ? "NET" : "NET*";
   var q = function(w, l){ return (w || 0) + "-" + (l || 0); };
   var badge = function(w) {
-    if (w.how === "out") return '<span class="bubble-out" style="padding:1px 6px;border-radius:4px">Out</span>';
-    if (w.how === "out-76") return '<span class="bubble-out" style="padding:1px 6px;border-radius:4px" title="One of that season\'s 8 best r\u00e9sum\u00e9s left out of the 68-team field: in at 76">Out \u00b7 in at 76</span>';
-    return '<span class="' + (w.how === "AQ" ? "bubble-aq" : "bubble-in") + '" style="padding:1px 6px;border-radius:4px">' +
-           (w.how === "AQ" ? "AQ" : "At-large") + " · " + w.seed + " seed</span>";
+    if (w.how === "out") return '<span class="bubble-out tp-tw-badge">Out</span>';
+    if (w.how === "out-76") return '<span class="bubble-out tp-tw-badge" title="One of that season’s 8 best résumés left out of the 68-team field: in at 76">Out · 76 in</span>';
+    return '<span class="' + (w.how === "AQ" ? "bubble-aq" : "bubble-in") + ' tp-tw-badge" title="' + (w.how === "AQ" ? "Automatic bid" : "At-large") + ', ' + w.seed + ' seed">' +
+           (w.how === "AQ" ? "AQ" : "At-large") + " · " + w.seed + "</span>";
   };
+  var SHOW = 4, more = x.twins.length - SHOW;
   var head = '<tr><th style="text-align:left">Season</th><th style="text-align:left">Team</th><th>Outcome</th><th>' + netLabel +
-             '</th><th>WAB Rk</th><th>SOS Rk</th><th>Q1</th><th>Q2</th><th>Q3/Q4 L</th><th>Record</th></tr>';
-  var now = '<tr style="font-weight:700;background:var(--surface)"><td style="text-align:left">Now</td><td style="text-align:left">' +
-            (t.team_displayName || tpSelectedTeam) + '</td><td>–</td><td>' + (netNow || "–") + '</td><td>' + (t.rank_wab || "–") +
-            '</td><td>' + (t.rank_sos || "–") + '</td><td>' + q(t.q1_w, t.q1_l) + '</td><td>' + q(t.q2_w, t.q2_l) + '</td><td>' +
-            ((t.q3_l || 0) + (t.q4_l || 0)) + '</td><td>' + (t.record || "–") + '</td></tr>';
-  var rows = x.twins.map(function(w) {
-    return '<tr><td style="text-align:left">' + (w.season - 1) + "-" + String(w.season).slice(2) + '</td><td style="text-align:left">' + w.team +
-           '</td><td>' + badge(w) + '</td><td>' + w.NET + '</td><td>' + w.WAB + '</td><td>' + (w.SOS || "–") + '</td><td>' + w.Q1 +
-           '</td><td>' + w.Q2 + '</td><td>' + w.Q34L + '</td><td>' + w.W + "-" + w.L + '</td></tr>';
+             '</th><th title="WAB rank">WAB</th><th title="Quad 1 record">Q1</th><th>Rec</th></tr>';
+  var now = '<tr style="font-weight:700"><td style="text-align:left">Now</td><td style="text-align:left">' + (TP_SCHOOL || t.team_displayName || tpSelectedTeam) +
+            '</td><td>–</td><td>' + (netNow || "–") + '</td><td>' + (t.rank_wab || "–") + '</td><td>' + q(t.q1_w, t.q1_l) + '</td><td>' + (t.record || "–") + '</td></tr>';
+  var rows = x.twins.map(function(w, i) {
+    return '<tr' + (i >= SHOW && !TP_TWINS_ALL ? ' style="display:none" class="tp-tw-more"' : ' class="tp-tw-more-shown"') + '><td style="text-align:left">’' + String(w.season).slice(2) +
+           '</td><td style="text-align:left">' + w.team + '</td><td>' + badge(w) + '</td><td>' + w.NET + '</td><td>' + w.WAB + '</td><td>' + w.Q1 +
+           '</td><td>' + w.W + "-" + w.L + '</td></tr>';
   }).join("");
   var n76 = x.n_in_76 != null ? x.n_in_76 : x.n_in;
-  var summary = n76 + " of " + x.n + " in a 76-team field" + (n76 !== x.n_in ? " (" + x.n_in + " got into the 68)" : "") +
-                (x.avg_seed_in ? ", avg seed " + x.avg_seed_in : "");
-  el.innerHTML = '<h3 style="font-size:.92rem;margin:6px 0 6px">👯 Résumé Twins: ' + summary + '</h3>' +
-    '<p class="pre-note" style="margin:0 0 8px">The ' + x.n + ' Selection Sunday résumés from 2023-24 to 2025-26 most like this team\'s today ' +
-    '(NET, WAB and SOS ranks; Q1 wins, Q1+Q2 win share and Q3/Q4 losses per game) and what the committee did with them. ' +
-    'Those fields were 68 teams; \u201cin at 76\u201d marks each season\'s 8 best r\u00e9sum\u00e9s left out, which this year\'s 76-team field would take. ' +
-    'If the season ended today: early on, résumés are thin and the twins rough. One-bid-league automatic qualifiers aren\'t used as twins.' +
+  var summary = n76 + " of " + x.n + " in a 76-team field" + (x.avg_seed_in ? ", avg seed " + x.avg_seed_in : "");
+  el.innerHTML = '<h3 style="margin-top:14px">👯 Résumé Twins: ' + summary + '</h3>' +
+    '<p class="pre-note" style="margin:0 0 6px">The Selection Sunday résumés (2023-24 to 2025-26) most like this team’s today, and what the committee did with them. ' +
+    '“76 in”: left out of that 68-team field, but one of the 8 best left out, so in at 76.' +
     (netLabel === "NET*" ? " *Our rating rank until the official NET is published." : "") + '</p>' +
-    '<div style="overflow-x:auto"><table class="tp-table"><thead>' + head + '</thead><tbody>' + now + rows + '</tbody></table></div>';
+    '<div style="overflow-x:auto"><table class="tp-table tp-twins-mini"><thead>' + head + '</thead><tbody>' + now + rows + '</tbody></table></div>' +
+    (more > 0 ? '<button class="tp-root-toggle tp-tw-toggle">' + (TP_TWINS_ALL ? "Show fewer" : "Show all " + x.twins.length) + '</button>' : '');
+  var tg = el.querySelector(".tp-tw-toggle");
+  if (tg) tg.addEventListener("click", function() { TP_TWINS_ALL = !TP_TWINS_ALL; tpRenderTwins(); });
 }
 
 /* ---- Chart helpers ---- */
@@ -7704,12 +8568,37 @@ function tpRenderSimChart() {
   if (!tpSimTeam) { var s=tpSetupCanvas(canvas); s.ctx.clearRect(0,0,s.w,s.h); s.ctx.fillStyle=themeColor("--text-dim"); s.ctx.font="14px -apple-system, sans-serif"; s.ctx.textAlign="center"; s.ctx.fillText("No simulation data available",s.w/2,s.h/2); return; }
   var sbl = tpSimTeam.seed_by_losses || [];
   if (!sbl.length) { var s=tpSetupCanvas(canvas); s.ctx.clearRect(0,0,s.w,s.h); s.ctx.fillStyle=themeColor("--text-dim"); s.ctx.font="14px -apple-system, sans-serif"; s.ctx.textAlign="center"; s.ctx.fillText("No remaining games to simulate",s.w/2,s.h/2); return; }
-  if ((tpSimTeam.make_pct||0)<0.5) { var s=tpSetupCanvas(canvas); s.ctx.clearRect(0,0,s.w,s.h); s.ctx.fillStyle=themeColor("--text-dim"); s.ctx.font="14px -apple-system, sans-serif"; s.ctx.textAlign="center"; s.ctx.fillText("Tournament odds too low to project seeds",s.w/2,s.h/2); return; }
+  /* Next to no at-large chance: no seeds to chart -- say so, and where the way in is */
+  var longEl = document.getElementById("tpWiLongshot"), chartEl = canvas.parentElement;
+  var isLong = (tpSimTeam.make_pct || 0) < 0.5;
+  if (longEl) { longEl.style.display = isLong ? "" : "none"; chartEl.style.display = isLong ? "none" : ""; }
+  if (isLong) {
+    if (longEl) {
+      var school = TP_SCHOOL || tpSelectedTeam, conf = (tpTeamInfo && tpTeamInfo.conference) || "";
+      var rg = tpSimRange(sbl), best = null;
+      sbl.forEach(function(b) { if (rg && b.sims >= rg.minSims && (!best || b.make_pct > best.make_pct)) best = b; });
+      var n = tpSimTeam.remaining_games || (SCHEDULE_RAW[tpSelectedTeam] || []).length;
+      var first = !best || best.make_pct < 1
+        ? "At-large odds are about 0% at every record that came up in the simulation"
+        : "At-large odds are " + (tpSimTeam.make_pct || 0).toFixed(1) + "%; even the best finish that came up often enough in the simulation (" +
+          (n - best.losses) + "-" + best.losses + ") only gets to " + best.make_pct.toFixed(0) + "%";
+      var aqp = tpSimTeam.aq_pct;
+      longEl.textContent = first + ". " + school + "\u2019s route into the tournament is " +
+        (conf ? "the " + conf + " automatic bid: winning the conference tournament" : "an automatic bid: winning its conference tournament") +
+        (aqp != null ? " (" + (aqp >= 0.5 ? aqp.toFixed(0) + "%" : aqp > 0 ? "under 1%" : "none") + " of simulated seasons)." : ".");
+    }
+    return;
+  }
 
   var setup = tpSetupCanvas(canvas);
   var ctx=setup.ctx, w=setup.w, h=setup.h;
   ctx.clearRect(0,0,w,h);
-  var buckets = sbl.filter(function(b){return b.sims>0;});
+  /* the average seed only where 100+ simulated seasons got in: the last loss count or two rest on a
+     handful, and those skew good (with that many losses, only a deep conference-tournament run gets
+     a team in -- which also lifts its seed) */
+  var buckets = sbl.filter(function(b){return b.sims>0;}).map(function(b){
+    return b.sims * b.make_pct / 100 >= 100 ? b : Object.assign({}, b, { avg_seed: null });
+  });
   var losses = buckets.map(function(b){return b.losses;});
   var makePcts = buckets.map(function(b){return b.make_pct;});
   var avgSeeds = buckets.map(function(b){return b.avg_seed;});
@@ -10774,8 +11663,8 @@ if (_ppTrendsSel) _ppTrendsSel.addEventListener("change", function() { ppDrawTre
   }
   var teamPages = ["rank","advOff","advDef"];
   var brackPages = ["sheets","quad","compare","brack","bubble","seedOdds","confBids","seedHistory"];
-  var tpPages = ["tpOverview","tpRoster","tpGameLog","tpResumeSim","tpTrends"];
-  var ppPages = ["players","ppPage"];
+  var tpPages = ["tpOverview","tpRoster","tpGameLog","tpResumeSim","tpTrends","tpLineups"];
+  var ppPages = ["players","ppPage","prePlayers"];
   var gamePages = ["gameResults","boxScore","gamePreview","predTracker"];
   if (teamPages.indexOf(activePage) >= 0) { document.getElementById("subTeamRatings").classList.add("open"); document.getElementById("expandTeam").classList.add("open"); }
   if (brackPages.indexOf(activePage) >= 0) { document.getElementById("subBracketology").classList.add("open"); document.getElementById("expandBrack").classList.add("open"); }
@@ -10786,6 +11675,7 @@ if (_ppTrendsSel) _ppTrendsSel.addEventListener("change", function() { ppDrawTre
   if (confPages.indexOf(activePage) >= 0) { document.getElementById("subConfRatings").classList.add("open"); document.getElementById("expandConf").classList.add("open"); }
   var funPages = ["bpop","timeoutAnalysis","comebacks","luck","runs","whistle"];
   if (funPages.indexOf(activePage) >= 0) { document.getElementById("subFunStuff").classList.add("open"); document.getElementById("expandFun").classList.add("open"); }
+  loadDataFor(activePage);   /* the first page's data (Welcome isn't opened through switchPage) */
   if (activePage !== "welcome") { var target = activePage; activePage = "__init__"; switchPage(target); }
 })();
 </script>
