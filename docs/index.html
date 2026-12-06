@@ -345,6 +345,8 @@ tbody tr:hover { background: rgba(88,166,255,.04); }
 .gp-team-rank { font-size: .72rem; color: var(--accent); font-weight: 600; margin-top: 2px; }
 .gp-vs { font-size: 1.6rem; font-weight: 700; color: var(--text-dim); }
 .gp-meta { text-align: center; margin-bottom: 18px; }
+.gp-site-toggle { display: flex; justify-content: center; gap: 6px; margin: -8px 0 10px; }
+.gp-site-toggle .compare-toggle { font-size: .72rem; padding: 3px 10px; }
 .gp-meta-line { font-size: .78rem; color: var(--text-dim); }
 .gp-projected {
   text-align: center; padding: 14px 20px; margin-bottom: 18px;
@@ -2117,8 +2119,8 @@ var activeTab = "rank";
 var sortCol = "net_srs";
 var sortAsc = false;
 
-var seedOddsSortCol = "make_pct";
-var seedOddsSortAsc = false;
+var seedOddsSortCol = "median_seed";
+var seedOddsSortAsc = true;
 
 var sheetsSortCol = "NET";
 var sheetsSortAsc = true;
@@ -2930,7 +2932,10 @@ var SEED_ODDS_COLS = [
   { key: "make_pct",      label: "At-large%",  fmt: function(v){ return v != null ? v.toFixed(1) : "\u2013"; } },
   { key: "any_pct",       label: "Overall%",   title: "In the field either way: at-large or the automatic bid (conference tournaments simulated)",
     fmt: function(v){ return v != null ? v.toFixed(1) : "\u2013"; } },
-  { key: "avg_seed_if_make", label: "Avg Seed", fmt: function(v){ return v != null ? v.toFixed(2) : "\u2013"; } },
+  { key: "median_seed", label: "Median Seed", title: "The middle outcome of every simulated season, a miss counting below a 16 seed. Out = misses the field more often than not",
+    fmt: function(v){ return v === undefined ? "\u2013" : v === null ? "Out" : v; } },
+  { key: "avg_seed_if_in", label: "Avg Seed if In", title: "The average seed in the simulated seasons where the team makes the field (at-large or automatic bid)",
+    fmt: function(v){ return v != null ? v.toFixed(2) : "\u2013"; } },
   { key: "seed_1_pct",  label: "1 Seed" }, { key: "seed_2_pct",  label: "2 Seed" },
   { key: "seed_3_pct",  label: "3 Seed" }, { key: "seed_4_pct",  label: "4 Seed" },
   { key: "seed_5_pct",  label: "5 Seed" }, { key: "seed_6_pct",  label: "6 Seed" },
@@ -2975,8 +2980,11 @@ function renderSeedOdds() {
   DATA.forEach(function(t){ dataLookup[t.team_abbr] = t; });
   var rows = Object.values(SIM).map(function(t) {
     var d = dataLookup[t.team_abbr];
-    return Object.assign({}, t, { conference: d ? d.conference : "" });
-  }).filter(function(r){ return r.make_pct >= 1; });
+    var row = Object.assign({}, t, { conference: d ? d.conference : "" });
+    /* a sim file from before Dec 2026 has the at-large average only */
+    if (row.avg_seed_if_in === undefined) row.avg_seed_if_in = row.avg_seed_if_make;
+    return row;
+  }).filter(function(r){ return (r.any_pct != null ? r.any_pct : r.make_pct) >= 1; });
   var q = document.getElementById("seedOddsSearch").value.toLowerCase();
   if (q) rows = rows.filter(function(r){ return (r.team_displayName && r.team_displayName.toLowerCase().indexOf(q) >= 0) || (r.team_abbr && r.team_abbr.toLowerCase().indexOf(q) >= 0) || (r.conference && r.conference.toLowerCase().indexOf(q) >= 0); });
   rows = rows.slice().sort(function(a, b) {
@@ -2984,8 +2992,13 @@ function renderSeedOdds() {
     if (seedOddsSortCol === "team_displayName" || seedOddsSortCol === "conference") {
       va = (va || "").toLowerCase(); vb = (vb || "").toLowerCase();
     }
+    if (va == null && vb == null) return (b.any_pct || 0) - (a.any_pct || 0);
     if (va == null) return 1; if (vb == null) return -1;
-    return seedOddsSortAsc ? (va > vb ? 1 : va < vb ? -1 : 0) : (va < vb ? 1 : va > vb ? -1 : 0);
+    if (va === vb) {  /* ties (the same median seed): the better average, then the likelier to get in */
+      if (seedOddsSortCol === "median_seed" && a.avg_seed_if_in !== b.avg_seed_if_in) return (a.avg_seed_if_in || 99) - (b.avg_seed_if_in || 99);
+      return (b.any_pct || 0) - (a.any_pct || 0);
+    }
+    return seedOddsSortAsc ? (va > vb ? 1 : -1) : (va < vb ? 1 : -1);
   });
   var thead = document.getElementById("seedOddsHeader");
   thead.innerHTML = "";
@@ -2999,7 +3012,7 @@ function renderSeedOdds() {
     if (c.key !== "_rank") {
       th.addEventListener("click", (function(col) { return function() {
         if (seedOddsSortCol === col.key) seedOddsSortAsc = !seedOddsSortAsc;
-        else { seedOddsSortCol = col.key; seedOddsSortAsc = col.key === "team_displayName" || col.key === "conference"; }
+        else { seedOddsSortCol = col.key; seedOddsSortAsc = ["team_displayName", "conference", "median_seed", "avg_seed_if_in"].indexOf(col.key) >= 0; }
         saveState(); renderSeedOdds();
       }; })(c));
     }
@@ -3022,7 +3035,7 @@ function renderSeedOdds() {
       } else {
         var v = r[c.key];
         display = c.fmt ? c.fmt(v) : (v != null ? v : "\u2013");
-        if (typeof v === "number" && v > 0 && c.key !== "make_pct" && c.key !== "any_pct" && c.key !== "avg_seed_if_make") {
+        if (typeof v === "number" && v > 0 && c.key !== "make_pct" && c.key !== "any_pct" && c.key !== "median_seed" && c.key !== "avg_seed_if_in") {
           var bg = c.key === "out_pct" ? outHeat(v) : seedHeat(v);
           if (bg) style += ";background:" + bg;
         }
@@ -5603,7 +5616,7 @@ function switchPage(page) {
   } else if (page === "boxScore" && bsCurrentGameId) {
     history.replaceState(null, "", "#boxScore&game=" + encodeURIComponent(bsCurrentGameId));
   } else if (page === "gamePreview" && gpCurrentMatchup) {
-    history.replaceState(null, "", "#gamePreview&matchup=" + encodeURIComponent(gpCurrentMatchup));
+    history.replaceState(null, "", "#" + gpHash());
   } else {
     history.replaceState(null, "", "#" + page);
   }
@@ -9825,7 +9838,12 @@ function ptRenderRows() {
    GAME PREVIEW
    ================================================================ */
 var gpCurrentMatchup = null; /* "AWAY@HOME" or "TEAM1@TEAM2" */
+var gpSiteOverride = null;   /* null: the scheduled game's site (home court if none); "neutral" | "home": the reader's pick */
 var gpInjuryState = null;
+
+function gpHash() {
+  return "gamePreview&matchup=" + encodeURIComponent(gpCurrentMatchup) + (gpSiteOverride ? "&site=" + gpSiteOverride : "");
+}
 
 function gpRecalcProjection() {
   if (!gpInjuryState) return;
@@ -9844,153 +9862,60 @@ function gpRecalcProjection() {
   });
 
   /*
-   * Minutes-redistribution injury model
+   * Injury model (Dec 2026), fit on the 2024-25 and 2025-26 seasons: every game a team
+   * played without one or more rotation players, its rotation and minutes as of that
+   * morning, against the locked pre-game prediction (cross-checked season on season).
    *
-   * 1) Compute baseline team RAPM from all players: Σ(rapm_i × mpg_i) / 200
-   * 2) Remove injured players. Redistribute 200 player-minutes among healthy.
-   * 3) Each healthy player gets scaled-up minutes, capped at 40.
-   * 4) For minutes BEYOND their normal mpg, apply a fatigue decay:
-   *    - effectiveRAPM for extra mins = rapm × decay
-   *    - effectiveRAPM for extra mins = rapm × decay
-   *    - decay = max(0.05, 1 − 0.7 × (extraMins / normalMpg))
-   *    This means a 10-mpg player asked to play 20 gets their extra 10
-   *    at only 30% effectiveness. A 4-mpg player playing 20 gets extra
-   *    mins at near-zero effectiveness.
-   * 5) After computing raw adj, apply a compounding multiplier:
-   *    factor = 1 + 0.5 × (numInjured − 1)
-   *    (1 inj = 1.0×, 2 = 1.5×, 3 = 2.0×) to represent cascading
-   *    depth depletion + system/chemistry disruption.
-   * 6) Δ = injuredTeamRAPM − baselineTeamRAPM × factor, applied per-100-poss.
+   *  q     = the player's share of his team's games so far. The team's rating already has
+   *          the games he missed in it, so a player out all season (or who has played once)
+   *          costs ~nothing, and one who never misses costs in full.
+   *  share = the player's share of his team's value: his mpg x (RAPM + 3) over the same
+   *          summed across the top-10 rotation (RAPM -3 ~ replacement level, so every
+   *          rotation player is worth something -- this also keeps a team whose early-season
+   *          RAPMs are all near 0 from pinning 100% on one player). Raw RAPM barely
+   *          predicted the cost of an absence; a player's weight *within his own team* did,
+   *          much better -- a team built around one star loses more without him than a deep
+   *          team does without its best player.
+   *  M     = lineup slots lost = sum of q x mpg / 40 (1.0 = one 40-minute player)
+   *  cost per 100 possessions = 8.7 x sum of q x share      the player's value
+   *                           + 0.4 x min(M, 2.25)^3        depth: two or three starters out
+   *                                                          compounds (the backtest's cliff)
+   *  Backtest averages, actual vs this model (points): the team's #1 player out alone
+   *  -1.6 vs -1.3; #2-3 alone -1.2 vs -1.0; two regulars -1.6 vs -2.1; three or more
+   *  -5.6 vs -4.4; its top two together -5.4 vs -3.3.
+   *  The value part is split by the players' ORAPM / DRAPM, the depth part evenly.
+   *  (The old model handed the missing minutes to teammates at their own ratings and
+   *  counted minutes out of 200: it moved two or three starters out by ~0 to -0.5 points.)
    */
-  function computeSideAdj(roster, injuredIdxs) {
+  var INJ_SHARE = 8.7, INJ_DEPTH = 0.4, INJ_DEPTH_CAP = 2.25, INJ_REPL = 3;
+  function computeSideAdj(roster, injuredIdxs, teamGames) {
     if (!injuredIdxs.length) return { adj: 0, oAdj: 0, dAdj: 0, details: [] };
-
-    /* Baseline: all players contribute at full RAPM */
-    var baseO = 0, baseD = 0;
-    roster.forEach(function(p) {
-      baseO += parseFloat(p.orapm || 0) * parseFloat(p.mpg || 0);
-      baseD += parseFloat(p.drapm || 0) * parseFloat(p.mpg || 0);
-    });
-    baseO /= 200;
-    baseD /= 200;
-
-    /* Build healthy roster */
-    var healthy = [];
-    for (var i = 0; i < roster.length; i++) {
-      if (injuredIdxs.indexOf(i) >= 0) continue;
-      healthy.push({ p: roster[i], origMpg: parseFloat(roster[i].mpg || 0), orapm: parseFloat(roster[i].orapm || 0), drapm: parseFloat(roster[i].drapm || 0) });
-    }
-
-    /* Total healthy minutes currently */
-    var healthyMpgTotal = 0;
-    healthy.forEach(function(h) { healthyMpgTotal += h.origMpg; });
-
-    /* Scale factor: each healthy player's minutes scale up to fill 200 total */
-    var scaleFactor = healthyMpgTotal > 0 ? 200 / healthyMpgTotal : 1;
-
-    /* Assign new minutes, cap at 40, then redistribute overflow */
-    var newMins = [];
-    var totalAssigned = 0;
-    healthy.forEach(function(h) {
-      var m = Math.min(40, h.origMpg * scaleFactor);
-      newMins.push(m);
-      totalAssigned += m;
-    });
-    /* If capping caused a shortfall, distribute remaining to uncapped players */
-    var remaining = 200 - totalAssigned;
-    var passes = 0;
-    while (remaining > 0.5 && passes < 5) {
-      var uncapped = [];
-      healthy.forEach(function(h, i) { if (newMins[i] < 39.9) uncapped.push(i); });
-      if (uncapped.length === 0) break;
-      var share = remaining / uncapped.length;
-      remaining = 0;
-      uncapped.forEach(function(i) {
-        var add = Math.min(share, 40 - newMins[i]);
-        newMins[i] += add;
-        remaining += (share - add);
-      });
-      passes++;
-    }
-
-    /* Compute effective RAPM contributions with fatigue decay */
-    var newO = 0, newD = 0;
-    healthy.forEach(function(h, i) {
-      var nm = newMins[i];
-      var normalMins = Math.min(nm, h.origMpg);
-      var extraMins = Math.max(0, nm - h.origMpg);
-
-      /* Normal minutes: full RAPM */
-      var contribO = h.orapm * normalMins;
-      var contribD = h.drapm * normalMins;
-
-      /* Extra minutes: decayed RAPM */
-      if (extraMins > 0 && h.origMpg > 0) {
-        var decay = Math.max(0.05, 1 - 0.7 * (extraMins / h.origMpg));
-        contribO += h.orapm * extraMins * decay;
-        contribD += h.drapm * extraMins * decay;
-      } else if (extraMins > 0 && h.origMpg <= 0) {
-        /* Player with ~0 normal minutes thrust into action: near-replacement level */
-        contribO += 0;
-        contribD += 0;
-      }
-
-      newO += contribO;
-      newD += contribD;
-    });
-    newO /= 200;
-    newD /= 200;
-
-    var oAdj = newO - baseO;
-    var dAdj = newD - baseD;
-
-    /*
-     * System-disruption base multiplier (2.0×):
-     * Measured RAPM understates true impact because it doesn't capture
-     * how losing a player disrupts the entire offensive/defensive scheme.
-     *
-     * Compounding: +0.5× per additional injury beyond the first
-     * (1 inj = 2.0×, 2 = 2.5×, 3 = 3.0×)
-     */
-    var N = injuredIdxs.length;
-    var compoundFactor = 2.0 + 0.5 * (N - 1);
-
-    /*
-     * Positional-depth penalty:
-     * If 2+ injured players share the same position group (bigs vs guards),
-     * the team is forced into a mismatched lineup — apply extra multiplier.
-     * Bigs: C, PF, F, SF, FC, CF  |  Guards: PG, SG, G, GF
-     * Penalty: ×(1 + 0.25 × (groupCount − 1)) per group with 2+ out.
-     */
-    var bigCount = 0, guardCount = 0;
-    injuredIdxs.forEach(function(idx) {
-      var p = roster[idx];
-      if (!p || !p.pos) return;
-      var pos = p.pos.toUpperCase().trim();
-      if (/C|PF|SF|^F$/.test(pos)) bigCount++;
-      else guardCount++;
-    });
-    var posFactor = 1;
-    if (bigCount >= 2) posFactor *= 1 + 0.25 * (bigCount - 1);
-    if (guardCount >= 2) posFactor *= 1 + 0.25 * (guardCount - 1);
-
-    var totalFactor = compoundFactor * posFactor;
-    oAdj *= totalFactor;
-    dAdj *= totalFactor;
-
-    /* Build per-player details for display */
-    var details = [];
+    /* value above replacement (RAPM -3); ORAPM / DRAPM each carry half of that */
+    var pos = function(v, repl) { return Math.max(0, parseFloat(v || 0) + repl); };
+    var teamValue = roster.reduce(function(s, p) { return s + parseFloat(p.mpg || 0) * pos(p.rapm, INJ_REPL); }, 0);
+    var M = 0, sO = 0, sD = 0, details = [];
     injuredIdxs.forEach(function(idx) {
       var p = roster[idx];
       if (!p) return;
-      details.push({ name: p.name || "", mpg: parseFloat(p.mpg || 0), rapm: parseFloat(p.rapm || 0), pos: p.pos || "" });
+      var mpg = parseFloat(p.mpg || 0), gp = parseInt(p.gp || 0, 10);
+      var q = (teamGames > 0 && gp > 0) ? Math.min(1, gp / teamGames) : 1;
+      M += q * mpg / 40;
+      var share = teamValue > 0 ? mpg * pos(p.rapm, INJ_REPL) / teamValue : 0;
+      var o = pos(p.orapm, INJ_REPL / 2), d = pos(p.drapm, INJ_REPL / 2), oShare = o + d > 0 ? o / (o + d) : 0.5;
+      sO += q * share * oShare;
+      sD += q * share * (1 - oShare);
+      details.push({ name: p.name || "", mpg: mpg, rapm: parseFloat(p.rapm || 0), pos: p.pos || "",
+                     gp: gp, games: teamGames, share: share });
     });
-
+    var depth = INJ_DEPTH * Math.pow(Math.min(M, INJ_DEPTH_CAP), 3);
+    /* negative = that side of the ball got worse (as computeSideAdj always returned) */
+    var oAdj = -(depth / 2 + INJ_SHARE * sO);
+    var dAdj = -(depth / 2 + INJ_SHARE * sD);
     return { adj: oAdj + dAdj, oAdj: oAdj, dAdj: dAdj, details: details };
   }
 
-  var awayAdj = computeSideAdj(st.away, injuredAway);
-  var homeAdj = computeSideAdj(st.home, injuredHome);
+  var awayAdj = computeSideAdj(st.away, injuredAway, st.awayGames);
+  var homeAdj = computeSideAdj(st.home, injuredHome, st.homeGames);
   /* oAdj negative = offense got worse. Apply to OffEff. */
   /* dAdj negative = defense got worse (lost good defenders). DefEff should go UP (worse). */
   var awayOEAdj = awayAdj.oAdj;
@@ -10047,7 +9972,9 @@ function gpRecalcProjection() {
   var html2 = "Adjusted Spread: " + newSpreadStr;
   html2 += ' <span style="font-size:.76rem;color:var(--text-dim)">(was ' + baseSpreadStr + ', ';
   html2 += '<span style="color:' + (Math.abs(spreadDelta) < 0.05 ? 'var(--text-dim)' : 'var(--red)') + ';font-weight:600">';
-  html2 += (spreadDelta >= 0 ? "+" : "") + spreadDelta.toFixed(1) + " pts shift";
+  /* spreadDelta is in the home team's terms: say which team the line moved toward */
+  html2 += Math.abs(spreadDelta) < 0.05 ? "no change"
+    : Math.abs(spreadDelta).toFixed(1) + " pts toward " + (spreadDelta > 0 ? homeName : awayName);
   html2 += '</span>)</span>';
   html2 += " &middot; Projected Possessions: " + Math.round(poss);
 
@@ -10057,7 +9984,9 @@ function gpRecalcProjection() {
     var teamLabel = d.side === "away" ? awayName : homeName;
     var posStr = d.pos ? ' <span style="opacity:.5">[' + d.pos + ']</span>' : '';
     html2 += '<div style="padding:1px 0;">\u274C <b>' + d.name + '</b>' + posStr + ' (' + teamLabel + ')'
-      + ' <span style="opacity:.7">(RAPM ' + (d.rapm >= 0 ? "+" : "") + d.rapm.toFixed(1) + ', ' + d.mpg.toFixed(0) + ' mpg)</span>'
+      + ' <span style="opacity:.7">(RAPM ' + (d.rapm >= 0 ? "+" : "") + d.rapm.toFixed(1) + ', ' + d.mpg.toFixed(0) + ' mpg'
+      + (d.share ? ', ' + Math.round(100 * d.share) + '% of team value' : '')
+      + (d.gp && d.games ? ', played ' + d.gp + ' of ' + d.games + ' games' : '') + ')</span>'
       + '</div>';
   });
   html2 += '</div>';
@@ -10069,7 +9998,8 @@ function gpRecalcProjection() {
 function goToGamePreview(awayAbbr, homeAbbr) {
   if (!awayAbbr || !homeAbbr) return;
   gpCurrentMatchup = awayAbbr + "@" + homeAbbr;
-  window.location.hash = "gamePreview&matchup=" + encodeURIComponent(gpCurrentMatchup);
+  gpSiteOverride = null;  /* a scheduled game: its own site */
+  window.location.hash = gpHash();
   activePage = "__init__";
   switchPage("gamePreview");
 }
@@ -10102,6 +10032,19 @@ function renderGamePreview() {
     return;
   }
 
+  /* ── Find schedule entry for venue/time: the next game between these two with the
+     away team away (or at a neutral site) -- not the other leg of a home-and-home ── */
+  var schedEntry = null;
+  var schedAway = SCHEDULE_RAW[awayAbbr] || [];
+  for (var si = 0; si < schedAway.length; si++) {
+    var se = schedAway[si];
+    if (se.opp_abbr === homeAbbr && (se.homeAway === "away" || se.neutralSite)) { schedEntry = se; break; }
+  }
+  /* the site: the reader's pick, else the scheduled game's, else the home team's court */
+  var schedNeutral = schedEntry ? !!schedEntry.neutralSite : false;
+  var isNeutral = gpSiteOverride ? gpSiteOverride === "neutral" : schedNeutral;
+  var siteDiffers = schedEntry && isNeutral !== schedNeutral;
+
   var html = '<div class="gp-wrap">';
 
   /* ── Change matchup search ── */
@@ -10119,7 +10062,7 @@ function renderGamePreview() {
     + '<div class="gp-team-conf">' + (awayInfo.conference || "") + '</div>'
     + (awayInfo.rank_net ? '<div class="gp-team-rank">#' + awayInfo.rank_net + ' NET</div>' : '')
     + '</div>';
-  html += '<div class="gp-vs">@</div>';
+  html += '<div class="gp-vs">' + (isNeutral ? 'vs' : '@') + '</div>';
   html += '<div class="gp-team-side">'
     + '<div class="gp-team-name" onclick="goToTeamPage(\'' + homeAbbr.replace(/'/g,"\\'") + '\')">' + ppLogoImg(homeAbbr, 28) + ' ' + (homeInfo.team_displayName || homeAbbr) + '</div>'
     + '<div class="gp-team-record">' + (homeInfo.record || "") + '</div>'
@@ -10128,27 +10071,30 @@ function renderGamePreview() {
     + '</div>';
   html += '</div>';
 
-  /* ── Find schedule entry for venue/time ── */
-  var schedEntry = null;
-  var schedAway = SCHEDULE_RAW[awayAbbr] || [];
-  for (var si = 0; si < schedAway.length; si++) {
-    if (schedAway[si].opp_abbr === homeAbbr) { schedEntry = schedAway[si]; break; }
-  }
+  /* ── Site toggle: home court / neutral site (a custom matchup, or a what-if for a scheduled one) ── */
+  html += '<div class="gp-site-toggle">'
+    + '<button class="compare-toggle' + (isNeutral ? '' : ' active') + '" data-site="home">' + (homeInfo.team_displayName || homeAbbr) + ' home</button>'
+    + '<button class="compare-toggle' + (isNeutral ? ' active' : '') + '" data-site="neutral">Neutral site</button>'
+    + '</div>';
+
+  html += '<div class="gp-meta">';
   if (schedEntry) {
-    html += '<div class="gp-meta">';
     if (schedEntry.date) {
-      var dp = schedEntry.date.split("-");
       var dateObj = new Date(schedEntry.date + "T12:00:00");
       html += '<div class="gp-meta-line">' + dateObj.toLocaleDateString("en-US", {weekday:"long", year:"numeric", month:"long", day:"numeric"}) + '</div>';
     }
     if (schedEntry.venue) html += '<div class="gp-meta-line">' + schedEntry.venue + '</div>';
     if (schedEntry.time_detail) html += '<div class="gp-meta-line">' + schedEntry.time_detail + '</div>';
     if (schedEntry.neutralSite) html += '<div class="gp-meta-line" style="color:var(--accent)">Neutral Site</div>';
-    html += '</div>';
   }
+  if (siteDiffers) {
+    html += '<div class="gp-meta-line" style="color:var(--accent)">Projected ' + (isNeutral ? 'at a neutral site' : 'as a ' + (homeInfo.team_displayName || homeAbbr) + ' home game') + ', not the scheduled site</div>';
+  } else if (!schedEntry && isNeutral) {
+    html += '<div class="gp-meta-line" style="color:var(--accent)">Neutral Site</div>';
+  }
+  html += '</div>';
 
   /* ── Projected score ── */
-  var isNeutral = schedEntry ? schedEntry.neutralSite : false;
   var projHome = null, projAway = null, spread = null, poss = null;
   var mp = modelPredict(homeAbbr, awayAbbr, isNeutral);  /* = the published prediction for a scheduled game */
   if (mp) {
@@ -10334,8 +10280,32 @@ function renderGamePreview() {
   container.innerHTML = html;
   gpAttachSearchListeners();
 
+  /* ── Site toggle: re-render at the other site, keeping any simulated injuries ── */
+  container.querySelectorAll(".gp-site-toggle button").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      var want = btn.dataset.site;
+      if ((want === "neutral") === isNeutral) return;
+      /* the scheduled game's own site needs no override in the link */
+      gpSiteOverride = (want === "neutral") === schedNeutral ? null : want;
+      var hurt = [];
+      container.querySelectorAll(".gp-injury-cb:checked").forEach(function(cb) { hurt.push([cb.dataset.side, cb.dataset.idx]); });
+      history.replaceState(null, "", "#" + gpHash());
+      renderGamePreview();
+      if (hurt.length) {
+        hurt.forEach(function(h) {
+          var cb = container.querySelector('.gp-injury-cb[data-side="' + h[0] + '"][data-idx="' + h[1] + '"]');
+          if (cb) cb.checked = true;
+        });
+        gpRecalcProjection();
+      }
+    });
+  });
+
   /* ── Injury simulation checkbox listeners ── */
-  gpInjuryState = { away: awayRoster, home: homeRoster, awayInfo: awayInfo, homeInfo: homeInfo, isNeutral: isNeutral, awayAbbr: awayAbbr, homeAbbr: homeAbbr };
+  /* the team's games so far: its most-used player's games played (for each player's share) */
+  var teamGames = function(ps) { return ps.reduce(function(m, p) { return Math.max(m, parseInt(p.gp || 0, 10)); }, 0); };
+  gpInjuryState = { away: awayRoster, home: homeRoster, awayInfo: awayInfo, homeInfo: homeInfo, isNeutral: isNeutral, awayAbbr: awayAbbr, homeAbbr: homeAbbr,
+                    awayGames: teamGames(awayPlayers), homeGames: teamGames(homePlayers) };
   container.querySelectorAll(".gp-injury-cb").forEach(function(cb) {
     cb.addEventListener("change", function() {
       /* Max 3 injuries per side */
@@ -10377,7 +10347,7 @@ function gpAttachSearchListeners() {
           else parts[1] = el.dataset.abbr;
           if (parts[0] && parts[1]) {
             gpCurrentMatchup = parts[0] + "@" + parts[1];
-            window.location.hash = "gamePreview&matchup=" + encodeURIComponent(gpCurrentMatchup);
+            window.location.hash = gpHash();
             renderGamePreview();
           } else {
             gpCurrentMatchup = parts.join("@");
@@ -11657,6 +11627,7 @@ if (_ppTrendsSel) _ppTrendsSel.addEventListener("change", function() { ppDrawTre
       if (parts[i].indexOf("player=")===0) { ppSelectedId = decodeURIComponent(parts[i].substring(7)); }
       if (parts[i].indexOf("game=")===0) { bsCurrentGameId = decodeURIComponent(parts[i].substring(5)); }
       if (parts[i].indexOf("matchup=")===0) { gpCurrentMatchup = decodeURIComponent(parts[i].substring(8)); }
+      if (parts[i].indexOf("site=")===0) { var gs = parts[i].substring(5); gpSiteOverride = (gs === "neutral" || gs === "home") ? gs : null; }
       if (parts[i].indexOf("conf=")===0) { confDetailName = decodeURIComponent(parts[i].substring(5)); }
       if (parts[i].indexOf("date=")===0) { gameRequestedDate = decodeURIComponent(parts[i].substring(5)); }
     }
