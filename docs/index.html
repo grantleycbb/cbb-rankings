@@ -2119,8 +2119,8 @@ var activeTab = "rank";
 var sortCol = "net_srs";
 var sortAsc = false;
 
-var seedOddsSortCol = "median_seed";
-var seedOddsSortAsc = true;
+var seedOddsSortCol = "make_pct";
+var seedOddsSortAsc = false;
 
 var sheetsSortCol = "NET";
 var sheetsSortAsc = true;
@@ -2321,7 +2321,7 @@ fetch(dataUrl("data.json"))
 
 fetch(dataUrl("sim_results.json"))
   .then(function(r){ return r.json(); })
-  .then(function(d){ SIM = {}; d.forEach(function(t){ t.seed_11_plus = (t.seed_11_pct||0)+(t.seed_12_pct||0)+(t.seed_13_pct||0)+(t.seed_14_pct||0)+(t.seed_15_pct||0)+(t.seed_16_pct||0); SIM[t.team_abbr] = t; }); tryRenderDashboard(); if (activePage === "bubble") renderBubbleGames(); })
+  .then(function(d){ SIM = {}; d.forEach(function(t){ t.seed_13_plus = (t.seed_13_pct||0)+(t.seed_14_pct||0)+(t.seed_15_pct||0)+(t.seed_16_pct||0); SIM[t.team_abbr] = t; }); tryRenderDashboard(); if (activePage === "bubble") renderBubbleGames(); })
   .catch(function(){});
 
 /* games.min.json: games.json column-oriented ({cols, teams: {abbr: [[...]]}},
@@ -2941,7 +2941,9 @@ var SEED_ODDS_COLS = [
   { key: "seed_5_pct",  label: "5 Seed" }, { key: "seed_6_pct",  label: "6 Seed" },
   { key: "seed_7_pct",  label: "7 Seed" }, { key: "seed_8_pct",  label: "8 Seed" },
   { key: "seed_9_pct",  label: "9 Seed" }, { key: "seed_10_pct", label: "10 Seed" },
-  { key: "seed_11_plus", label: "11 Seed+", fmt: function(v){ return v != null ? v.toFixed(1) : "\u2013"; } },
+  { key: "seed_11_pct", label: "11 Seed" }, { key: "seed_12_pct", label: "12 Seed" },
+  { key: "seed_13_plus", label: "13 Seed+", title: "Seed lines 13-16 (almost all automatic bids)",
+    fmt: function(v){ return v != null ? v.toFixed(1) : "\u2013"; } },
   { key: "out_pct", label: "Miss" }
 ];
 
