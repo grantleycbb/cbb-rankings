@@ -138,6 +138,8 @@ a:hover { text-decoration: underline; }
   padding: 12px 16px; border-top: 1px solid var(--sidebar-border);
   font-size: .7rem; color: var(--text-dim); text-align: center;
 }
+.data-status { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--sidebar-border); line-height: 1.45; cursor: help; }
+.data-status .ds-lag { color: var(--yellow); }
 
 /* ── Main content ── */
 .main-content {
@@ -1306,7 +1308,8 @@ footer {
   </div>
 
   <div class="sidebar-footer">
-    Built by <a href="https://x.com/AI_Bracketology" target="_blank">grantley cbb</a><br>Data from CollegeBasketballData &amp; ESPN
+    <div id="dataStatus" class="data-status" style="display:none"></div>
+    Built by <a href="https://x.com/GrantleyCBB" target="_blank" rel="noopener">grantley cbb</a><br>Data from CollegeBasketballData, ESPN &amp; NCAA
   </div>
 </nav>
 
@@ -2377,6 +2380,55 @@ fetch(dataUrl("games.min.json"))
     tryRenderActivePage();
   })
   .catch(function(){ GAMES_LOADED = true; tryRenderDashboard(); });
+
+/* "Updated ... · all data through ... games" in the sidebar footer, this season only
+   (data_status.json: build_site.py, fetch_ncaa_net.py, fetch_espn_bpi.py and import_teamsheet_paste.py record
+   the last day of games their data covers). A source behind the others is named --
+   "except BPI/SOR (Dec 4)" -- so a late update from ESPN or the NCAA shows. Hover:
+   every source's date and when we last saved it. */
+(function() {
+  if (String(getSeason()) !== String(DEFAULT_SEASON)) return;
+  fetch(dataUrl("data_status.json"))
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d) {
+      var el = document.getElementById("dataStatus");
+      if (!d || !d.sources || !el) return;
+      var LONG = { ratings: "Ratings & results", net: "NET, quadrants & WAB", espn: "BPI & SOR", sheets: "KPI, KenPom & T-Rank" };
+      var SHORT = { ratings: "ratings", net: "NET", espn: "BPI/SOR", sheets: "KPI/KP/TRK" };
+      var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      var day = function(iso) { var p = iso.split("-"); return MON[Number(p[1]) - 1] + " " + Number(p[2]); };
+      var when = function(utc) {
+        try {
+          return new Date(utc.replace("Z", ":00Z")).toLocaleString("en-US", { timeZone: "America/New_York",
+            month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
+        } catch (e) { return utc; }
+      };
+      /* one item per source -- the pasted sheet split by column when one of them is
+         behind the others (its source hadn't updated when the table was copied) */
+      var items = [];
+      ["ratings", "net", "espn", "sheets"].forEach(function(k) {
+        var src = d.sources[k];
+        if (!src || !src.through) return;
+        var ct = src.columns_through, cols = ct ? Object.keys(ct) : [];
+        var split = cols.length > 1 && cols.some(function(c){ return ct[c] !== ct[cols[0]]; });
+        if (!split) { items.push({ s: SHORT[k], l: LONG[k], through: src.through, at: src.at }); return; }
+        var NM = { KPI: "KPI", POM: "KenPom", TRK: "T-Rank" };
+        cols.forEach(function(c){ items.push({ s: NM[c] || c, l: NM[c] || c, through: ct[c], at: src.at }); });
+      });
+      if (!items.length) return;
+      var latest = items.map(function(x){ return x.through; }).sort().pop();
+      var behind = items.filter(function(x){ return x.through < latest; });
+      el.innerHTML = "Updated " + when(d.updated) + "<br>" + (behind.length
+        ? "Data through " + day(latest) + " games, <span class=\"ds-lag\">except " +
+          behind.map(function(x){ return x.s + " (" + day(x.through) + ")"; }).join(", ") + "</span>"
+        : "All data through " + day(latest) + " games");
+      el.title = items.map(function(x) {
+        return x.l + ": through " + day(x.through) + " games (updated " + when(x.at) + ")";
+      }).concat(d.sources.net ? [] : ["NET: not released yet this season"]).join("\n");
+      el.style.display = "";
+    })
+    .catch(function(){});
+})();
 
 /* The official NCAA NET (fetch_ncaa_net.py): NET_RANKS {abbr: rank}; NET_INFO {abbr: the
    NCAA's row -- records, official quadrants, WAB} this season; NET_META {through: date}.
