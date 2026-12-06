@@ -202,6 +202,11 @@ thead th {
   white-space: nowrap;
 }
 thead th:hover { color: var(--accent); }
+/* Frozen header (see "Frozen table headers" in the script): the header cells are moved
+   down over the rows, so they draw on top, with a line under them (a collapsed border
+   stays with the table, not the moved cell). */
+table.th-frozen thead th { z-index: 4; box-shadow: inset 0 -2px 0 var(--border), 0 3px 6px rgba(0,0,0,.18); }
+table.th-frozen thead th.sticky-col { z-index: 5; }
 tbody td {
   padding: 6px 7px; border-bottom: 1px solid var(--border);
   white-space: nowrap;
@@ -1360,7 +1365,7 @@ footer {
   <div class="panel" id="panelTeamRatings">
     <div id="bubbleGames" style="display:none;margin-bottom:14px;"></div>
     <div id="quadNote" style="display:none;padding:8px 14px;margin-bottom:8px;font-size:.78rem;color:var(--text-dim);background:var(--surface);border:1px solid var(--border);border-radius:6px;">
-      &#9432; These are the <strong style="color:var(--text)">official NCAA NET Quadrants</strong> with my own WAB calculation.
+      &#9432; <span id="quadNoteText"></span>
     </div>
     <div class="controls" id="teamControls">
       <input type="text" id="search" placeholder="Search teams...">
@@ -1698,6 +1703,10 @@ footer {
           <tbody id="confPowerTbody"></tbody>
         </table>
       </div>
+      <p style="font-size:.75rem;color:var(--text-dim);margin-top:10px;line-height:1.5">
+        <b>.500 Rating</b>: the AdjEM a team would need to go .500 playing every team in the conference home and away.
+        It measures how hard a league is to break even in, so one elite team or one very weak team moves it less than it moves the plain average.
+      </p>
     </div>
     <!-- Individual Conference Detail sub-view -->
     <div id="confSubDetail" style="display:none;">
@@ -2017,7 +2026,8 @@ var RANK_COLS = [
   { key: "OffEff_srs",       label: "Adj OE",       fmt: function(v){return v != null ? v.toFixed(2) : "\u2013";},  cls: function(v){ return v > 100 ? "eff-good" : v < 100 ? "eff-bad" : ""; }, heat: "high", rank: "rank_off",  sectionStart: true, section: "Efficiency" },
   { key: "DefEff_srs",       label: "Adj DE",       fmt: function(v){return v != null ? v.toFixed(2) : "\u2013";},  cls: function(v){ return v < 100 ? "eff-good" : v > 100 ? "eff-bad" : ""; }, heat: "low",  rank: "rank_def" },
   { key: "net_srs",          label: "Total AdjE",   fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_net", sectionEnd: true },
-  { key: "sos",              label: "SOS",           fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_sos",    sectionStart: true, section: "Resume" },
+  { key: "net_rank",         label: "NET",           fmt: function(v){return v != null ? v : "\u2013";}, align: "center", ascFirst: true, title: "Official NCAA NET ranking", sectionStart: true, section: "Resume" },
+  { key: "sos",              label: "SOS",           fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_sos" },
   { key: "nc_sos",           label: "NC SOS",        fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_nc_sos" },
   { key: "season_wab",       label: "WAB",           fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(1) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_wab" },
   { key: "slct",             label: "SLCT",          fmt: function(v){return v != null ? v.toFixed(2) : "\u2013";},  heat: "high", rank: "rank_slct" },
@@ -2030,6 +2040,7 @@ var QUAD_COLS = [
   { key: "proj_seed",        label: "Proj Seed",    fmt: function(v){return v != null ? v : "";},        align: "center" },
   { key: "conference",       label: "Conf",         fmt: function(v){return v != null ? v : "";},        align: "left" },
   { key: "record",           label: "Record",       fmt: function(v){return v != null ? v : "\u2013";},       align: "center" },
+  { key: "net_rank",         label: "NET",          fmt: function(v){return v != null ? v : "\u2013";},       align: "center", ascFirst: true, title: "Official NCAA NET ranking" },
   { key: "q1a_record",       label: "Q1A",          fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "q1a_w", quadTip: "q1a" },
   { key: "q1_record",        label: "Q1",           fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "q1_w", quadTip: 1 },
   { key: "q2_record",        label: "Q2",           fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "q2_w", quadTip: 2 },
@@ -2097,6 +2108,7 @@ var BUBBLE_COLS = [
   { key: "conference",       label: "Conf",         fmt: function(v){return v != null ? v : "";},        align: "left" },
   { key: "record",           label: "Record",       fmt: function(v){return v != null ? v : "\u2013";},       align: "center" },
   { key: "streak",           label: "Streak",       fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "streak_num", cls: function(v){ return v && v[0] === "W" ? "net-pos" : v && v[0] === "L" ? "net-neg" : ""; } },
+  { key: "net_rank",         label: "NET",           fmt: function(v){return v != null ? v : "\u2013";}, align: "center", ascFirst: true, title: "Official NCAA NET ranking" },
   { key: "net_srs",          label: "Total AdjE",   fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; } },
   { key: "sos",              label: "SOS",           fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; } },
   { key: "nc_sos",           label: "NC SOS",        fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; } },
@@ -2131,7 +2143,7 @@ var compareShowHAN = false;
 var compareSortCol = null;
 var compareSortAsc = true;
 
-var confPowerSortCol = "avg_net";
+var confPowerSortCol = "rating_500";
 var confPowerSortAsc = false;
 
 var playerSortCol = "rapm";
@@ -2366,11 +2378,24 @@ fetch(dataUrl("games.min.json"))
   })
   .catch(function(){ GAMES_LOADED = true; tryRenderDashboard(); });
 
+/* The official NCAA NET (fetch_ncaa_net.py): NET_RANKS {abbr: rank}; NET_INFO {abbr: the
+   NCAA's row -- records, official quadrants, WAB} this season; NET_META {through: date}.
+   Older seasons' files are just {abbr: rank}. Every quadrant on the site comes from
+   NET_RANKS, so pages re-render once it arrives. */
+var NET_INFO = {}, NET_META = {};
 fetch(dataUrl("net_rankings.json"))
   .then(function(r){ return r.json(); })
   .then(function(d){
     if (Array.isArray(d)) { d.forEach(function(t){ NET_RANKS[t.team_abbr] = t.NET; }); }
-    else { Object.keys(d).forEach(function(k){ NET_RANKS[k] = typeof d[k] === "object" ? d[k].NET : d[k]; }); }
+    else {
+      NET_META = d._meta || {};
+      Object.keys(d).forEach(function(k){
+        if (k.charAt(0) === "_") return;
+        if (d[k] && typeof d[k] === "object") { NET_RANKS[k] = d[k].NET; NET_INFO[k] = d[k]; }
+        else NET_RANKS[k] = d[k];
+      });
+    }
+    if (typeof tryRenderActivePage === "function") tryRenderActivePage();
   })
   .catch(function(){});
 
@@ -2430,6 +2455,7 @@ fetch(dataUrl("predictions.json"))
     if (!d) return;
     PRED_META = d.meta;
     d.games.forEach(function(g){ PREDICTIONS[g.game_id] = g; });
+    if (DATA.length && typeof buildConfPower === "function") buildConfPower();   /* the .500 rating uses the model's constants */
     if (typeof tryRenderDashboard === "function") tryRenderDashboard();
     if (typeof tryRenderActivePage === "function") tryRenderActivePage();
   })
@@ -2604,6 +2630,7 @@ function buildHeader() {
     var sk = c.sortKey || c.key;
     var arrow = sk === sortCol ? (sortAsc ? " \u25B2" : " \u25BC") : "";
     th.textContent = c.label + arrow;
+    if (c.title) th.title = c.title;
     if (c.align) th.style.textAlign = c.align;
     if (c.width) th.style.width = c.width;
     if (c.sectionStart) th.classList.add("section-start");
@@ -2612,7 +2639,7 @@ function buildHeader() {
     th.addEventListener("click", (function(col) { return function() {
       var sortKey = col.sortKey || col.key;
       if (sortCol === sortKey) sortAsc = !sortAsc;
-      else { sortCol = sortKey; sortAsc = sortKey === "team_displayName" || sortKey === "conference"; }
+      else { sortCol = sortKey; sortAsc = !!col.ascFirst || sortKey === "team_displayName" || sortKey === "conference"; }
       saveState();
       buildHeader(); render();
     }; })(c));
@@ -2641,25 +2668,60 @@ function getOfficialQuad(homeAway, netRank) {
   }
 }
 
-function getQuadGames(abbr, quad, useNet) {
+/* mean of the numbers present (null / undefined skipped); null if none */
+function meanPresent(vals) {
+  var v = vals.filter(function(x){ return x != null && !isNaN(x); });
+  return v.length ? v.reduce(function(a, b){ return a + b; }, 0) / v.length : null;
+}
+
+/* Every quadrant on the site: the opponent's CURRENT official NET (NET_RANKS) and the
+   game's location, as on the NCAA team sheets. No NET (before the season's first
+   release, or a non-D1 opponent) -> no quadrant. */
+function netQuadOf(g) { return getOfficialQuad(g.homeAway, NET_RANKS[g.opp_team_abbr]); }
+
+/* A team's quadrant records from its games -> {q1_w, q1_l, ..., q12_*, q1a_*, *_record} */
+function netQuadRecords(abbr) {
+  var qw = {1:0,2:0,3:0,4:0}, ql = {1:0,2:0,3:0,4:0}, q1aw = 0, q1al = 0;
+  (GAMES_DATA[abbr] || []).forEach(function(g) {
+    var nr = NET_RANKS[g.opp_team_abbr], q = getOfficialQuad(g.homeAway, nr);
+    if (q == null) return;
+    if (g._won) qw[q]++; else ql[q]++;
+    if (isQ1A(g.homeAway, nr)) { if (g._won) q1aw++; else q1al++; }
+  });
+  var r = {};
+  [1,2,3,4].forEach(function(q){ r["q"+q+"_w"] = qw[q]; r["q"+q+"_l"] = ql[q]; r["q"+q+"_record"] = qw[q] + "-" + ql[q]; });
+  r.q12_w = qw[1] + qw[2]; r.q12_l = ql[1] + ql[2]; r.q12_record = r.q12_w + "-" + r.q12_l;
+  r.q1a_w = q1aw; r.q1a_l = q1al; r.q1a_record = q1aw + "-" + q1al;
+  return r;
+}
+
+/* How good a win (or how bad a loss) is, by NET: the opponent's NET rank placed on
+   the quadrant scale for that location -- 0-1 inside Q1, 1-2 inside Q2, ... -- so a
+   road win over #70 (deep in Q1) outranks a home win over #35 (Q2). Lower = better
+   opponent. null without a NET rank. */
+function netGameScore(g) {
+  var r = NET_RANKS[g.opp_team_abbr];
+  if (r == null) return null;
+  var cuts = g.homeAway === "home" ? [30, 75, 160] : g.homeAway === "away" ? [75, 135, 240] : [50, 100, 200];
+  var edges = [0].concat(cuts, [Math.max(365, Object.keys(NET_RANKS).length)]);
+  for (var i = 0; i < 4; i++) if (r <= edges[i + 1]) return i + (r - edges[i]) / (edges[i + 1] - edges[i]);
+  return 4;
+}
+
+function getQuadGames(abbr, quad) {
   var games = GAMES_DATA[abbr];
   if (!games) return [];
   return games.filter(function(g) {
-    if (useNet) {
-      var nr = NET_RANKS[g.opp_team_abbr];
-      if (quad === "q1a") return isQ1A(g.homeAway, nr);
-      return getOfficialQuad(g.homeAway, nr) === quad;
-    }
-    if (quad === "q1a") return isQ1A(g.homeAway, g.opp_seed_rank);
-    return g.quad === quad;
+    if (quad === "q1a") return isQ1A(g.homeAway, NET_RANKS[g.opp_team_abbr]);
+    return netQuadOf(g) === quad;
   });
 }
 
-function buildQuadTip(abbr, quad, useNet) {
-  var games = getQuadGames(abbr, quad, useNet);
+function buildQuadTip(abbr, quad) {
+  var games = getQuadGames(abbr, quad);
   if (!games.length) return "";
   var rows = games.map(function(g) {
-    var rank = useNet ? (NET_RANKS[g.opp_team_abbr] != null ? NET_RANKS[g.opp_team_abbr] : g.opp_seed_rank) : g.opp_seed_rank;
+    var rank = NET_RANKS[g.opp_team_abbr];
     var loc = g.homeAway === "away" ? "@" : g.homeAway === "home" ? "v" : "N";
     var cls = g._won ? "qt-w" : "qt-l";
     var res = g._won ? "W" : "L";
@@ -2818,8 +2880,12 @@ function renderPreseasonBubble(q) {
 function render() {
   if (!DATA.length) return;
   var cols = getCols();
-  var useNet = (activeTab === "quad");
-  document.getElementById("quadNote").style.display = useNet ? "" : "none";
+  document.getElementById("quadNote").style.display = activeTab === "quad" ? "" : "none";
+  document.getElementById("quadNoteText").innerHTML = !Object.keys(NET_RANKS).length
+    ? 'Quadrant records start with the season’s first official NCAA NET release.'
+    : 'Quadrants by the <strong style="color:var(--text)">official NCAA NET</strong>' +
+      (NET_META.through ? ' (through games of ' + NET_META.through + ')' : '') +
+      (NET_META.through ? '; WAB is the NCAA’s official number, plus our estimate for any games since.' : '.');
   var q = document.getElementById("search").value.toLowerCase();
   var rows = DATA;
   if (q) rows = rows.filter(function(r){ return (r.team_displayName && r.team_displayName.toLowerCase().indexOf(q) >= 0) || (r.team_abbr && r.team_abbr.toLowerCase().indexOf(q) >= 0) || (r.conference && r.conference.toLowerCase().indexOf(q) >= 0); });
@@ -2827,24 +2893,12 @@ function render() {
   /* deep copy so we don't mutate DATA */
   rows = rows.map(function(r){ return Object.assign({}, r); });
 
-  /* if NET quad mode, recompute quad records on the fly */
-  if (useNet) {
-    rows.forEach(function(r) {
-      var games = GAMES_DATA[r.team_abbr] || [];
-      var qw={1:0,2:0,3:0,4:0},ql={1:0,2:0,3:0,4:0},q1aw=0,q1al=0;
-      games.forEach(function(g) {
-        var netRank = NET_RANKS[g.opp_team_abbr];
-        if (netRank == null) return;
-        var qq = getOfficialQuad(g.homeAway, netRank);
-        if (qq == null) return;
-        if (g._won) qw[qq]++; else ql[qq]++;
-        if (isQ1A(g.homeAway, netRank)) { if (g._won) q1aw++; else q1al++; }
-      });
-      [1,2,3,4].forEach(function(qq){ r["q"+qq+"_w"]=qw[qq]; r["q"+qq+"_l"]=ql[qq]; r["q"+qq+"_record"]=qw[qq]+"-"+ql[qq]; });
-      r.q12_w=qw[1]+qw[2]; r.q12_l=ql[1]+ql[2]; r.q12_record=r.q12_w+"-"+r.q12_l;
-      r.q1a_w=q1aw; r.q1a_l=q1al; r.q1a_record=q1aw+"-"+q1al;
-    });
-  }
+  /* the official NET, and quadrant records by it (every season: older seasons'
+     data.json files hold records sorted by our own rank) */
+  rows.forEach(function(r) {
+    r.net_rank = NET_RANKS[r.team_abbr] != null ? NET_RANKS[r.team_abbr] : null;
+    if (activeTab === "quad" || activeTab === "bubble") Object.assign(r, netQuadRecords(r.team_abbr));
+  });
 
   rows.sort(function(a, b) {
     var va = a[sortCol], vb = b[sortCol];
@@ -2906,7 +2960,7 @@ function render() {
       }
 
       if (c.quadTip != null && r.team_abbr) {
-        var tip = buildQuadTip(r.team_abbr, c.quadTip, useNet);
+        var tip = buildQuadTip(r.team_abbr, c.quadTip);
         var tipDir = i < 15 ? " quad-tip-below" : "";
         if (tip) return '<td class="quad-tip-cell' + tipDir + ' ' + tdCls + ' ' + cls + '" style="' + style + '">' + display + tip + '</td>';
       }
@@ -3116,8 +3170,9 @@ function renderTeamSheets() {
   var rows = SHEETS_DATA;
   if (q) rows = rows.filter(function(r){ return (r.team_displayName && r.team_displayName.toLowerCase().indexOf(q) >= 0) || (r.team_abbr && r.team_abbr.toLowerCase().indexOf(q) >= 0) || (r.conference && r.conference.toLowerCase().indexOf(q) >= 0); });
   rows.forEach(function(r) {
-    r._resAvg = RES_COLS.reduce(function(sum, c){ return sum + (r[c.key] || 0); }, 0) / RES_COLS.length;
-    r._predAvg = PRED_COLS.reduce(function(sum, c){ return sum + (r[c.key] || 0); }, 0) / PRED_COLS.length;
+    /* averages of the metrics the sheet has (a season or source can lack some) */
+    r._resAvg = meanPresent(RES_COLS.map(function(c){ return r[c.key]; }));
+    r._predAvg = meanPresent(PRED_COLS.map(function(c){ return r[c.key]; }));
   });
   rows = rows.slice().sort(function(a, b) {
     var va = a[sheetsSortCol], vb = b[sheetsSortCol];
@@ -3169,10 +3224,10 @@ function renderTeamSheets() {
     cells.push('<td class="heatmap" style="text-align:center;' + (netBg ? 'background:'+netBg : '') + '">' + (r.NET != null ? r.NET : "\u2013") + '</td>');
     RES_COLS.forEach(function(c) { var v = r[c.key]; var bg = sheetsRankHeat(v, maxRanks[c.key]); var style = bg ? "background:"+bg : ""; var cls = "heatmap" + (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : ""); cells.push('<td class="'+cls+'" style="text-align:center;'+style+'">' + (v != null ? v : "\u2013") + '</td>'); });
     var raBg = sheetsRankHeat(r._resAvg, nTeams);
-    cells.push('<td class="heatmap section-end" style="text-align:center;font-weight:600;' + (raBg ? 'background:'+raBg : '') + '">' + r._resAvg.toFixed(1) + '</td>');
+    cells.push('<td class="heatmap section-end" style="text-align:center;font-weight:600;' + (raBg ? 'background:'+raBg : '') + '">' + (r._resAvg != null ? r._resAvg.toFixed(1) : "–") + '</td>');
     PRED_COLS.forEach(function(c) { var v = r[c.key]; var bg = sheetsRankHeat(v, maxRanks[c.key]); var style = bg ? "background:"+bg : ""; var cls = "heatmap" + (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : ""); cells.push('<td class="'+cls+'" style="text-align:center;'+style+'">' + (v != null ? v : "\u2013") + '</td>'); });
     var paBg = sheetsRankHeat(r._predAvg, nTeams);
-    cells.push('<td class="heatmap section-end" style="text-align:center;font-weight:600;' + (paBg ? 'background:'+paBg : '') + '">' + r._predAvg.toFixed(1) + '</td>');
+    cells.push('<td class="heatmap section-end" style="text-align:center;font-weight:600;' + (paBg ? 'background:'+paBg : '') + '">' + (r._predAvg != null ? r._predAvg.toFixed(1) : "–") + '</td>');
     frags.push("<tr>" + cells.join("") + "</tr>");
   });
   tbody.innerHTML = frags.join("");
@@ -3539,43 +3594,25 @@ function buildCurrentTeamAsHistoryRow(abbr) {
   SHEETS_DATA.forEach(function(s){ sheetsLookup[s.team_abbr] = s; });
   var s = sheetsLookup[abbr];
 
-  var games = GAMES_DATA[abbr] || [];
-  var qw = {1:0,2:0,3:0,4:0}, ql = {1:0,2:0,3:0,4:0};
-  var q1aw = 0, q1al = 0;
-  games.forEach(function(g) {
-    var netRank = NET_RANKS[g.opp_team_abbr];
-    if (netRank != null) {
-      var q = getOfficialQuad(g.homeAway, netRank);
-      if (q == null) return;
-      if (g._won) qw[q]++; else ql[q]++;
-      if (isQ1A(g.homeAway, netRank)) { if (g._won) q1aw++; else q1al++; }
-    } else {
-      /* No live NET rankings for this season -- fall back to our own
-         SEED-rank-based quad (always populated by build_site.py). */
-      var q2 = g.quad;
-      if (q2 == null) return;
-      if (g._won) qw[q2]++; else ql[q2]++;
-      if (isQ1A(g.homeAway, g.opp_seed_rank)) { if (g._won) q1aw++; else q1al++; }
-    }
-  });
+  var qr = netQuadRecords(abbr);   /* by the official NET (none before its first release) */
 
   var row = {
     team: t.team_displayName,
     team_abbr: abbr,
-    year: 2026,
+    year: Number(getSeason()),
     _isCurrent: true,
-    NET:  s ? s.NET : null,
+    NET:  NET_RANKS[abbr] != null ? NET_RANKS[abbr] : (s ? s.NET : null),
     KPI:  s ? s.KPI : null,
     SOR:  s ? s.SOR : null,
     WAB:  s ? s.WAB : null,
     BPI:  s ? s.BPI : null,
     KP:   s ? s.POM : null,
     TRANK: s ? s.TRK : null,
-    Q1A_W: q1aw, Q1A_L: q1al,
-    Q1_W: qw[1], Q1_L: ql[1],
-    Q2_W: qw[2], Q2_L: ql[2],
-    Q3_W: qw[3], Q3_L: ql[3],
-    Q4_W: qw[4], Q4_L: ql[4],
+    Q1A_W: qr.q1a_w, Q1A_L: qr.q1a_l,
+    Q1_W: qr.q1_w, Q1_L: qr.q1_l,
+    Q2_W: qr.q2_w, Q2_L: qr.q2_l,
+    Q3_W: qr.q3_w, Q3_L: qr.q3_l,
+    Q4_W: qr.q4_w, Q4_L: qr.q4_l,
     W: t.record ? parseInt(t.record.split("-")[0]) || 0 : 0,
     L: t.record ? parseInt(t.record.split("-")[1]) || 0 : 0
   };
@@ -3767,28 +3804,34 @@ document.addEventListener("click", function(e) {
 /* ================================================================
    COMPARISON TOOL
    ================================================================ */
-function getTopGames(abbr, type, n) {
+/* Best wins / worst losses, by the official NET: ordered by netGameScore (the
+   opponent's NET placed on the quadrant scale for the location -- the best win is
+   the deepest into Q1, the worst loss the deepest into Q4), ties by our WAB estimate.
+   Games without a NET rank (non-D1, or before the first release) aren't listed. */
+function getTopGames(abbr, type, n, filter) {
   n = n || 3;
-  var games = GAMES_DATA[abbr];
-  if (!games || games.length === 0) return [];
-  if (type === "wins") return games.filter(function(g){ return g._won; }).sort(function(a, b){ return b.wab - a.wab; }).slice(0, n);
-  else return games.filter(function(g){ return !g._won; }).sort(function(a, b){ return a.wab - b.wab; }).slice(0, n);
+  var games = (GAMES_DATA[abbr] || []).filter(function(g) {
+    return (type === "wins" ? g._won : !g._won) && (!filter || filter(g)) && netGameScore(g) != null;
+  });
+  return games.sort(function(a, b) {
+    var d = netGameScore(a) - netGameScore(b);
+    if (type !== "wins") d = -d;
+    return d || (type === "wins" ? (b.wab || 0) - (a.wab || 0) : (a.wab || 0) - (b.wab || 0));
+  }).slice(0, n);
 }
 function getTopRoadWins(abbr, n) {
-  n = n || 3;
-  var games = GAMES_DATA[abbr];
-  if (!games || games.length === 0) return [];
-  return games.filter(function(g){ return g._won && g.homeAway !== "home"; }).sort(function(a, b){ return b.wab - a.wab; }).slice(0, n);
+  return getTopGames(abbr, "wins", n, function(g){ return g.homeAway !== "home"; });
 }
-function formatGameList(games, type, useNet) {
-  if (!games || games.length === 0) return '<span class="game-list-none">None</span>';
+function formatGameList(games, type) {
+  if (!games || games.length === 0) return '<span class="game-list-none">' + (Object.keys(NET_RANKS).length ? "None" : "After the first NET release") + '</span>';
   return games.map(function(g) {
-    var rank = useNet ? (NET_RANKS[g.opp_team_abbr] != null ? NET_RANKS[g.opp_team_abbr] : g.opp_seed_rank) : g.opp_seed_rank;
+    var rank = NET_RANKS[g.opp_team_abbr];
+    var q = netQuadOf(g);
     var name = g.opp_team_abbr || "\u2013";
-    var wab = g.wab >= 0 ? "+" + g.wab.toFixed(2) : g.wab.toFixed(2);
+    var wab = g.wab == null ? "\u2013" : g.wab >= 0 ? "+" + g.wab.toFixed(2) : g.wab.toFixed(2);
     var cls = type === "wins" ? "net-pos" : "net-neg";
     var loc = g.homeAway === "away" ? "at" : g.homeAway === "home" ? "vs" : "vs (N)";
-    return '<div class="game-list-item"><span class="game-list-rank">' + loc + ' #' + rank + '</span> <a href="javascript:void(0)" onclick="goToTeamPage(\'' + (g.opp_team_abbr || '').replace(/'/g, "\\'") + '\')" class="game-list-link">' + name + '</a> <span class="' + cls + '">(' + wab + ')</span></div>';
+    return '<div class="game-list-item"><span class="game-list-rank' + (q ? ' quad-' + q : '') + '" title="NET #' + rank + (q ? ' \u00b7 Quad ' + q : '') + '">' + loc + ' #' + rank + '</span> <a href="javascript:void(0)" onclick="goToTeamPage(\'' + (g.opp_team_abbr || '').replace(/'/g, "\\'") + '\')" class="game-list-link">' + name + '</a> <span class="' + cls + '" title="WAB for this game (our estimate: the NCAA publishes only season totals)">(' + wab + ')</span></div>';
   }).join("");
 }
 
@@ -3797,6 +3840,7 @@ var COMPARE_COLS = [
   { key: "conference", label: "Conf", align: "left" },
   { key: "record", label: "Record", align: "center" },
   { key: "streak", label: "Streak", align: "center", cls: function(v){ return v && v[0] === "W" ? "net-pos" : v && v[0] === "L" ? "net-neg" : ""; } },
+  { key: "net_rank", label: "NET", align: "center", best: "low", sort: "low" },
   { key: "net_srs", label: "Total AdjE", align: "center", fmt: function(v){ return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013"; }, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, best: "high", sort: "high" },
   { key: "sos", label: "SOS", align: "center", fmt: function(v){ return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013"; }, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, best: "high", sort: "high" },
   { key: "nc_sos", label: "NC SOS", align: "center", fmt: function(v){ return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013"; }, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, best: "high", sort: "high" },
@@ -3866,22 +3910,22 @@ function renderCompareTable() {
     var s = sheetsLookup[a];
     if (s) {
       t._NET = s.NET; t._KPI = s.KPI; t._SOR = s.SOR; t._WAB = s.WAB; t._BPI = s.BPI; t._POM = s.POM; t._TRK = s.TRK; t._SOS = s.SOS; t._NC_SOS = s.NC_SOS;
-      t._resAvg = ["KPI","SOR","WAB"].reduce(function(sum, k){ return sum + (s[k] || 0); }, 0) / 3;
-      t._predAvg = ["BPI","POM","TRK"].reduce(function(sum, k){ return sum + (s[k] || 0); }, 0) / 3;
+      t._resAvg = meanPresent(["KPI","SOR","WAB"].map(function(k){ return s[k]; }));
+      t._predAvg = meanPresent(["BPI","POM","TRK"].map(function(k){ return s[k]; }));
     } else { t._NET=null;t._KPI=null;t._SOR=null;t._WAB=null;t._BPI=null;t._POM=null;t._TRK=null;t._SOS=null;t._NC_SOS=null;t._resAvg=null;t._predAvg=null; }
-    if (compareShowSheets||compareShowHAN) {
+    t.net_rank = NET_RANKS[a] != null ? NET_RANKS[a] : null;
+    if (t._NET == null) t._NET = t.net_rank;
+    {   /* quadrant records (and their home / away / neutral split) by the official NET */
       var games = GAMES_DATA[a] || [];
       var qw={1:0,2:0,3:0,4:0},ql={1:0,2:0,3:0,4:0}; var q1aw=0,q1al=0;
       var hanW={},hanL={}; [1,2,3,4].forEach(function(qq){["home","away","neutral"].forEach(function(loc){hanW[qq+"_"+loc]=0;hanL[qq+"_"+loc]=0;});});
       var q1aHan={home_w:0,home_l:0,away_w:0,away_l:0,neutral_w:0,neutral_l:0};
       games.forEach(function(g){
-        var netRank, q;
-        if(compareShowSheets){netRank=NET_RANKS[g.opp_team_abbr];q=getOfficialQuad(g.homeAway,netRank);}
-        else{q=g.quad;netRank=g.opp_seed_rank;}
+        var netRank=NET_RANKS[g.opp_team_abbr], q=getOfficialQuad(g.homeAway,netRank);
         if(q==null)return;
         var loc=g.homeAway||"neutral";
         if(g._won){qw[q]++;hanW[q+"_"+loc]++;}else{ql[q]++;hanL[q+"_"+loc]++;}
-        var isQA=compareShowSheets?isQ1A(g.homeAway,netRank):isQ1A(g.homeAway,g.opp_seed_rank);
+        var isQA=isQ1A(g.homeAway,netRank);
         if(isQA){if(g._won){q1aw++;q1aHan[loc+"_w"]++;}else{q1al++;q1aHan[loc+"_l"]++;}}
       });
       [1,2,3,4].forEach(function(qq){t["q"+qq+"_w"]=qw[qq];t["q"+qq+"_l"]=ql[qq];t["q"+qq+"_record"]=qw[qq]+"-"+ql[qq];});
@@ -3951,12 +3995,34 @@ var CONF_POWER_COLS = [
   { key: "tourney", label: "Tourney Teams", align: "center" },
   { key: "avg_oe", label: "Avg OE", align: "center", fmt: function(v){return v!=null?v.toFixed(2):"\u2013";} },
   { key: "avg_de", label: "Avg DE", align: "center", fmt: function(v){return v!=null?v.toFixed(2):"\u2013";} },
-  { key: "avg_net", label: "Avg AdjE", align: "center", fmt: function(v){return v!=null?(v>=0?"+":"")+v.toFixed(2):"\u2013";} },
+  { key: "rating_500", label: ".500 Rating", align: "center", fmt: function(v){return v!=null?(v>=0?"+":"")+v.toFixed(2):"\u2013";},
+    title: "The AdjEM a team would need to go .500 playing every team in the conference home and away" },
+  { key: "avg_net", label: "Avg AdjEM", align: "center", fmt: function(v){return v!=null?(v>=0?"+":"")+v.toFixed(2):"\u2013";} },
   { key: "total_wab", label: "Total WAB", align: "center", fmt: function(v){return v!=null?(v>=0?"+":"")+v.toFixed(1):"\u2013";} },
   { key: "avg_sos", label: "Avg SOS", align: "center", fmt: function(v){return v!=null?(v>=0?"+":"")+v.toFixed(2):"\u2013";} },
   { key: "best_team", label: "Best Team", align: "left" }
 ];
 var confPowerRows = [];
+/* Conference strength the KenPom way: the AdjEM of a team that would go .500 in a
+   home-and-away round robin against every team in the conference, through the game
+   model's win probability (league-average tempo, its home edge and sigma). Unlike the
+   plain average, a blowout loss to an elite team and a blowout win over a doormat
+   count about the same, so a league's extremes move it less. */
+function confRating500(ratings) {
+  var M = PRED_META || {};
+  var poss = (M.league_tempo || 68.8) / 100, hca = M.home_pts != null ? M.home_pts : 2.4, sig = M.sigma || 11.6;
+  function wins(x) {
+    var w = 0;
+    ratings.forEach(function(o) {
+      var m = (x - o) * poss;
+      w += normCdf((m + hca) / sig) + normCdf((m - hca) / sig);
+    });
+    return w / 2;
+  }
+  var lo = -80, hi = 80, half = ratings.length / 2;
+  for (var i = 0; i < 50; i++) { var mid = (lo + hi) / 2; if (wins(mid) < half) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
 function buildConfPower() {
   if (!DATA.length) return;
   var confMap = {};
@@ -3971,6 +4037,7 @@ function buildConfPower() {
       avg_oe: teams.reduce(function(s, t){ return s + (t.OffEff_srs || 0); }, 0) / n,
       avg_de: teams.reduce(function(s, t){ return s + (t.DefEff_srs || 0); }, 0) / n,
       avg_net: teams.reduce(function(s, t){ return s + (t.net_srs || 0); }, 0) / n,
+      rating_500: confRating500(teams.map(function(t){ return t.net_srs || 0; })),
       total_wab: teams.reduce(function(s, t){ return s + (t.season_wab || 0); }, 0),
       avg_sos: teams.reduce(function(s, t){ return s + (t.sos || 0); }, 0) / n,
       best_team: best.team_displayName,
@@ -3990,11 +4057,11 @@ function renderConfPower() {
   CONF_POWER_COLS.forEach(function(c) {
     var th = document.createElement("th");
     var arrow = c.key === confPowerSortCol ? (confPowerSortAsc ? " \u25B2" : " \u25BC") : "";
-    th.textContent = c.label + arrow; th.style.textAlign = c.align || "center";
+    th.textContent = c.label + arrow; th.style.textAlign = c.align || "center"; if (c.title) th.title = c.title;
     if (c.key !== "_rank") { th.addEventListener("click", (function(col) { return function() { if(confPowerSortCol===col.key)confPowerSortAsc=!confPowerSortAsc; else{confPowerSortCol=col.key;confPowerSortAsc=col.key==="conference";} renderConfPower(); }; })(c)); }
     thead.appendChild(th);
   });
-  var heatCols=["avg_oe","avg_de","avg_net","total_wab","avg_sos"]; var bounds={};
+  var heatCols=["avg_oe","avg_de","rating_500","avg_net","total_wab","avg_sos"]; var bounds={};
   heatCols.forEach(function(k){var vals=sorted.map(function(r){return r[k];}).filter(function(v){return v!=null;});if(vals.length)bounds[k]={min:Math.min.apply(null,vals),max:Math.max.apply(null,vals)};});
   function confHeat(k,v){if(v==null||!bounds[k])return "";var b=bounds[k];if(b.min===b.max)return "";var t=(v-b.min)/(b.max-b.min);if(k==="avg_de")t=1-t;var r=Math.round(13+(88-13)*t);var g=Math.round(27+(166-27)*t);var bb=Math.round(42+(255-42)*t);return "rgba("+r+","+g+","+bb+",0.25)";}
   var tbody = document.getElementById("confPowerTbody"); var frags = [];
@@ -4008,9 +4075,9 @@ function renderConfPower() {
       else {
         var v = r[c.key]; display = c.fmt ? c.fmt(v) : (v != null ? v : "\u2013");
         var bg = confHeat(c.key, v); if (bg) style += ";background:" + bg;
-        if ((c.key === "avg_net" || c.key === "total_wab" || c.key === "avg_sos") && v != null) {
+        if ((c.key === "rating_500" || c.key === "avg_net" || c.key === "total_wab" || c.key === "avg_sos") && v != null) {
           style += ";color:" + (v > 0 ? "var(--green)" : v < 0 ? "var(--red)" : "var(--text)");
-          if (v > 0 && c.key === "avg_net") style += ";font-weight:600";
+          if (v > 0 && c.key === "rating_500") style += ";font-weight:600";
         }
       }
       return '<td class="' + tdCls + '" style="' + style + '">' + display + '</td>';
@@ -4050,6 +4117,7 @@ var CONF_DETAIL_QUAD = [
   { key: "team_displayName", label: "Team", align: "left" },
   { key: "proj_seed", label: "Proj Seed", align: "center", fmt: function(v){return v != null ? v : "";} },
   { key: "record", label: "Record", align: "center", fmt: function(v){return v != null ? v : "\u2013";} },
+  { key: "net_rank", label: "NET", align: "center", fmt: function(v){return v != null ? v : "\u2013";} },
   { key: "q1a_record", label: "Q1A", align: "center", sortKey: "q1a_w", fmt: function(v){return v != null ? v : "\u2013";} },
   { key: "q1_record", label: "Q1", align: "center", sortKey: "q1_w", fmt: function(v){return v != null ? v : "\u2013";} },
   { key: "q2_record", label: "Q2", align: "center", sortKey: "q2_w", fmt: function(v){return v != null ? v : "\u2013";} },
@@ -4148,7 +4216,10 @@ function renderConfDetail() {
 
   initConfDetailDropdown();
 
-  var teams = DATA.filter(function(t) { return t.conference === confDetailName; });
+  /* copies, with quadrant records by the official NET and the NET rank */
+  var teams = DATA.filter(function(t) { return t.conference === confDetailName; }).map(function(t) {
+    return Object.assign({}, t, netQuadRecords(t.team_abbr), { net_rank: NET_RANKS[t.team_abbr] != null ? NET_RANKS[t.team_abbr] : null });
+  });
   document.getElementById("confDetailCount").textContent = teams.length + " teams";
 
   /* Summary chips */
@@ -4228,6 +4299,7 @@ function renderConfDetail() {
     var sk = c.sortKey || c.key;
     var arrow = sk === confDetailSortCol ? (confDetailSortAsc ? " \u25B2" : " \u25BC") : "";
     th.textContent = c.label + arrow;
+    if (c.title) th.title = c.title;
     if (c.align) th.style.textAlign = c.align;
     if (c.width) th.style.width = c.width;
     if (c.sectionStart) th.classList.add("section-start");
@@ -5282,15 +5354,15 @@ function buildGameRow(g) {
   var winChance=g.proj_win!=null?(teamWon?g.proj_win:1-g.proj_win):null;
   var gid=g.game_id!=null?String(g.game_id).replace(/\.0$/,""):null;
   var realized=gid?gameRealizedImpact(gid,winAbbr,loseAbbr):null;
-  /* each side's quadrant for this game, by today's ranks (the team sheets' quads) */
+  /* each side's quadrant for this game, by the official NET today (the team sheets' quads) */
   var locW=winLoc==="H"?"home":winLoc==="A"?"away":"neutral", locL=winLoc==="H"?"away":winLoc==="A"?"home":"neutral";
-  var now=realized?gameHindsightImpact(winAbbr,loseAbbr,getOfficialQuad(locW,loseInfo.rank_seed),getOfficialQuad(locL,winInfo.rank_seed)):null;
+  var now=realized?gameHindsightImpact(winAbbr,loseAbbr,getOfficialQuad(locW,NET_RANKS[loseAbbr]),getOfficialQuad(locL,NET_RANKS[winAbbr])):null;
   /* the winner's WAB for the game: g is one side's row, so for the other side's
      win look up that team's row for the same game */
   var wg=teamWon?g:null;
   if(!wg){ var wl=GAMES_DATA[winAbbr]||[]; for(var wi=0;wi<wl.length;wi++){ if(wl[wi].game_id===g.game_id){ wg=wl[wi]; break; } } }
   var winWab=wg&&wg.wab!=null?wg.wab:null;
-  var winQuad=getOfficialQuad(locW,loseInfo.rank_seed);
+  var winQuad=getOfficialQuad(locW,NET_RANKS[loseAbbr]);
   return {
     win_wab:winWab,_win_quad:winQuad,_lose_rank:loseInfo.rank_net!=null?loseInfo.rank_net:null,
     date:g.date,game_id:g.game_id,winner_name:winName,winner_abbr:winAbbr,loser_name:loseName,loser_abbr:loseAbbr,
@@ -5432,7 +5504,7 @@ var GAME_LIST_TABS = {
     keep: function(r){ return r.win_wab != null; },
     cols: GAME_LIST_BASE.filter(function(c){ return c.key !== "expected_margin"; }).concat([
       { key: "_lose_rank", label: "Loser Rtg Rank", title: "The loser's rating rank today (adjusted net rating, what WAB is figured from)", fmt: function(v){ return v != null ? "#" + v : "\u2013"; } },
-      { key: "_win_quad", label: "Quad", title: "Quadrant of the win for the winner, by today's ranks", fmt: function(v){ return v ? "Q" + v : "\u2013"; } },
+      { key: "_win_quad", label: "Quad", title: "Quadrant of the win for the winner, by the official NET today", fmt: function(v){ return v ? "Q" + v : "\u2013"; } },
       { key: "win_wab", label: "WAB", title: "The winner's wins above bubble for this game", fmt: function(v){ return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013"; }, heat: "high" }]) },
   bubble: { title: "Bubble Impact", sort: "bubble_impact", limit: 100, unit: "games",
     note: "Games that moved the needle. Then: how far the result moved both teams' at-large odds, from the morning of the game to after it, in percentage points (games before Dec 2, 2026 rebuilt from each morning's data with the current model). Now: how much the result still matters: both teams' at-large odds today vs with the result flipped. A loss that hurt in November counts for little by March if the team ends up far from the cut line either way.",
@@ -5640,7 +5712,7 @@ function switchPage(page) {
   }
   else if (page === "confDetail") {
     if (!confDetailName && confPowerRows.length) {
-      var top = confPowerRows.slice().sort(function(a,b){ return (b.avg_net||0)-(a.avg_net||0); });
+      var top = confPowerRows.slice().sort(function(a,b){ return (b.rating_500||0)-(a.rating_500||0); });
       confDetailName = top[0].conference;
     }
     document.getElementById("panelConfRatings").classList.add("active");
@@ -6088,6 +6160,7 @@ var TP_SHARED_COLS = [
   { key: "opp_team_displayName", label: "Opponent", fmt: function(v){return v;}, align: "left" },
   { key: "_loc", label: "Loc", fmt: function(v){return v;}, align: "left" },
   { key: "_result", label: "Result", fmt: function(v){return v;} },
+  { key: "_oppNet", label: "Opp NET", fmt: function(v){return v != null ? v : "\u2013";} },
   { key: "_netQuad", label: "Quad", fmt: function(v){return v != null ? "Q"+v : "\u2013";} }
 ];
 var TP_BOX_COLS = [
@@ -6223,7 +6296,8 @@ function renderTeamPage() {
   }
   var wins=0, losses=0;
   tpGames.forEach(function(g){ if(g._won) wins++; else losses++; });
-  document.getElementById("tpRecord").textContent = wins + "-" + losses;
+  document.getElementById("tpRecord").textContent = wins + "-" + losses +
+    (NET_RANKS[tpSelectedTeam] != null ? " · NET #" + NET_RANKS[tpSelectedTeam] : "");
 
   /* Render active sub-panel */
   if (tpActiveSub === "tpOverview") tpRenderOverview(wins, losses);
@@ -6312,13 +6386,10 @@ function tpEnrichGames(games) {
     g._opp_fb_pts_pct = oPts ? ((g.opp_fastBreakPoints||0)/oPts*100).toFixed(1) : "\u2013";
     g._opp_pip_pct    = oPts ? ((g.opp_pointsInPaint||0)/oPts*100).toFixed(1) : "\u2013";
 
-    /* Quad: prefer official NET rankings (net_rankings.json) when
-       available (live Warren Nolan scrape, current in-progress season
-       only); otherwise fall back to our own SEED-rank-based quad
-       (g.quad/g.opp_seed_rank, always populated by build_site.py) --
-       same fallback pattern already used for Compare Teams. */
-    var nr = NET_RANKS[g.opp_team_abbr];
-    g._netQuad = (nr != null) ? getOfficialQuad(g.homeAway, nr) : g.quad;
+    /* the opponent's official NET and the game's quadrant by it (none before the
+       season's first NET release) */
+    g._oppNet = NET_RANKS[g.opp_team_abbr] != null ? NET_RANKS[g.opp_team_abbr] : null;
+    g._netQuad = netQuadOf(g);
   });
 }
 
@@ -6436,7 +6507,7 @@ function tpRenderOverview(wins, losses) {
   /* Last 10 games */
   var last10 = tpGames.slice(0,10);
   var l10Tbl = document.getElementById("tpLast10Table");
-  l10Tbl.querySelector("thead tr").innerHTML = ["Date","Opponent","Result","Quad"].map(function(h){return "<th>"+h+"</th>";}).join("");
+  l10Tbl.querySelector("thead tr").innerHTML = ["Date","Opponent","Result","Opp NET","Quad"].map(function(h){return "<th>"+h+"</th>";}).join("");
   l10Tbl.querySelector("tbody").innerHTML = last10.map(function(g) {
     var resCls = g._won ? "win" : "loss";
     var qCls = g._netQuad ? "quad-"+g._netQuad : "";
@@ -6446,13 +6517,15 @@ function tpRenderOverview(wins, losses) {
     var oppLink = oppAbbr ? '<a href="#" onclick="goToTeamPage(\''+oppAbbr+'\');return false;" style="color:var(--accent);text-decoration:none;">'+(g.homeAway==="away"?"@ ":"")+oppName+'</a>' : (g.homeAway==="away"?"@ ":"")+oppName;
     var resultLink = g.game_id ? '<a href="javascript:void(0)" onclick="goToBoxScore(\''+g.game_id+'\')" style="text-decoration:none">'+g._result+'</a>' : g._result;
     return "<tr><td>"+dateLink+"</td><td style='text-align:left'>"+oppLink+confTag(g)
-      +"</td><td class='"+resCls+"'>"+resultLink+"</td><td class='"+qCls+"'>"+(g._netQuad?"Q"+g._netQuad:"\u2013")+"</td></tr>";
+      +"</td><td class='"+resCls+"'>"+resultLink+"</td><td>"+(g._oppNet!=null?g._oppNet:"\u2013")+"</td><td class='"+qCls+"'>"+(g._netQuad?"Q"+g._netQuad:"\u2013")+"</td></tr>";
   }).join("");
 
   /* Upcoming games */
   var futureGames = SCHEDULE_RAW[tpSelectedTeam] || [];
   var upTbl = document.getElementById("tpUpcomingTable");
-  upTbl.querySelector("thead tr").innerHTML = ["Date","Opponent","Loc","Proj Quad","Prediction","Win %"].map(function(h){return "<th>"+h+"</th>";}).join("");
+  upTbl.querySelector("thead tr").innerHTML = ["Date","Opponent","Loc","Opp NET","Proj Quad","Prediction","Win %"].map(function(h){
+    return "<th" + (h === "Proj Quad" ? ' title="' + TP_PROJ_QUAD_TIP + '"' : h === "Opp NET" ? ' title="The opponent\'s official NCAA NET today"' : "") + ">" + h + "</th>";
+  }).join("");
   /* projected record for the rest of the season: expected wins = sum of win chances */
   var expW = 0, nPred = 0;
   futureGames.forEach(function(g){ var p = predictionFor(g.game_id, tpSelectedTeam); if (p) { expW += p.win; nPred++; } });
@@ -6462,12 +6535,11 @@ function tpRenderOverview(wins, losses) {
       + (nPred < futureGames.length ? " (" + nPred + " of " + futureGames.length + " games predicted)" : "")
     : "";
   if (!futureGames.length) {
-    upTbl.querySelector("tbody").innerHTML = '<tr><td colspan="6" style="color:var(--text-dim)">No upcoming games</td></tr>';
+    upTbl.querySelector("tbody").innerHTML = '<tr><td colspan="7" style="color:var(--text-dim)">No upcoming games</td></tr>';
   } else {
     upTbl.querySelector("tbody").innerHTML = futureGames.map(function(g) {
-      var opp = tpAllTeams[g.opp_abbr];
-      var oppRank = opp && opp.rank_net != null ? opp.rank_net
-        : (PRESEASON && PRESEASON.byAbbr[g.opp_abbr] ? PRESEASON.byAbbr[g.opp_abbr].rank : null);  /* preseason rank before NET exists */
+      var oppRank = tpProjNet(g.opp_abbr);
+      var oppNet = NET_RANKS[g.opp_abbr] != null ? NET_RANKS[g.opp_abbr] : "\u2013";
       var loc = g.neutralSite ? "N" : g.homeAway==="home" ? "Home" : g.homeAway==="away" ? "Away" : "\u2013";
       var ha = g.neutralSite ? "neutral" : g.homeAway;
       var quad = typeof oppRank === "number" ? getOfficialQuad(ha, oppRank) : null;
@@ -6487,7 +6559,7 @@ function tpRenderOverview(wins, losses) {
         winCls = pr.win >= 0.5 ? "net-pos" : "net-neg";
       }
       return "<tr><td>"+dateDisp+"</td><td style='text-align:left'>"+oppLinkU+confTag(g)
-        +"</td><td>"+loc+"</td><td class='"+qCls+"'>"+(quad?"Q"+quad:"\u2013")+"</td><td>"+predCell
+        +"</td><td>"+loc+"</td><td>"+oppNet+"</td><td class='"+qCls+"'>"+(quad?"Q"+quad:"\u2013")+"</td><td>"+predCell
         +"</td><td class='"+winCls+"' style='font-weight:600'>"+winCell+"</td></tr>";
     }).join("");
   }
@@ -6922,6 +6994,14 @@ function tpRankOf(abbr) {
   var p = PRESEASON && PRESEASON.byAbbr && PRESEASON.byAbbr[abbr];
   return p && p.rank ? p.rank : null;
 }
+/* A future game's projected quadrant: by the opponent's projected Selection Sunday NET
+   (build_site.py's proj_net_rank -- today's NET and our projection, the NET weighing
+   more as the season goes; the season simulation sorts games the same way) */
+function tpProjNet(abbr) {
+  var t = tpAllTeams[abbr];
+  return t && t.proj_net_rank != null ? t.proj_net_rank : tpRankOf(abbr);
+}
+var TP_PROJ_QUAD_TIP = "Quadrant by the opponent's projected Selection Sunday NET (today's NET and our projection; the NET counts more as the season goes)";
 function tpRenderResumeSim(wins, losses) {
   var futureGames = SCHEDULE_RAW[tpSelectedTeam] || [];
   var simNote = document.getElementById("tpWhatifNote");
@@ -6946,7 +7026,7 @@ function tpRenderResumeSim(wins, losses) {
   var bubbleEM = bubbleSlice.length ? bubbleSlice.reduce(function(s,v){return s+v;},0)/bubbleSlice.length : 0;
   var teamAdjE = tpTeamInfo.net_srs || 0;
 
-  thead.innerHTML = '<tr><th style="text-align:center;width:60px">Result</th><th style="text-align:left">Date</th><th style="text-align:left">Opponent</th><th title="Opponent rank by adjusted efficiency margin">Opp Rk</th><th>Proj Quad</th><th style="text-align:left">Projected Score</th><th title="WAB for this game with a win / with a loss">WAB if W / L</th></tr>';
+  thead.innerHTML = '<tr><th style="text-align:center;width:60px">Result</th><th style="text-align:left">Date</th><th style="text-align:left">Opponent</th><th title="The opponent\'s official NCAA NET today">Opp NET</th><th title="' + TP_PROJ_QUAD_TIP + '">Proj Quad</th><th style="text-align:left">Projected Score</th><th title="WAB for this game with a win / with a loss (our estimate)">WAB if W / L</th></tr>';
   /* our school name ("Purdue", not "Purdue Boilermakers"), as the opponents' schedules
      list it -- keeps the Projected Score column narrow */
   var tpSchool = null;
@@ -6962,12 +7042,13 @@ function tpRenderResumeSim(wins, losses) {
   var rows = futureGames.map(function(g, idx) {
     var opp = tpAllTeams[g.opp_abbr];
     var oppSrs = tpNet(g.opp_abbr);
-    var oppRank = tpRankOf(g.opp_abbr) || "\u2013";
+    var oppRank = NET_RANKS[g.opp_abbr] != null ? NET_RANKS[g.opp_abbr] : "\u2013";   /* shown: today's official NET */
+    var projNet = tpProjNet(g.opp_abbr);
     var oppAdjE = oppSrs!=null ? (oppSrs>=0?"+":"")+oppSrs.toFixed(2) : "\u2013";
     var adjECls = oppSrs!=null ? (oppSrs>0?"net-pos":oppSrs<0?"net-neg":"") : "";
     var loc = g.neutralSite ? "N" : g.homeAway==="home" ? "Home" : g.homeAway==="away" ? "Away" : "\u2013";
     var ha = g.neutralSite ? "neutral" : g.homeAway;
-    var quad = typeof oppRank === "number" ? getOfficialQuad(ha, oppRank) : null;
+    var quad = typeof projNet === "number" ? getOfficialQuad(ha, projNet) : null;
     var quadCls = quad ? "quad-"+quad : "";
     var quadDisp = quad ? "Q"+quad : "\u2013";
     var oppName = g.opp_displayName || g.opp_abbr || "\u2013";
@@ -7382,8 +7463,8 @@ function tpRenderCtRows() {
     var open = reg.complete && (k === 0 || tpCt.picks[k - 1] === "win");
     var pick = tpCt.picks[k], ol = st.opps[k], o = ol && ol.o;
     if (!o) break;
-    var oppName = tpSchoolName(o.abbr), on = tpNet(o.abbr), rank = tpRankOf(o.abbr) || "–";
-    var quad = typeof rank === "number" ? getOfficialQuad(o.ha, rank) : null;
+    var oppName = tpSchoolName(o.abbr), on = tpNet(o.abbr), rank = NET_RANKS[o.abbr] != null ? NET_RANKS[o.abbr] : "–";
+    var projNet = tpProjNet(o.abbr), quad = typeof projNet === "number" ? getOfficialQuad(o.ha, projNet) : null;
     var cells = '<td style="text-align:left" title="' + rname + '">' + tpCtShort(rname) + '</td>';
     if (open) {
       var sel = '<select class="tp-ct-opp" data-ct="' + k + '" title="Likely opponents (chance, if ' + school + ' gets here)">' +
@@ -7986,7 +8067,7 @@ function tpRenderTwins() {
   var head = '<tr><th style="text-align:left">Season</th><th style="text-align:left">Team</th><th>Outcome</th><th>' + netLabel +
              '</th><th title="WAB rank">WAB</th><th title="Quad 1 record">Q1</th><th>Rec</th></tr>';
   var now = '<tr style="font-weight:700"><td style="text-align:left">Now</td><td style="text-align:left">' + (TP_SCHOOL || t.team_displayName || tpSelectedTeam) +
-            '</td><td>–</td><td>' + (netNow || "–") + '</td><td>' + (t.rank_wab || "–") + '</td><td>' + q(t.q1_w, t.q1_l) + '</td><td>' + (t.record || "–") + '</td></tr>';
+            '</td><td>–</td><td>' + (netNow || "–") + '</td><td>' + (t.rank_wab || "–") + '</td><td>' + netQuadRecords(tpSelectedTeam).q1_record + '</td><td>' + (t.record || "–") + '</td></tr>';
   var rows = x.twins.map(function(w, i) {
     return '<tr' + (i >= SHOW && !TP_TWINS_ALL ? ' style="display:none" class="tp-tw-more"' : ' class="tp-tw-more-shown"') + '><td style="text-align:left">’' + String(w.season).slice(2) +
            '</td><td style="text-align:left">' + w.team + '</td><td>' + badge(w) + '</td><td>' + w.NET + '</td><td>' + w.WAB + '</td><td>' + w.Q1 +
@@ -10062,14 +10143,14 @@ function renderGamePreview() {
     + '<div class="gp-team-name" onclick="goToTeamPage(\'' + awayAbbr.replace(/'/g,"\\'") + '\')">' + ppLogoImg(awayAbbr, 28) + ' ' + (awayInfo.team_displayName || awayAbbr) + '</div>'
     + '<div class="gp-team-record">' + (awayInfo.record || "") + '</div>'
     + '<div class="gp-team-conf">' + (awayInfo.conference || "") + '</div>'
-    + (awayInfo.rank_net ? '<div class="gp-team-rank">#' + awayInfo.rank_net + ' NET</div>' : '')
+    + (NET_RANKS[awayAbbr] != null ? '<div class="gp-team-rank" title="Official NCAA NET">#' + NET_RANKS[awayAbbr] + ' NET</div>' : '')
     + '</div>';
   html += '<div class="gp-vs">' + (isNeutral ? 'vs' : '@') + '</div>';
   html += '<div class="gp-team-side">'
     + '<div class="gp-team-name" onclick="goToTeamPage(\'' + homeAbbr.replace(/'/g,"\\'") + '\')">' + ppLogoImg(homeAbbr, 28) + ' ' + (homeInfo.team_displayName || homeAbbr) + '</div>'
     + '<div class="gp-team-record">' + (homeInfo.record || "") + '</div>'
     + '<div class="gp-team-conf">' + (homeInfo.conference || "") + '</div>'
-    + (homeInfo.rank_net ? '<div class="gp-team-rank">#' + homeInfo.rank_net + ' NET</div>' : '')
+    + (NET_RANKS[homeAbbr] != null ? '<div class="gp-team-rank" title="Official NCAA NET">#' + NET_RANKS[homeAbbr] + ' NET</div>' : '')
     + '</div>';
   html += '</div>';
 
@@ -10272,8 +10353,10 @@ function renderGamePreview() {
     var wab = t.season_wab != null ? (t.season_wab >= 0 ? "+" : "") + t.season_wab.toFixed(1) : "\u2013";
     var wabCls = t.season_wab != null ? (t.season_wab > 0 ? "net-pos" : t.season_wab < 0 ? "net-neg" : "") : "";
     html += '<tr><td style="text-align:left;font-weight:600"><a href="javascript:void(0)" onclick="goToTeamPage(\'' + obj.abbr.replace(/'/g,"\\'") + '\')" style="color:var(--accent);text-decoration:none">' + (t.team_displayName || obj.abbr) + '</a></td>'
-      + '<td>' + (t.q1a_record || "\u2013") + '</td><td>' + (t.q1_record || "\u2013") + '</td><td>' + (t.q2_record || "\u2013") + '</td>'
-      + '<td>' + (t.q12_record || "\u2013") + '</td><td>' + (t.q3_record || "\u2013") + '</td><td>' + (t.q4_record || "\u2013") + '</td>'
+      + (function(qr) {   /* by the official NET */
+          return '<td>' + qr.q1a_record + '</td><td>' + qr.q1_record + '</td><td>' + qr.q2_record + '</td>'
+            + '<td>' + qr.q12_record + '</td><td>' + qr.q3_record + '</td><td>' + qr.q4_record + '</td>';
+        })(netQuadRecords(obj.abbr))
       + '<td class="' + wabCls + '">' + wab + '</td></tr>';
   });
   html += '</tbody></table></div></div>';
@@ -11650,6 +11733,63 @@ if (_ppTrendsSel) _ppTrendsSel.addEventListener("change", function() { ppDrawTre
   if (funPages.indexOf(activePage) >= 0) { document.getElementById("subFunStuff").classList.add("open"); document.getElementById("expandFun").classList.add("open"); }
   loadDataFor(activePage);   /* the first page's data (Welcome isn't opened through switchPage) */
   if (activePage !== "welcome") { var target = activePage; activePage = "__init__"; switchPage(target); }
+})();
+
+/* ================================================================
+   FROZEN TABLE HEADERS
+   Every table's header cells are position:sticky (top 0), but nearly every table sits
+   in an overflow-x:auto box (so wide tables scroll sideways on phones), and that box,
+   not the page, is what they stick to -- so as the page scrolls they never stuck. This
+   does it by hand: once a table's top has scrolled above the window, its header cells
+   are moved down to stay in view (below the team page's floating what-if bar when that
+   shows), until the table's end reaches them. Sideways scrolling and the sticky first
+   column are untouched. A table inside a box that scrolls up and down on its own
+   keeps the CSS sticky, which works there.
+   ================================================================ */
+(function() {
+  var frozen = [], queued = false;
+  function ownScroller(t) {
+    for (var p = t.parentElement; p && p !== document.body; p = p.parentElement) {
+      var cs = getComputedStyle(p);
+      if ((cs.overflowY === "auto" || cs.overflowY === "scroll") && cs.maxHeight !== "none") return true;
+    }
+    return false;
+  }
+  function setShift(t, dy) {
+    var v = dy ? "translateY(" + dy + "px)" : "";
+    var ths = t.tHead ? t.tHead.querySelectorAll("th") : [];
+    t.classList.toggle("th-frozen", !!dy);
+    for (var i = 0; i < ths.length; i++) if (ths[i].style.transform !== v) ths[i].style.transform = v;
+  }
+  function update() {
+    queued = false;
+    var f = document.getElementById("tpWiFloat");
+    var top = f && f.classList.contains("show") ? f.getBoundingClientRect().bottom : 0;
+    var tables = document.querySelectorAll(".main-content table"), now = [];
+    for (var i = 0; i < tables.length; i++) {          /* measure everything first ... */
+      var t = tables[i], head = t.tHead;
+      if (!head || !head.rows.length) continue;
+      var r = t.getBoundingClientRect();
+      if (!r.height || r.top >= top || r.bottom <= top) continue;
+      var dy = Math.min(top - r.top, r.height - head.offsetHeight);
+      if (dy > 0 && !ownScroller(t)) now.push([t, Math.round(dy)]);
+    }
+    frozen.forEach(function(t) {                       /* ... then move the headers */
+      if (!now.some(function(x) { return x[0] === t; })) setShift(t, 0);
+    });
+    now.forEach(function(x) { setShift(x[0], x[1]); });
+    frozen = now.map(function(x) { return x[0]; });
+  }
+  function kick() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(update);
+  }
+  window.addEventListener("scroll", kick, { passive: true });
+  window.addEventListener("resize", kick);
+  /* tables re-render (sorting, filters, page changes) with fresh, unmoved header cells */
+  var main = document.querySelector(".main-content");
+  if (main && window.MutationObserver) new MutationObserver(kick).observe(main, { childList: true, subtree: true });
 })();
 </script>
 </body>
