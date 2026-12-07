@@ -140,6 +140,10 @@ a:hover { text-decoration: underline; }
 }
 .data-status { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--sidebar-border); line-height: 1.45; cursor: help; }
 .data-status .ds-lag { color: var(--yellow); }
+.data-use { max-width: 720px; font-size: .9rem; line-height: 1.6; }
+.data-use p { margin-bottom: .9em; }
+.data-use h3 { font-size: .95rem; margin: 1.3em 0 .4em; }
+.data-use ul { margin: 0 0 .9em 1.4em; }
 
 /* ── Main content ── */
 .main-content {
@@ -693,6 +697,12 @@ tr.pre-dim td { color: var(--text-dim); }
 .dash-card tbody tr:hover { background: var(--sidebar-hover); }
 .dash-card .dash-empty { color: var(--text-dim); font-size: .8rem; font-style: italic; }
 .dash-card .dash-loading { color: var(--text-dim); font-size: .8rem; }
+/* tables wider than the card scroll sideways instead of being cut off */
+.dash-card .dash-scroll { overflow-x: auto; }
+/* Bubble Games: each team's odds on a line under its name, never cut */
+.dash-card table.dash-bub td { max-width: none; }
+.dash-odds { font-size: .7rem; color: var(--text-dim); margin: 1px 0 0 22px; white-space: nowrap; }
+.dash-odds b { color: var(--text); font-weight: 600; }
 .dash-rank { color: var(--text-dim); font-size: .72rem; min-width: 20px; text-align: center; }
 .dash-logo { width: 18px; height: 18px; object-fit: contain; vertical-align: middle; margin-right: 4px; }
 .dash-bubble-label { font-size: .68rem; text-transform: uppercase; color: var(--text-dim); font-weight: 600; padding: 8px 6px 4px; }
@@ -850,6 +860,53 @@ footer {
 .tp-table tbody tr:hover { background:rgba(88,166,255,.04); }
 .tp-table .sort-arrow { font-size:.6rem; margin-left:2px; opacity:.5; }
 .tp-table .sort-arrow.active { opacity:1; color:var(--accent); }
+
+/* Team page overview: schedule | roster, advanced stats, preseason projection */
+.tp-ov-grid { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:20px; margin-bottom:22px; align-items:start; }
+.tp-ov-grid #tpPreseason { margin:18px 0 0 !important; }
+.tp-ov-grid .pre-cards { grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); }
+@media (max-width: 1100px) { .tp-ov-grid { grid-template-columns:minmax(0,1fr); } }
+/* the schedule: played games shaded by result, then the upcoming games */
+.tp-sched tbody tr.sched-w { background:rgba(63,185,80,.07); }
+.tp-sched tbody tr.sched-l { background:rgba(248,81,73,.07); }
+.tp-sched tbody tr.sched-div td { background:var(--surface); color:var(--text-dim); font-size:.7rem; font-weight:600; text-transform:uppercase;
+  letter-spacing:.03em; text-align:left; padding:6px 7px; }
+.tp-sched td.sched-pred { color:var(--text-dim); font-style:italic; }
+.tp-sched td.sched-opp { text-align:left; max-width:190px; overflow:hidden; text-overflow:ellipsis; }
+.tp-sched .sched-pre { color:var(--text-dim); font-size:.72rem; }
+.tp-sched .sched-opp img { vertical-align:-2px; }
+/* smaller laptops, where the two columns are narrow: no logos, tighter cells */
+@media (min-width: 1101px) and (max-width: 1350px) {
+  .tp-sched .sched-opp img { display:none; }
+  .tp-sched thead th, .tp-sched tbody td { padding-left:4px; padding-right:4px; }
+}
+/* phones: the whole row on screen (conference games still show the conference record) */
+@media (max-width: 600px) {
+  .tp-sched .conf-tag, .tp-sched .sched-opp img { display:none; }
+  .tp-sched thead th { padding:7px 3px; font-size:.64rem; letter-spacing:0; }
+  .tp-sched tbody td { padding:6px 3px; font-size:.74rem; }
+  .tp-sched td.sched-opp { max-width:104px; }
+  .tp-sched .sched-pre { font-size:.64rem; }
+}
+
+/* Bubble Watch's "Biggest Bubble Games": a table, and on phones a card per game */
+.bg-cards { display:none; }
+.bg-card { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font-size:.8rem; }
+.bg-head { display:flex; justify-content:space-between; font-size:.72rem; color:var(--text-dim); margin-bottom:3px; }
+.bg-head b { color:var(--text); }
+.bg-team { padding:2px 0; }
+.bg-team a { color:var(--accent); text-decoration:none; }
+.bg-at { display:inline-block; width:20px; color:var(--text-dim); font-size:.74rem; }
+.bg-wl { color:var(--text-dim); font-size:.74rem; white-space:nowrap; }
+.bg-pred { margin-top:4px; padding-top:4px; border-top:1px solid var(--border); font-size:.74rem; color:var(--text-dim); }
+@media (max-width: 700px) {
+  .bg-table { display:none !important; }
+  .bg-cards { display:flex; flex-direction:column; gap:8px; }
+}
+/* Game Results: the five tabs share the width on phones (the last one ran off screen) */
+@media (max-width: 500px) {
+  .game-tab-bar .game-tab { padding: 8px 4px !important; flex: 1 1 0; min-width: 0; font-size: .76rem !important; }
+}
 .tp-lineup-names { display:flex; flex-wrap:wrap; gap:3px; }
 .tp-lineup-pill { background:var(--bg); border:1px solid var(--border); border-radius:4px; padding:1px 6px; font-size:.72rem; white-space:nowrap; }
 .tp-chip { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:8px 14px; font-size:.88rem; }
@@ -1309,7 +1366,8 @@ footer {
 
   <div class="sidebar-footer">
     <div id="dataStatus" class="data-status" style="display:none"></div>
-    Built by <a href="https://x.com/GrantleyCBB" target="_blank" rel="noopener">grantley cbb</a><br>Data from CollegeBasketballData, ESPN &amp; NCAA
+    Built by <a href="https://x.com/GrantleyCBB" target="_blank" rel="noopener">grantley cbb</a><br>Data from CollegeBasketballData, ESPN &amp; NCAA<br>
+    <a href="#dataUse" onclick="switchPage('dataUse');return false;">Data use</a>
   </div>
 </nav>
 
@@ -1404,31 +1462,32 @@ footer {
     <div class="tp-sub" id="tpSubOverview" style="display:none;">
       <div id="tpPreseason" style="display:none;margin-bottom:20px;"></div>
       <div id="tpSummaryCards" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;"></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+      <!-- left: the whole schedule (played games, then upcoming) | right: roster,
+           advanced stats, preseason projection. Phones: one column, schedule first. -->
+      <div class="tp-ov-grid">
+        <div>
+          <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+            <h3 style="font-size:.92rem;margin:0;">Schedule</h3>
+            <span id="tpProjRecord" style="font-size:.75rem;color:var(--text-dim)"></span>
+            <a href="javascript:void(0)" onclick="switchPage('tpGameLog')" style="font-size:.75rem;color:var(--accent);margin-left:auto;">Full game log →</a>
+          </div>
+          <div style="overflow-x:auto"><table class="tp-table tp-sched" id="tpScheduleTable"><thead><tr></tr></thead><tbody></tbody></table></div>
+        </div>
         <div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
             <h3 style="font-size:.92rem;margin:0;">Roster</h3>
-            <span id="tpMiniRosterToggle" style="display:none;margin-left:auto;gap:4px;">
+            <span id="tpMiniRosterToggle" style="display:none;gap:4px;">
               <button class="compare-toggle active" data-mode="season" style="font-size:.72rem;padding:2px 8px;">Season</button>
               <button class="compare-toggle" data-mode="proj" style="font-size:.72rem;padding:2px 8px;" title="This season's RAPM next to the preseason projection">vs Preseason Proj</button>
             </span>
+            <a href="javascript:void(0)" onclick="switchPage('tpRoster')" style="font-size:.75rem;color:var(--accent);margin-left:auto;">Full stats →</a>
           </div>
           <div style="overflow-x:auto"><table class="tp-table" id="tpOverviewRosterTable"><thead><tr></tr></thead><tbody></tbody></table></div>
-        </div>
-        <div>
-          <h3 style="font-size:.92rem;margin-bottom:6px;">Last 10 Games</h3>
-          <div style="overflow-x:auto"><table class="tp-table" id="tpLast10Table"><thead><tr></tr></thead><tbody></tbody></table></div>
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
-        <!-- Team Advanced Stats Box -->
-        <div id="tpAdvStatsBox" class="pp-stats-panel" style="margin:0;"></div>
-        <div>
-          <h3 style="font-size:.92rem;margin-bottom:6px;">Upcoming Games <span id="tpProjRecord" style="font-size:.75rem;font-weight:500;color:var(--text-dim)"></span></h3>
-          <div style="overflow-x:auto"><table class="tp-table" id="tpUpcomingTable"><thead><tr></tr></thead><tbody></tbody></table></div>
+          <!-- Team Advanced Stats Box -->
+          <div id="tpAdvStatsBox" class="pp-stats-panel" style="margin:18px 0 0;"></div>
+          <div id="tpPreseasonSlot"></div>
         </div>
       </div>
-      <div id="tpPreseasonSlot"></div>
       <!-- Team Advanced Stats Trends -->
       <div style="margin:0 auto 20px;">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
@@ -1964,6 +2023,33 @@ footer {
   <div class="panel" id="panelLuck"><div id="funLuck"></div></div>
   <div class="panel" id="panelRuns"><div id="funRuns"></div></div>
   <div class="panel" id="panelWhistle"><div id="funWhistle"></div></div>
+
+  <!-- ===== DATA USE (sidebar footer link) ===== -->
+  <div class="panel" id="panelDataUse">
+    <div class="data-use">
+      <p>The ratings, game predictions, bracket projections, simulations and analysis on this site are original work by
+        <strong>grantley cbb</strong>.</p>
+      <h3>You're welcome to</h3>
+      <ul>
+        <li>view, share and link to any page</li>
+        <li>quote or screenshot individual numbers (credit to <strong>grantley cbb</strong> or a link to the site is always appreciated :) )</li>
+      </ul>
+      <h3>Please ask first before you</h3>
+      <ul>
+        <li>copy the site's data in bulk, or collect it with a scraper or other automated tool</li>
+        <li>republish it as a dataset, feed or ranking of your own</li>
+        <li>use it commercially, including for paid picks or betting products</li>
+        <li>use it to train or feed AI models</li>
+      </ul>
+      <p>Reach out on X: <a href="https://x.com/GrantleyCBB" target="_blank" rel="noopener">@GrantleyCBB</a>.</p>
+      <h3>Other people's numbers</h3>
+      <p>Official and third-party metrics shown here belong to their owners: the NET, WAB and quadrant records (NCAA),
+        BPI and Strength of Record (ESPN), KPI (Kevin Pauga), KenPom (Ken Pomeroy) and T-Rank (Bart Torvik).
+        Game data comes from CollegeBasketballData and ESPN.</p>
+      <h3>No guarantees</h3>
+      <p>Everything here is provided as is, for information and entertainment. It can contain errors, and it isn't betting advice.</p>
+    </div>
+  </div>
 
   <!-- ===== BLOG PANEL ===== -->
   <div class="panel" id="panelBlog">
@@ -2887,11 +2973,26 @@ function renderBubbleGames() {
       '<td style="text-align:left;font-size:.76rem">' + (pred ? pred.text : "–") + '</td>' +
       '<td><b>' + x.stakes.toFixed(0) + '</b></td></tr>';
   }).join("");
+  /* phones: one card per game (a team per line) instead of the wide table, so both
+     teams' W / L odds are on screen without scrolling sideways */
+  var cardTeam = function(s, abbr, pre) {
+    var odds = s ? ' <b>' + s.now.toFixed(0) + '%</b> <span class="bg-wl">(W ' + s.win.toFixed(0) + '% / L ' + s.loss.toFixed(0) + '%)</span>' : '';
+    return '<div class="bg-team"><span class="bg-at">' + pre + '</span>' + (ppLogoImg(abbr, 16) || "") +
+      ' <a href="javascript:void(0)" onclick="goToTeamPage(\'' + abbr + '\')">' + name(abbr) + '</a>' + odds + '</div>';
+  };
+  var cards = games.map(function(x) {
+    var g = x.g, d = g.date.split("-");
+    var pred = predictionText(g.game_id, g.home, name(g.home), name(g.away));
+    return '<div class="bg-card"><div class="bg-head"><span>' + parseInt(d[1]) + "/" + parseInt(d[2]) + '</span><span>Stakes <b>' + x.stakes.toFixed(0) + '</b></span></div>' +
+      cardTeam(x.away, g.away, "") + cardTeam(x.home, g.home, g.neutral ? "vs" : "@") +
+      (pred ? '<div class="bg-pred">' + pred.text + '</div>' : '') + '</div>';
+  }).join("");
   el.innerHTML = '<h3 style="font-size:.92rem;margin:0 0 4px">🔥 Biggest Bubble Games This Week</h3>' +
     '<p class="pre-note" style="margin:0 0 8px">Each team\'s at-large odds now, and if it wins (W) or loses (L), from the season simulation. ' +
     'Stakes = how far the two teams\' odds are expected to move on the result, in percentage points.</p>' +
-    '<div style="overflow-x:auto"><table class="tp-table"><thead><tr><th>Date</th><th style="text-align:left">Away</th><th></th>' +
-    '<th style="text-align:left">Home</th><th style="text-align:left">Prediction</th><th>Stakes</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    '<div class="bg-table" style="overflow-x:auto"><table class="tp-table"><thead><tr><th>Date</th><th style="text-align:left">Away</th><th></th>' +
+    '<th style="text-align:left">Home</th><th style="text-align:left">Prediction</th><th>Stakes</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<div class="bg-cards">' + cards + '</div>';
   el.style.display = "";
 }
 
@@ -4513,13 +4614,32 @@ function renderConfTourney(conf) {
     ' · ' + c.games_played + ' conference games played, ' + c.games_left + ' left. Each conference’s rest of season and tournament simulated ' +
     (meta.n_sim || 10000).toLocaleString() + ' times' + (meta.source === "season simulation" ? ' (the same simulated seasons as the seed odds and Tournament Outlook)' : ' (the seed-odds game model)') + '. Seeds: conference win %, then head-to-head among tied teams, then rating ' +
     '(each conference’s own tiebreakers aren’t modeled yet).</p>';
-  /* odds table */
+  /* odds table: by median seed -- the average is only over the sims a team makes the
+     tournament, so where not everyone does, a team that's in 10% of the time can show a
+     better average than one that's always in (the same as the Seed Odds page) */
   var showMake = c.n_field < c.n_members;
+  var medOf = function(t) {
+    if (t.median_seed !== undefined) return t.median_seed;   /* files from before median_seed */
+    var cum = 0;
+    for (var k = 0; k < t.seed_pct.length; k++) { cum += t.seed_pct[k]; if (cum >= 50) return k + 1; }
+    return null;
+  };
+  var teams = c.teams.slice().sort(function(a, b) {
+    if (a.ineligible !== b.ineligible) return a.ineligible ? 1 : -1;
+    var ma = medOf(a), mb = medOf(b);
+    ma = ma == null ? 99 : ma; mb = mb == null ? 99 : mb;
+    if (ma !== mb) return ma - mb;
+    if (ma < 99 && a.avg_seed !== b.avg_seed) return (a.avg_seed || 99) - (b.avg_seed || 99);
+    return (b.make_pct - a.make_pct) || (b.proj_w - a.proj_w);
+  });
   var head = '<tr><th style="text-align:left">Team</th><th title="Conference record so far">Conf</th><th title="Projected final conference record">Proj</th>' +
-    '<th title="Average projected seed">Seed</th><th style="text-align:left">Seed odds (1 to ' + c.n_field + ')</th>' + (showMake ? '<th>Makes field</th>' : '') +
+    '<th title="The middle outcome of the simulations' + (showMake ? ', missing the tournament counting below the last seed. Out = misses it more often than not' : '') + '">Median Seed</th>' +
+    '<th title="' + (showMake ? 'The average seed in the simulations where the team makes the tournament' : 'The average projected seed') + '">' + (showMake ? 'Avg Seed if In' : 'Avg Seed') + '</th>' +
+    '<th style="text-align:left">Seed odds (1 to ' + c.n_field + ')</th>' + (showMake ? '<th>Makes field</th>' : '') +
     c.rounds.map(function(r){ return '<th title="Chance to be alive at the start of the ' + r.name.toLowerCase() + ' (a bye counts)">' + ctShort(r.name) + '</th>'; }).join("") +
     '<th>Champion</th></tr>';
-  var body = c.teams.map(function(t) {
+  var body = teams.map(function(t) {
+    var med = medOf(t);
     var strip = t.seed_pct.map(function(p, i) {
       return '<span title="' + (i + 1) + ' seed: ' + p + '%" style="display:inline-block;width:' + (c.n_field > 14 ? 9 : 12) + 'px;height:12px;margin-right:1px;border-radius:2px;background:rgba(56,139,253,' +
              (0.05 + 0.9 * Math.min(p / 50, 1)).toFixed(2) + ')"></span>';
@@ -4528,7 +4648,9 @@ function renderConfTourney(conf) {
       (t.ineligible ? ' <span style="color:var(--text-dim);font-size:.7rem">(ineligible)</span>' : '');
     var cells = c.rounds.map(function(r, i) { var v = t.alive[i]; return '<td' + heat(v) + '>' + (t.ineligible ? '–' : v.toFixed(0) + '%') + '</td>'; }).join("");
     return '<tr' + (t.ineligible ? ' style="opacity:.5"' : '') + '><td style="text-align:left;white-space:nowrap">' + name + '</td><td>' + t.conf_w + '-' + t.conf_l + '</td>' +
-      '<td>' + Math.round(t.proj_w) + '-' + Math.round(t.proj_l) + '</td><td>' + (t.avg_seed != null ? t.avg_seed.toFixed(1) : '–') + '</td>' +
+      '<td>' + Math.round(t.proj_w) + '-' + Math.round(t.proj_l) + '</td>' +
+      '<td><b>' + (t.ineligible ? '–' : med == null ? '<span style="color:var(--text-dim)">Out</span>' : med) + '</b></td>' +
+      '<td>' + (t.avg_seed != null && !t.ineligible ? t.avg_seed.toFixed(1) : '–') + '</td>' +
       '<td style="text-align:left;white-space:nowrap">' + (t.ineligible ? '' : strip) + '</td>' +
       (showMake ? '<td' + heat(t.make_pct) + '>' + (t.ineligible ? '–' : t.make_pct.toFixed(0) + '%') + '</td>' : '') + cells +
       '<td' + heat(t.win_pct) + '><b>' + (t.ineligible ? '–' : t.win_pct.toFixed(1) + '%') + '</b></td></tr>';
@@ -4538,7 +4660,7 @@ function renderConfTourney(conf) {
   var order = useCurrent ? c.current_order : c.projected_order;
   var br = ctBracket(c.rounds, order);
   html += '<h3 style="font-size:.92rem;margin:18px 0 4px">Bracket</h3><p class="pre-note" style="margin:0 0 8px">' +
-    (useCurrent ? 'Seeded by the current conference standings.' : 'Teams placed by average projected seed; from Feb. 1 the bracket follows the actual standings.') +
+    (useCurrent ? 'Seeded by the current conference standings.' : 'Teams placed by median projected seed; from Feb. 1 the bracket follows the actual standings.') +
     (c.rounds.some(function(r){ return r.reseed; }) ? ' Reseeded rounds: the best remaining seed plays the worst, so those matchups are set by the results.' : '') + '</p>';
   html += '<div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:6px">';
   br.forEach(function(r) {
@@ -5197,6 +5319,8 @@ function renderWelcomeDashboard() {
           homeName = foI.team_displayName || fg.opp_abbr; homeAbbr = fg.opp_abbr;
         }
         var homeInfo = teamLookup[homeAbbr] || {}, awayInfo = teamLookup[awayAbbr] || {};
+        /* school names only ("Tennessee", not "Tennessee Volunteers"): the card is narrow */
+        homeName = _logoMap[homeAbbr] || homeName; awayName = _logoMap[awayAbbr] || awayName;
         var expectedResult = "\u2013";
         var fPred = predictionText(fg.game_id, homeAbbr, homeName, awayName)
           || modelPredictionText(homeAbbr, awayAbbr, fg.neutralSite, homeAbbr, homeName, awayName);
@@ -5223,7 +5347,7 @@ function renderWelcomeDashboard() {
       var fmtToday = td.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
       var hf = '<h3>&#128197; Biggest Games &middot; ' + fmtToday + '</h3>';
       if (fRows.length) {
-        hf += '<table><thead><tr><th>Away</th><th>Home</th><th style="text-align:center">Projected</th><th style="text-align:center">Ball Score</th><th style="text-align:center">Bubble</th></tr></thead><tbody>';
+        hf += '<div class="dash-scroll"><table><thead><tr><th>Away</th><th>Home</th><th style="text-align:center">Projected</th><th style="text-align:center">Ball Score</th><th style="text-align:center">Bubble</th></tr></thead><tbody>';
         fRows.forEach(function(r) {
           hf += '<tr>';
           hf += '<td>' + dashLogo(r.away_abbr) + '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + r.away_abbr.replace(/'/g, "\\'") + '\')" style="color:var(--accent);text-decoration:none">' + r.away_name + '</a></td>';
@@ -5235,29 +5359,29 @@ function renderWelcomeDashboard() {
           hf += '<td style="text-align:center">' + (r.bubble_impact != null ? r.bubble_impact.toFixed(1) : '\u2013') + '</td>';
           hf += '</tr>';
         });
-        hf += '</tbody></table>';
+        hf += '</tbody></table></div>';
       } else {
         hf += '<p class="dash-empty">No games scheduled</p>';
       }
       if (bRows.length) {
-        /* a team with odds at stake: its at-large odds now (W / L on hover) */
+        /* a team with odds at stake: its at-large odds now, and with a win / a loss, on
+           their own line under the name (they don't fit beside it in a narrow cell) */
         var bTeam = function(abbr, name, st) {
           var link = dashLogo(abbr) + '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + abbr.replace(/'/g, "\\'") + '\')" style="color:var(--accent);text-decoration:none">' + name + '</a>';
           if (!st || st.swing < 0.5) return link;
-          return link + ' <span title="At-large odds now ' + st.now.toFixed(0) + '%: ' + st.win.toFixed(0) + '% with a win, ' + st.loss.toFixed(0) +
-                 '% with a loss" style="cursor:help;color:var(--text-dim);font-size:.7rem">' + st.now.toFixed(0) + '% <span style="white-space:nowrap">(' +
-                 st.win.toFixed(0) + '/' + st.loss.toFixed(0) + ')</span></span>';
+          return link + '<div class="dash-odds" title="At-large odds now ' + st.now.toFixed(0) + '%: ' + st.win.toFixed(0) + '% with a win, ' + st.loss.toFixed(0) +
+                 '% with a loss"><b>' + st.now.toFixed(0) + '%</b> (W ' + st.win.toFixed(0) + ' / L ' + st.loss.toFixed(0) + ')</div>';
         };
         hf += '<h3 style="margin-top:14px">&#128293; Bubble Games &middot; ' + fmtToday + '</h3>';
-        hf += '<table><thead><tr><th>Away</th><th>Home</th><th style="text-align:center">Projected</th><th style="text-align:center" title="How far the two teams\' at-large odds are expected to move on the result, in percentage points">Bubble</th></tr></thead><tbody>';
+        hf += '<div class="dash-scroll"><table class="dash-bub"><thead><tr><th>Away</th><th>Home</th><th style="text-align:center">Projected</th><th style="text-align:center" title="How far the two teams\' at-large odds are expected to move on the result, in percentage points">Bubble</th></tr></thead><tbody>';
         bRows.forEach(function(r) {
           var projB = r.expected_result;
           if (projB !== '\u2013') projB = '<a href="javascript:void(0)" onclick="goToGamePreview(\'' + r.away_abbr.replace(/'/g, "\\'") + '\',\'' + r.home_abbr.replace(/'/g, "\\'") + '\')" style="color:var(--accent);text-decoration:none">' + projB + '</a>';
           hf += '<tr><td>' + bTeam(r.away_abbr, r.away_name, r.away_stakes) + '</td><td>' + bTeam(r.home_abbr, r.home_name, r.home_stakes) + '</td>' +
                 '<td style="text-align:center;font-size:.75rem">' + projB + '</td><td style="text-align:center">' + r.bubble_impact.toFixed(1) + '</td></tr>';
         });
-        hf += '</tbody></table>';
-        hf += '<p class="dash-empty" style="text-align:left;margin:4px 0 0;font-size:.7rem">At-large odds now (with a win / a loss), from the season simulation.</p>';
+        hf += '</tbody></table></div>';
+        hf += '<p class="dash-empty" style="text-align:left;margin:4px 0 0;font-size:.7rem">Each team\u2019s at-large odds now, and with a win (W) or a loss (L), from the season simulation.</p>';
       }
       todayEl.innerHTML = hf;
     }
@@ -5700,7 +5824,7 @@ var PAGE_TITLES = {
   players: "Player Ratings (RAPM)", confRatings: "Conference Power Rankings",
   confDetail: "Conference View", confTourney: "Conference Tournament Previews",
   brack: "My Bracket", seedOdds: "Seed Odds", confBids: "Conference Bids", seedHistory: "Seed History", compare: "Comparison Tool", sheets: "Teamsheet Ranks",
-  gameResults: "Latest Game Results", gamePreview: "Game Preview", boxScore: "Box Score", blog: "Blog",
+  gameResults: "Latest Game Results", gamePreview: "Game Preview", boxScore: "Box Score", blog: "Blog", dataUse: "Data Use",
   predTracker: "Prediction Tracker",
   tpOverview: "Team Page — Overview", tpRoster: "Team Page — Roster",
   tpGameLog: "Team Page — Full Game Log", tpResumeSim: "Team Page — Tournament Outlook",
@@ -5793,6 +5917,7 @@ function switchPage(page) {
     renderGamePreview();
   }
   else if (page === "blog") { document.getElementById("panelBlog").classList.add("active"); loadBlogPanel(); }
+  else if (page === "dataUse") { document.getElementById("panelDataUse").classList.add("active"); }
   else if (page === "predTracker") { document.getElementById("panelPredTracker").classList.add("active"); renderPredTracker(); }
   else if (FUN_PAGES[page]) { document.getElementById(FUN_PAGES[page].panel).classList.add("active"); renderFunPage(page); }
   else if (page === "ppPage") {
@@ -6455,7 +6580,7 @@ function tpQuadRecords() {
   return q;
 }
 
-/* ---- Overview mini roster: top 10 by RAPM; "vs Preseason Proj" puts each player's
+/* ---- Overview roster: everyone who's played, by RAPM; "vs Preseason Proj" puts each player's
    preseason projection (RAPM, minutes) next to this season's, plus projected players
    who haven't played yet ---- */
 var tpMiniRosterMode = "season";
@@ -6463,7 +6588,7 @@ function tpRenderMiniRoster() {
   var rTbl = document.getElementById("tpOverviewRosterTable");
   if (!rTbl) return;
   var roster = PLAYERS_DATA.filter(function(p){ return String(p.team) === String(tpSelectedTeam); });
-  roster.sort(function(a,b){ return (b.rapm||0)-(a.rapm||0); });
+  roster.sort(function(a,b){ return (b.rapm!=null?b.rapm:-999)-(a.rapm!=null?a.rapm:-999); });   /* no RAPM yet: last */
   var preList = (PRESEASON && PRESEASON.players && PRESEASON.players[tpSelectedTeam]) || [];
   var toggle = document.getElementById("tpMiniRosterToggle");
   if (toggle) {
@@ -6479,18 +6604,18 @@ function tpRenderMiniRoster() {
   var fx = function(v, d) { return v != null ? Number(v).toFixed(d) : "\u2013"; };
   var thead = rTbl.querySelector("thead tr"), tbody = rTbl.querySelector("tbody");
   if (tpMiniRosterMode !== "proj" || !preList.length) {
-    var mini = roster.slice(0, 10);
-    thead.innerHTML = ["Player","Pos","PPG","RPG","APG","RAPM"].map(function(h){return "<th>"+h+"</th>";}).join("");
-    tbody.innerHTML = mini.length ? mini.map(function(p) {
-      return "<tr><td style='text-align:left'>"+link(p)+"</td><td>"+(p.pos||"")+"</td><td>"+fx(p.ppg,1)+"</td><td>"
-        +fx(p.rpg,1)+"</td><td>"+fx(p.apg,1)+"</td><td>"+fx(p.rapm,2)+"</td></tr>";
-    }).join("") : '<tr><td colspan="6" style="color:var(--text-dim)">No roster data</td></tr>';
+    thead.innerHTML = ["Player","Pos","MPG","PPG","RPG","APG","RAPM"].map(function(h, i){return "<th" + (i === 0 ? " style='text-align:left'" : "") + ">"+h+"</th>";}).join("");
+    tbody.innerHTML = roster.length ? roster.map(function(p) {
+      var rc = p.rapm == null ? "" : p.rapm > 0 ? "net-pos" : p.rapm < 0 ? "net-neg" : "";
+      return "<tr><td style='text-align:left'>"+link(p)+"</td><td>"+(p.pos||"")+"</td><td>"+fx(p.mpg,1)+"</td><td>"+fx(p.ppg,1)+"</td><td>"
+        +fx(p.rpg,1)+"</td><td>"+fx(p.apg,1)+"</td><td class='"+rc+"' style='font-weight:600'>"+fx(p.rapm,2)+"</td></tr>";
+    }).join("") : '<tr><td colspan="7" style="color:var(--text-dim)">No roster data</td></tr>';
     return;
   }
   var pre = {};
   preList.forEach(function(x){ pre[String(x.id)] = x; });
   var seen = {};
-  var rows = roster.slice(0, 10).map(function(p) { seen[String(p.id)] = 1; return { p: p, x: pre[String(p.id)] }; });
+  var rows = roster.map(function(p) { seen[String(p.id)] = 1; return { p: p, x: pre[String(p.id)] }; });
   /* projected rotation players who haven't played (injured, redshirting, left): dimmed */
   preList.filter(function(x){ return !seen[String(x.id)] && x.rapm != null && (x.share || 0) >= 0.05 && !roster.some(function(p){ return String(p.id) === String(x.id); }); })
     .forEach(function(x){ rows.push({ p: null, x: x }); });
@@ -6556,65 +6681,76 @@ function tpRenderOverview(wins, losses) {
   document.getElementById("tpSummaryCards").innerHTML = recordsCard + sosCard + effCard;
   tpRenderMiniRoster();
 
-  /* Last 10 games */
-  var last10 = tpGames.slice(0,10);
-  var l10Tbl = document.getElementById("tpLast10Table");
-  l10Tbl.querySelector("thead tr").innerHTML = ["Date","Opponent","Result","Opp NET","Quad"].map(function(h){return "<th>"+h+"</th>";}).join("");
-  l10Tbl.querySelector("tbody").innerHTML = last10.map(function(g) {
-    var resCls = g._won ? "win" : "loss";
-    var qCls = g._netQuad ? "quad-"+g._netQuad : "";
-    var dateLink = '<a href="#" onclick="goToGameResults(\''+g.date+'\');return false;" style="color:var(--accent);text-decoration:none;">'+g.date+'</a>';
-    var oppAbbr = g.opp_team_abbr || "";
-    var oppName = g.opp_team_displayName || g.opp_team_abbr || "\u2013";
-    var oppLink = oppAbbr ? '<a href="#" onclick="goToTeamPage(\''+oppAbbr+'\');return false;" style="color:var(--accent);text-decoration:none;">'+(g.homeAway==="away"?"@ ":"")+oppName+'</a>' : (g.homeAway==="away"?"@ ":"")+oppName;
-    var resultLink = g.game_id ? '<a href="javascript:void(0)" onclick="goToBoxScore(\''+g.game_id+'\')" style="text-decoration:none">'+g._result+'</a>' : g._result;
-    return "<tr><td>"+dateLink+"</td><td style='text-align:left'>"+oppLink+confTag(g)
-      +"</td><td class='"+resCls+"'>"+resultLink+"</td><td>"+(g._oppNet!=null?g._oppNet:"\u2013")+"</td><td class='"+qCls+"'>"+(g._netQuad?"Q"+g._netQuad:"\u2013")+"</td></tr>";
-  }).join("");
-
-  /* Upcoming games */
+  /* Schedule: every game in date order -- the played ones (shaded by result, with the
+     running record), then the upcoming ones with the prediction. Quad: a played game's
+     by the opponent's NET today, an upcoming one's by its projected Selection Sunday NET
+     (TP_PROJ_QUAD_TIP). Win %: the locked pre-game chance (played), today's prediction
+     (upcoming). */
   var futureGames = SCHEDULE_RAW[tpSelectedTeam] || [];
-  var upTbl = document.getElementById("tpUpcomingTable");
-  upTbl.querySelector("thead tr").innerHTML = ["Date","Opponent","Loc","Opp NET","Proj Quad","Prediction","Win %"].map(function(h){
-    return "<th" + (h === "Proj Quad" ? ' title="' + TP_PROJ_QUAD_TIP + '"' : h === "Opp NET" ? ' title="The opponent\'s official NCAA NET today"' : "") + ">" + h + "</th>";
+  var schTbl = document.getElementById("tpScheduleTable");
+  var schHead = [
+    ["Date", ""], ["Opponent", ""], ["NET", "The opponent’s official NCAA NET today"],
+    ["Quad", "Played games: the quadrant by the opponent’s NET today. Upcoming games: " + TP_PROJ_QUAD_TIP],
+    ["Result", "The final score; upcoming games: the predicted score"],
+    ["Win %", "The chance to win: before tip-off for played games (the locked prediction), today’s prediction for upcoming ones"],
+    ["Record", "The record after the game (conference record in parentheses)"]
+  ];
+  schTbl.querySelector("thead tr").innerHTML = schHead.map(function(h, i) {
+    return '<th' + (h[1] ? ' title="' + h[1].replace(/"/g, "&quot;") + '"' : '') + (i === 1 ? ' style="text-align:left"' : '') + '>' + h[0] + '</th>';
   }).join("");
+  var schDate = function(d) { var p = d ? d.split("-") : []; return p.length === 3 ? parseInt(p[1]) + "/" + parseInt(p[2]) : (d || "–"); };
+  var schOpp = function(abbr, name, pre, g) {
+    name = (abbr && _logoMap[abbr]) || name || abbr || "–";
+    var link = abbr ? '<a href="#" onclick="goToTeamPage(\'' + abbr + '\');return false;" style="color:var(--accent);text-decoration:none;">' + name + '</a>' : name;
+    return '<td class="sched-opp">' + (pre ? '<span class="sched-pre">' + pre + '</span> ' : '') + (abbr ? (ppLogoImg(abbr, 14) || '') + ' ' : '') + link + confTag(g) + '</td>';
+  };
+  var schWin = function(p) {
+    if (p == null) return '<td>–</td>';
+    return '<td class="' + (p >= 0.5 ? 'net-pos' : 'net-neg') + '">' + Math.round(p * 100) + '%</td>';
+  };
+  var schRows = [], sw = 0, sl = 0, scw = 0, scl = 0;
+  tpGames.slice().reverse().forEach(function(g) {   /* tpGames is most recent first */
+    var conf = g.conferenceGame === true || g.conferenceGame === "True";
+    if (g._won) { sw++; if (conf) scw++; } else { sl++; if (conf) scl++; }
+    var pre = g.homeAway === "away" ? "@" : g.homeAway === "neutral" ? "vs" : "";
+    var res = g.game_id ? '<a href="javascript:void(0)" onclick="goToBoxScore(\'' + g.game_id + '\')" style="text-decoration:none">' + g._result + '</a>' : g._result;
+    schRows.push('<tr class="' + (g._won ? 'sched-w' : 'sched-l') + '"><td><a href="#" onclick="goToGameResults(\'' + g.date + '\');return false;" style="color:var(--accent);text-decoration:none;">' + schDate(g.date) + '</a></td>' +
+      schOpp(g.opp_team_abbr || "", g.opp_team_displayName, pre, g) +
+      '<td>' + (g._oppNet != null ? g._oppNet : '–') + '</td>' +
+      '<td class="' + (g._netQuad ? 'quad-' + g._netQuad : '') + '">' + (g._netQuad ? 'Q' + g._netQuad : '–') + '</td>' +
+      '<td class="' + (g._won ? 'win' : 'loss') + '">' + res + '</td>' + schWin(g.proj_win) +
+      '<td>' + sw + '-' + sl + (conf ? ' <span class="sched-pre">(' + scw + '-' + scl + ')</span>' : '') + '</td></tr>');
+  });
   /* projected record for the rest of the season: expected wins = sum of win chances */
   var expW = 0, nPred = 0;
   futureGames.forEach(function(g){ var p = predictionFor(g.game_id, tpSelectedTeam); if (p) { expW += p.win; nPred++; } });
   var cur = (tpTeamInfo.record || "0-0").split("-").map(Number);
-  document.getElementById("tpProjRecord").textContent = nPred
-    ? "· projected final record " + Math.round((cur[0] || 0) + expW) + "-" + Math.round((cur[1] || 0) + nPred - expW)
+  var projTxt = nPred
+    ? "projected final record " + Math.round((cur[0] || 0) + expW) + "-" + Math.round((cur[1] || 0) + nPred - expW)
       + (nPred < futureGames.length ? " (" + nPred + " of " + futureGames.length + " games predicted)" : "")
     : "";
-  if (!futureGames.length) {
-    upTbl.querySelector("tbody").innerHTML = '<tr><td colspan="7" style="color:var(--text-dim)">No upcoming games</td></tr>';
-  } else {
-    upTbl.querySelector("tbody").innerHTML = futureGames.map(function(g) {
-      var oppRank = tpProjNet(g.opp_abbr);
-      var oppNet = NET_RANKS[g.opp_abbr] != null ? NET_RANKS[g.opp_abbr] : "\u2013";
-      var loc = g.neutralSite ? "N" : g.homeAway==="home" ? "Home" : g.homeAway==="away" ? "Away" : "\u2013";
-      var ha = g.neutralSite ? "neutral" : g.homeAway;
-      var quad = typeof oppRank === "number" ? getOfficialQuad(ha, oppRank) : null;
-      var qCls = quad ? "quad-"+quad : "";
-      var dParts = g.date ? g.date.split("-") : [];
-      var dateDisp = dParts.length===3 ? parseInt(dParts[1])+"/"+parseInt(dParts[2]) : g.date||"\u2013";
-      var oppAbbrU = g.opp_abbr || "";
-      var oppNameU = g.opp_displayName || g.opp_abbr || "\u2013";
-      var oppLinkU = oppAbbrU ? '<a href="#" onclick="goToTeamPage(\''+oppAbbrU+'\');return false;" style="color:var(--accent);text-decoration:none;">'+(g.homeAway==="away"?"@ ":"")+oppNameU+'</a>' : (g.homeAway==="away"?"@ ":"")+oppNameU;
-      /* predicted result from this team's side: "W 78-70" / "L 64-71", and its win chance */
-      var pr = predictionFor(g.game_id, tpSelectedTeam), predCell = "\u2013", winCell = "\u2013", winCls = "";
-      if (pr) {
-        var tP = Math.round(pr.pts), oP = Math.round(pr.oppPts);
-        if (tP === oP) { if (pr.pts >= pr.oppPts) tP += 1; else oP += 1; }
-        predCell = (tP > oP ? "W " : "L ") + tP + "-" + oP;
-        winCell = Math.round(pr.win * 100) + "%";
-        winCls = pr.win >= 0.5 ? "net-pos" : "net-neg";
-      }
-      return "<tr><td>"+dateDisp+"</td><td style='text-align:left'>"+oppLinkU+confTag(g)
-        +"</td><td>"+loc+"</td><td>"+oppNet+"</td><td class='"+qCls+"'>"+(quad?"Q"+quad:"\u2013")+"</td><td>"+predCell
-        +"</td><td class='"+winCls+"' style='font-weight:600'>"+winCell+"</td></tr>";
-    }).join("");
-  }
+  document.getElementById("tpProjRecord").textContent = projTxt ? "· " + projTxt : "";
+  if (futureGames.length && schRows.length)
+    schRows.push('<tr class="sched-div"><td colspan="7">Upcoming' + (projTxt ? ' · ' + projTxt : '') + '</td></tr>');
+  futureGames.forEach(function(g) {
+    var ha = g.neutralSite ? "neutral" : g.homeAway;
+    var pre = g.neutralSite ? "vs" : g.homeAway === "away" ? "@" : "";
+    var pn = tpProjNet(g.opp_abbr);
+    var quad = typeof pn === "number" ? getOfficialQuad(ha, pn) : null;
+    /* predicted result from this team's side: "W 78-70" / "L 64-71" */
+    var pr = predictionFor(g.game_id, tpSelectedTeam), predCell = "–";
+    if (pr) {
+      var tP = Math.round(pr.pts), oP = Math.round(pr.oppPts);
+      if (tP === oP) { if (pr.pts >= pr.oppPts) tP += 1; else oP += 1; }
+      predCell = (tP > oP ? "W " : "L ") + tP + "-" + oP;
+    }
+    schRows.push('<tr><td>' + schDate(g.date) + '</td>' + schOpp(g.opp_abbr || "", g.opp_displayName, pre, g) +
+      '<td>' + (NET_RANKS[g.opp_abbr] != null ? NET_RANKS[g.opp_abbr] : '–') + '</td>' +
+      '<td class="' + (quad ? 'quad-' + quad : '') + '" title="Projected quadrant">' + (quad ? 'Q' + quad : '–') + '</td>' +
+      '<td class="sched-pred">' + predCell + '</td>' + schWin(pr ? pr.win : null) + '<td></td></tr>');
+  });
+  schTbl.querySelector("tbody").innerHTML = schRows.length ? schRows.join("")
+    : '<tr><td colspan="7" style="color:var(--text-dim)">No games scheduled</td></tr>';
 
   /* Team Advanced Stats box */
   var ti = tpTeamInfo;
