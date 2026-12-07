@@ -664,7 +664,14 @@ tr.pre-dim td { color: var(--text-dim); }
   padding: 6px 12px; color: var(--text); font-size: .82rem; width: 240px;
 }
 .sheets-controls input::placeholder { color: var(--text-dim); }
+.sheets-controls select {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 10px; color: var(--text); font-size: .82rem; outline: none; cursor: pointer;
+}
+.sheets-controls select:focus { border-color: var(--accent); }
+@media (max-width: 600px) { .sheets-controls { flex-wrap: wrap; } .sheets-controls input { width: 100%; } }
 .sheets-controls .row-count { font-size: .75rem; color: var(--text-dim); }
+.sheets-date-note { font-size: .75rem; color: var(--text-dim); margin: -4px 0 10px; }
 
 /* ── Welcome panel ── */
 .welcome-panel {
@@ -1335,8 +1342,7 @@ footer {
       <div class="nav-sub-item" data-page="brack">My Bracket</div>
       <div class="nav-sub-item" data-page="bubble">Bubble Watch</div>
       <div class="nav-sub-item" data-page="seedOdds">Seed Odds</div>
-      <div class="nav-sub-item" data-page="sheets">Teamsheet Ranks</div>
-      <div class="nav-sub-item" data-page="quad">Quadrant Records</div>
+      <div class="nav-sub-item" data-page="sheets">Team Metrics</div>
       <div class="nav-sub-item" data-page="compare">Comparison Tool</div>
       <div class="nav-sub-item" data-page="seedHistory">Seed History</div>
       <div class="nav-sub-item" data-page="confBids">Conference Bids</div>
@@ -1951,8 +1957,11 @@ footer {
     <div id="teamSheetsWrap">
       <div class="sheets-controls">
         <input type="text" id="sheetsSearch" placeholder="Search teams...">
+        <select id="sheetsConf" title="Show one conference"><option value="">All conferences</option></select>
+        <select id="sheetsDate" title="See the rankings as they stood on an earlier day" style="display:none"><option value="">Latest</option></select>
         <span class="row-count" id="sheetsCount"></span>
       </div>
+      <div id="sheetsDateNote" class="sheets-date-note" style="display:none"></div>
       <div style="overflow-x:auto">
         <table id="sheetsTable">
           <thead>
@@ -2250,7 +2259,7 @@ var playerCurrentPage = 1;
 
 try {
   var s = JSON.parse(localStorage.getItem("cbb_state") || "{}");
-  if (s.activePage) activePage = s.activePage;
+  if (s.activePage) activePage = s.activePage === "quad" ? "sheets" : s.activePage;
   if (s.activeTab) activeTab = s.activeTab;
   if (s.sortCol) sortCol = s.sortCol;
   if (s.sortAsc != null) sortAsc = s.sortAsc;
@@ -2375,6 +2384,9 @@ var GAMES_DATA = {};
 var NET_RANKS = {};
 var SHEETS_DATA = [];
 var SHEETS_LOADED = false;
+/* teamsheet_history.json: one row of team sheet ranks per team per day (Team Metrics date
+   picker). Loaded the first time Team Metrics is shown; null = not asked for yet. */
+var SHEETS_HIST = null, SHEETS_HIST_STATE = "";
 var PLAYERS_DATA = [];
 /* Fetch-completion flags (not .length checks) -- a season with no games
    played yet (e.g. before opening night) legitimately has empty
@@ -3327,13 +3339,35 @@ function renderTeamSheets() {
     var d = dataLookup[s.team_abbr];
     if (d) { if (!s.conference) s.conference = d.conference || ""; s.proj_seed = d.proj_seed != null ? d.proj_seed : null; }
   });
+  /* Team Metrics: the team sheet ranks and the quadrant records (official NET) in one row per team */
+  var haveNet = Object.keys(NET_RANKS).length > 0;
+  SHEETS_DATA.forEach(function(s) {
+    var d = dataLookup[s.team_abbr] || {};
+    s.record = d.record || null;
+    s.season_wab = d.season_wab != null ? d.season_wab : null;
+    if (haveNet) Object.assign(s, netQuadRecords(s.team_abbr));
+  });
+  var confSel = document.getElementById("sheetsConf");
+  var confs = Object.keys(SHEETS_DATA.reduce(function(m, r){ if (r.conference) m[r.conference] = 1; return m; }, {})).sort();
+  if (confSel.dataset.list !== confs.join("|")) {
+    var keep = confSel.value;
+    confSel.innerHTML = '<option value="">All conferences</option>' + confs.map(function(c){ return '<option>' + c + '</option>'; }).join("");
+    confSel.value = confs.indexOf(keep) >= 0 ? keep : "";
+    confSel.dataset.list = confs.join("|");
+  }
+  var conf = confSel.value;
   var q = document.getElementById("sheetsSearch").value.toLowerCase();
+  var histDate = sheetsHistoryPicker();
+  if (histDate) return renderSheetsHistory(histDate, conf, q);
   var rows = SHEETS_DATA;
-  if (q) rows = rows.filter(function(r){ return (r.team_displayName && r.team_displayName.toLowerCase().indexOf(q) >= 0) || (r.team_abbr && r.team_abbr.toLowerCase().indexOf(q) >= 0) || (r.conference && r.conference.toLowerCase().indexOf(q) >= 0); });
+  if (conf) rows = rows.filter(function(r){ return r.conference === conf; });
+  if (q) rows = rows.filter(function(r){ return (r.team_displayName && r.team_displayName.toLowerCase().indexOf(q) >= 0) || (r.team_abbr && r.team_abbr.toLowerCase().indexOf(q) >= 0) || ((_logoMap[r.team_abbr] || "").toLowerCase().indexOf(q) >= 0); });
   rows.forEach(function(r) {
     /* averages of the metrics the sheet has (a season or source can lack some) */
     r._resAvg = meanPresent(RES_COLS.map(function(c){ return r[c.key]; }));
     r._predAvg = meanPresent(PRED_COLS.map(function(c){ return r[c.key]; }));
+    var wl = String(r.record || "").split("-");
+    r._winPct = wl.length === 2 && (+wl[0] + +wl[1]) ? +wl[0] / (+wl[0] + +wl[1]) : null;
   });
   rows = rows.slice().sort(function(a, b) {
     var va = a[sheetsSortCol], vb = b[sheetsSortCol];
@@ -3348,15 +3382,23 @@ function renderTeamSheets() {
   var maxRanks = {}; ALL_METRIC_COLS.concat(SOS_COLS).forEach(function(c){ maxRanks[c.key] = nTeams; }); maxRanks.NET = nTeams;
   var sectionRow = document.getElementById("sheetsSectionRow"); sectionRow.innerHTML = "";
   var sectionStyle = function(th, label) { th.style.background = "rgba(88,166,255,.06)"; th.style.color = "var(--text-dim)"; th.style.fontSize = ".7rem"; th.style.fontWeight = "700"; th.style.textTransform = "uppercase"; th.style.letterSpacing = ".05em"; th.style.borderBottom = "2px solid var(--accent)"; th.style.padding = "3px 7px"; th.textContent = label; };
-  var blankTh = document.createElement("th"); blankTh.setAttribute("colspan", "5"); blankTh.style.borderBottom = "none"; sectionRow.appendChild(blankTh);
+  var blankTh = document.createElement("th"); blankTh.setAttribute("colspan", "6"); blankTh.style.borderBottom = "none"; sectionRow.appendChild(blankTh);
   if (SOS_COLS.length) { var soTh = document.createElement("th"); soTh.setAttribute("colspan", "2"); sectionStyle(soTh, "Schedule"); sectionRow.appendChild(soTh); }
   var rbTh = document.createElement("th"); rbTh.setAttribute("colspan", "4"); sectionStyle(rbTh, "Result-Based"); sectionRow.appendChild(rbTh);
   var prTh = document.createElement("th"); prTh.setAttribute("colspan", "4"); sectionStyle(prTh, "Predictive"); sectionRow.appendChild(prTh);
+  var QUAD_SHEET_COLS = haveNet ? [
+    { key: "q1a_record", label: "Q1A", sortKey: "q1a_w", quadTip: "q1a", sectionStart: true },
+    { key: "q1_record", label: "Q1", sortKey: "q1_w", quadTip: 1 }, { key: "q2_record", label: "Q2", sortKey: "q2_w", quadTip: 2 },
+    { key: "q12_record", label: "Q1+Q2", sortKey: "q12_w" }, { key: "q3_record", label: "Q3", sortKey: "q3_w", quadTip: 3 },
+    { key: "q4_record", label: "Q4", sortKey: "q4_w", quadTip: 4, sectionEnd: true }] : [];
+  if (QUAD_SHEET_COLS.length) { var quTh = document.createElement("th"); quTh.setAttribute("colspan", "6"); sectionStyle(quTh, "Quadrants (official NET)"); sectionRow.appendChild(quTh); }
   var allCols = [
     { key: "_rank", label: "#", sortKey: "NET" }, { key: "team_displayName", label: "Team" }, { key: "conference", label: "Conf" },
-    { key: "proj_seed", label: "Proj Seed" }, { key: "NET", label: "NET" }
+    { key: "proj_seed", label: "Proj Seed" }, { key: "record", label: "Record", sortKey: "_winPct" }, { key: "NET", label: "NET" }
   ].concat(SOS_COLS).concat(RES_COLS).concat([{ key: "_resAvg", label: "Res Avg", sectionEnd: true }])
-   .concat(PRED_COLS).concat([{ key: "_predAvg", label: "Pred Avg", sectionEnd: true }]);
+   .concat(PRED_COLS).concat([{ key: "_predAvg", label: "Pred Avg", sectionEnd: true }]).concat(QUAD_SHEET_COLS);
+  /* bigger is better for these (wins, win %); smaller for ranks and seeds */
+  var DESC_FIRST = { _winPct: 1, q1a_w: 1, q1_w: 1, q2_w: 1, q12_w: 1, q3_w: 1, q4_w: 1 };
   var headerRow = document.getElementById("sheetsHeader"); headerRow.innerHTML = "";
   allCols.forEach(function(c) {
     var th = document.createElement("th");
@@ -3364,19 +3406,20 @@ function renderTeamSheets() {
     var arrow = sk === sheetsSortCol ? (sheetsSortAsc ? " \u25B2" : " \u25BC") : "";
     th.textContent = c.label + arrow;
     if (c.key === "team_displayName" || c.key === "conference") th.style.textAlign = "left";
+    if (c.quadTip != null) th.title = "Record against Quadrant " + (c.quadTip === "q1a" ? "1A" : c.quadTip) + " opponents, by their official NET today. Hover a record for the games.";
     if (c.sectionStart) th.classList.add("section-start");
     if (c.sectionEnd) th.classList.add("section-end");
     if (c.key === "team_displayName") th.classList.add("sticky-col");
     th.addEventListener("click", (function(col) { return function() {
       var sortKey = col.sortKey || col.key;
       if (sheetsSortCol === sortKey) sheetsSortAsc = !sheetsSortAsc;
-      else { sheetsSortCol = sortKey; sheetsSortAsc = sortKey === "team_displayName" || sortKey === "conference"; }
+      else { sheetsSortCol = sortKey; sheetsSortAsc = !DESC_FIRST[sortKey]; }
       saveState(); renderTeamSheets();
     }; })(c));
     headerRow.appendChild(th);
   });
   var tbody = document.getElementById("sheetsTbody"); var frags = [];
-  rows.forEach(function(r) {
+  rows.forEach(function(r, ri) {
     var cells = [];
     cells.push('<td style="text-align:center;color:var(--text-dim)">' + (r.NET != null ? r.NET : "\u2013") + '</td>');
     var shortName = _logoMap[r.team_abbr] || r.team_displayName;
@@ -3385,18 +3428,136 @@ function renderTeamSheets() {
     var confLink = r.conference ? '<a href="javascript:void(0)" onclick="goToConfDetail(\'' + r.conference.replace(/'/g, "\\'") + '\')">' + r.conference + '</a>' : "\u2013";
     cells.push('<td class="conf-cell" style="text-align:left">' + confLink + '</td>');
     cells.push('<td style="text-align:center">' + (r.proj_seed != null ? r.proj_seed : "\u2013") + '</td>');
+    cells.push('<td style="text-align:center;white-space:nowrap">' + (r.record || "\u2013") + '</td>');
     var netBg = sheetsRankHeat(r.NET, maxRanks.NET);
     cells.push('<td class="heatmap" style="text-align:center;' + (netBg ? 'background:'+netBg : '') + '">' + (r.NET != null ? r.NET : "\u2013") + '</td>');
     SOS_COLS.forEach(function(c) { var v = r[c.key]; var bg = sheetsRankHeat(v, maxRanks[c.key]); var cls = "heatmap" + (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : ""); cells.push('<td class="'+cls+'" style="text-align:center;'+(bg ? "background:"+bg : "")+'">' + (v != null ? v : "\u2013") + '</td>'); });
-    RES_COLS.forEach(function(c) { var v = r[c.key]; var bg = sheetsRankHeat(v, maxRanks[c.key]); var style = bg ? "background:"+bg : ""; var cls = "heatmap" + (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : ""); cells.push('<td class="'+cls+'" style="text-align:center;'+style+'">' + (v != null ? v : "\u2013") + '</td>'); });
+    RES_COLS.forEach(function(c) { var v = r[c.key]; var bg = sheetsRankHeat(v, maxRanks[c.key]); var style = bg ? "background:"+bg : ""; var cls = "heatmap" + (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : "");
+      var tt = c.key === "WAB" && r.season_wab != null ? ' title="WAB ' + (r.season_wab >= 0 ? "+" : "") + r.season_wab.toFixed(2) + '"' : "";
+      cells.push('<td class="'+cls+'"'+tt+' style="text-align:center;'+style+'">' + (v != null ? v : "\u2013") + '</td>'); });
     var raBg = sheetsRankHeat(r._resAvg, nTeams);
     cells.push('<td class="heatmap section-end" style="text-align:center;font-weight:600;' + (raBg ? 'background:'+raBg : '') + '">' + (r._resAvg != null ? r._resAvg.toFixed(1) : "–") + '</td>');
     PRED_COLS.forEach(function(c) { var v = r[c.key]; var bg = sheetsRankHeat(v, maxRanks[c.key]); var style = bg ? "background:"+bg : ""; var cls = "heatmap" + (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : ""); cells.push('<td class="'+cls+'" style="text-align:center;'+style+'">' + (v != null ? v : "\u2013") + '</td>'); });
     var paBg = sheetsRankHeat(r._predAvg, nTeams);
     cells.push('<td class="heatmap section-end" style="text-align:center;font-weight:600;' + (paBg ? 'background:'+paBg : '') + '">' + (r._predAvg != null ? r._predAvg.toFixed(1) : "–") + '</td>');
+    QUAD_SHEET_COLS.forEach(function(c) {
+      var v = r[c.key] || "\u2013", cls = (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : "");
+      var tip = c.quadTip != null ? buildQuadTip(r.team_abbr, c.quadTip) : "";
+      if (tip) cells.push('<td class="quad-tip-cell' + (ri < 15 ? " quad-tip-below" : "") + cls + '" style="text-align:center;white-space:nowrap">' + v + tip + '</td>');
+      else cells.push('<td class="' + cls.trim() + '" style="text-align:center;white-space:nowrap' + (c.key === "q12_record" ? ";font-weight:600" : "") + '">' + v + '</td>');
+    });
     frags.push("<tr>" + cells.join("") + "</tr>");
   });
   tbody.innerHTML = frags.join("");
+  document.getElementById("sheetsCount").textContent = rows.length + " teams";
+}
+
+/* The date picker: loads the history once, fills the dates (newest first) and returns the
+   chosen past date, or "" for the latest (full) view. */
+function sheetsHistoryPicker() {
+  var sel = document.getElementById("sheetsDate"), note = document.getElementById("sheetsDateNote");
+  if (!SHEETS_HIST_STATE) {
+    SHEETS_HIST_STATE = "loading";
+    fetch(dataUrl("teamsheet_history.json"))
+      .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+      .then(function(h){ SHEETS_HIST = h && h.dates && h.dates.length ? h : null; SHEETS_HIST_STATE = "done"; if (activePage === "sheets") renderTeamSheets(); })
+      .catch(function(){ SHEETS_HIST_STATE = "done"; });
+  }
+  if (!SHEETS_HIST) { sel.style.display = "none"; note.style.display = "none"; return ""; }
+  var dates = SHEETS_HIST.dates.slice().reverse();
+  if (sel.dataset.list !== dates.join("|")) {
+    var keep = sel.value;
+    sel.innerHTML = '<option value="">Latest</option>' + dates.map(function(d){ return '<option value="' + d + '">' + sheetsDateLabel(d) + '</option>'; }).join("");
+    sel.value = dates.indexOf(keep) >= 0 ? keep : "";
+    sel.dataset.list = dates.join("|");
+  }
+  sel.style.display = "";
+  var d = sel.value;
+  if (!d) { note.style.display = "none"; return ""; }
+  /* each metric's own "through" date: the sources don't all update on the same day */
+  var thr = (SHEETS_HIST.through || {})[d] || {}, groups = {};
+  var NAMES = { NET: "NET", WAB: "WAB", KPI: "KPI", SOR: "SOR", BPI: "BPI", POM: "KenPom", TRK: "T-Rank" };
+  SHEETS_HIST.cols.forEach(function(c){ var t = thr[c]; if (t) (groups[t] = groups[t] || []).push(NAMES[c] || c); });
+  var parts = Object.keys(groups).sort().reverse().map(function(t){ return groups[t].join(", ") + " through " + sheetsDateLabel(t); });
+  note.innerHTML = "Rankings as they stood on " + sheetsDateLabel(d) + (parts.length ? " (" + parts.join("; ") + ")" : "") +
+    ". Older dates show the team sheet rankings only; pick <b>Latest</b> for records, SOS, seeds and quadrants.";
+  note.style.display = "";
+  return d;
+}
+function sheetsDateLabel(iso) {
+  var p = String(iso).split("-");
+  return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1] - 1] + " " + (+p[2]);
+}
+
+/* Team Metrics on a past date: the seven team sheet ranks from the history, nothing else */
+function renderSheetsHistory(date, conf, q) {
+  var h = SHEETS_HIST, di = h.dates.indexOf(date), ci = {};
+  h.cols.forEach(function(c, i){ ci[c] = i; });
+  var info = {};
+  SHEETS_DATA.forEach(function(s){ info[s.team_abbr] = s; });
+  DATA.forEach(function(t){ if (!info[t.team_abbr]) info[t.team_abbr] = { team_displayName: t.team_displayName || t.team, conference: t.conference }; });
+  var all = [];
+  Object.keys(h.teams).forEach(function(abbr) {
+    var v = h.teams[abbr][di];
+    if (!v) return;
+    var s = info[abbr] || {};
+    var r = { team_abbr: abbr, team_displayName: s.team_displayName || abbr, conference: s.conference || "" };
+    h.cols.forEach(function(c){ r[c] = v[ci[c]]; });
+    r._resAvg = meanPresent(RES_COLS.map(function(c){ return r[c.key]; }));
+    r._predAvg = meanPresent(PRED_COLS.map(function(c){ return r[c.key]; }));
+    all.push(r);
+  });
+  var nTeams = all.length, rows = all;
+  if (conf) rows = rows.filter(function(r){ return r.conference === conf; });
+  if (q) rows = rows.filter(function(r){ return r.team_displayName.toLowerCase().indexOf(q) >= 0 || r.team_abbr.toLowerCase().indexOf(q) >= 0 || (_logoMap[r.team_abbr] || "").toLowerCase().indexOf(q) >= 0; });
+  var allCols = [{ key: "_rank", label: "#", sortKey: "NET" }, { key: "team_displayName", label: "Team" }, { key: "conference", label: "Conf" }, { key: "NET", label: "NET" }]
+    .concat(RES_COLS).concat([{ key: "_resAvg", label: "Res Avg", sectionEnd: true }])
+    .concat(PRED_COLS).concat([{ key: "_predAvg", label: "Pred Avg", sectionEnd: true }]);
+  /* a sort the latest view has but this one doesn't (record, SOS, quadrants...) falls back to NET */
+  var sortCol = allCols.some(function(c){ return (c.sortKey || c.key) === sheetsSortCol; }) ? sheetsSortCol : "NET";
+  var asc = sortCol === sheetsSortCol ? sheetsSortAsc : true;
+  rows = rows.slice().sort(function(a, b) {
+    var va = a[sortCol], vb = b[sortCol];
+    if (sortCol === "team_displayName" || sortCol === "conference") { va = (va || "").toLowerCase(); vb = (vb || "").toLowerCase(); }
+    if (va == null) return 1; if (vb == null) return -1;
+    return asc ? (va > vb ? 1 : va < vb ? -1 : 0) : (va < vb ? 1 : va > vb ? -1 : 0);
+  });
+  var sectionRow = document.getElementById("sheetsSectionRow"); sectionRow.innerHTML = "";
+  var sec = function(label, span) { var th = document.createElement("th"); th.setAttribute("colspan", span);
+    if (label) { th.style.background = "rgba(88,166,255,.06)"; th.style.color = "var(--text-dim)"; th.style.fontSize = ".7rem"; th.style.fontWeight = "700"; th.style.textTransform = "uppercase"; th.style.textAlign = "center"; th.textContent = label; th.className = "section-start section-end"; }
+    else th.style.borderBottom = "none";
+    sectionRow.appendChild(th); };
+  sec("", 4); sec("Result-Based", 4); sec("Predictive", 4);
+  var headerRow = document.getElementById("sheetsHeader"); headerRow.innerHTML = "";
+  allCols.forEach(function(c) {
+    var th = document.createElement("th"), sk = c.sortKey || c.key;
+    th.textContent = c.label + (sk === sortCol ? (asc ? " \u25B2" : " \u25BC") : "");
+    if (c.key === "team_displayName" || c.key === "conference") th.style.textAlign = "left";
+    if (c.sectionStart) th.classList.add("section-start");
+    if (c.sectionEnd) th.classList.add("section-end");
+    if (c.key === "team_displayName") th.classList.add("sticky-col");
+    th.addEventListener("click", function() {
+      if (sortCol === sk) { sheetsSortCol = sk; sheetsSortAsc = !asc; } else { sheetsSortCol = sk; sheetsSortAsc = true; }
+      saveState(); renderTeamSheets();
+    });
+    headerRow.appendChild(th);
+  });
+  var heat = function(v, extra, txt) { var bg = sheetsRankHeat(v, nTeams);
+    return '<td class="heatmap' + (extra || "") + '" style="text-align:center;' + (bg ? "background:" + bg : "") + '">' + (v != null ? (txt != null ? txt : v) : "\u2013") + '</td>'; };
+  var frags = rows.map(function(r) {
+    var cells = ['<td style="text-align:center;color:var(--text-dim)">' + (r.NET != null ? r.NET : "\u2013") + '</td>'];
+    var shortName = _logoMap[r.team_abbr] || r.team_displayName;
+    cells.push('<td class="team-cell sticky-col" style="text-align:left"><a href="javascript:void(0)" onclick="goToTeamPage(\'' + r.team_abbr.replace(/'/g, "\\'") + '\')">' + ppLogoImg(r.team_abbr, 18) +
+      ' <span class="full-name">' + r.team_displayName + '</span><span class="short-name">' + shortName + '</span></a></td>');
+    cells.push('<td class="conf-cell" style="text-align:left">' + (r.conference ? '<a href="javascript:void(0)" onclick="goToConfDetail(\'' + r.conference.replace(/'/g, "\\'") + '\')">' + r.conference + '</a>' : "\u2013") + '</td>');
+    cells.push(heat(r.NET));
+    RES_COLS.forEach(function(c){ cells.push(heat(r[c.key], c.sectionStart ? " section-start" : "")); });
+    cells.push(heat(r._resAvg, " section-end", r._resAvg != null ? r._resAvg.toFixed(1) : null).replace('style="', 'style="font-weight:600;'));
+    PRED_COLS.forEach(function(c){ cells.push(heat(r[c.key], c.sectionStart ? " section-start" : "")); });
+    cells.push(heat(r._predAvg, " section-end", r._predAvg != null ? r._predAvg.toFixed(1) : null).replace('style="', 'style="font-weight:600;'));
+    return "<tr>" + cells.join("") + "</tr>";
+  });
+  document.getElementById("sheetsTbody").innerHTML = frags.join("");
   document.getElementById("sheetsCount").textContent = rows.length + " teams";
 }
 
@@ -6137,7 +6298,7 @@ var PAGE_TITLES = {
   advOff: "Advanced Offensive Stats", advDef: "Advanced Defensive Stats", bubble: "Bubble Watch",
   players: "Player Ratings (RAPM)", confRatings: "Conference Power Rankings",
   confDetail: "Conference View", confTourney: "Conference Tournament Previews",
-  brack: "My Bracket", seedOdds: "Seed Odds", confBids: "Conference Bids", seedHistory: "Seed History", compare: "Comparison Tool", sheets: "Teamsheet Ranks",
+  brack: "My Bracket", seedOdds: "Seed Odds", confBids: "Conference Bids", seedHistory: "Seed History", compare: "Comparison Tool", sheets: "Team Metrics",
   gameResults: "Latest Game Results", gamePreview: "Game Preview", boxScore: "Box Score", blog: "Blog", dataUse: "Data Use",
   predTracker: "Prediction Tracker",
   tpOverview: "Team Page — Overview", tpRoster: "Team Page — Roster",
@@ -6156,6 +6317,7 @@ var PAGE_SORT_DEFAULTS = {
 };
 
 function switchPage(page) {
+  if (page === "quad") page = "sheets";   /* Quadrant Records is part of Team Metrics now */
   loadDataFor(page);
   /* the Resume Simulator plays out remaining games -- nothing to simulate
      for a finished season (anything before the current one) */
@@ -6301,6 +6463,8 @@ document.getElementById("preseasonHideLow").addEventListener("change", renderPre
   document.getElementById(id).addEventListener("change", renderPrePlayers);
 });
 document.getElementById("sheetsSearch").addEventListener("input", renderTeamSheets);
+document.getElementById("sheetsConf").addEventListener("change", renderTeamSheets);
+document.getElementById("sheetsDate").addEventListener("change", renderTeamSheets);
 document.getElementById("playerSearch").addEventListener("input", function(){ playerCurrentPage=1; renderPlayers(); });
 document.getElementById("playerBasicBtn").addEventListener("click", function(){ playerStatsMode="basic"; this.classList.add("active"); document.getElementById("playerAdvBtn").classList.remove("active"); renderPlayers(); });
 document.getElementById("playerAdvBtn").addEventListener("click", function(){ playerStatsMode="advanced"; this.classList.add("active"); document.getElementById("playerBasicBtn").classList.remove("active"); renderPlayers(); });
@@ -12638,6 +12802,7 @@ if (_ppTrendsSel) _ppTrendsSel.addEventListener("change", function() { ppDrawTre
   if (hash) {
     var parts = hash.split("&");
     if (parts[0] && PAGE_TITLES[parts[0]]) { activePage = parts[0]; }
+    if (activePage === "quad") activePage = "sheets";
     for (var i=0;i<parts.length;i++) {
       if (parts[i].indexOf("team=")===0) { tpSelectedTeam = decodeURIComponent(parts[i].substring(5)); }
       if (parts[i].indexOf("player=")===0) { ppSelectedId = decodeURIComponent(parts[i].substring(7)); }
