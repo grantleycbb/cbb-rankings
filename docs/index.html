@@ -1923,6 +1923,7 @@ footer {
         <input type="text" id="compareSearch" placeholder="Add teams to compare..." autocomplete="off">
         <div class="compare-toggle-group">
           <button class="compare-toggle" id="compareHANToggle">H/A/N Breakdown</button>
+          <button class="compare-toggle" id="compareSaveImg" style="display:none" onclick="compareSaveImage()" title="Download this comparison as a PNG image, for sharing">📷 Save as image</button>
         </div>
         <div class="compare-autocomplete" id="compareAutocomplete"></div>
       </div>
@@ -2043,7 +2044,7 @@ footer {
       </ul>
       <p>Reach out on X: <a href="https://x.com/GrantleyCBB" target="_blank" rel="noopener">@GrantleyCBB</a>.</p>
       <h3>Other people's numbers</h3>
-      <p>Official and third-party metrics shown here belong to their owners: the NET, WAB and quadrant records (NCAA),
+      <p>Official and third-party metrics shown here belong to their owners: the NET, WAB, NET SOS and quadrant records (NCAA),
         BPI and Strength of Record (ESPN), KPI (Kevin Pauga), KenPom (Ken Pomeroy) and T-Rank (Bart Torvik).
         Game data comes from CollegeBasketballData and ESPN.</p>
       <h3>No guarantees</h3>
@@ -2479,8 +2480,8 @@ fetch(dataUrl("games.min.json"))
     .then(function(d) {
       var el = document.getElementById("dataStatus");
       if (!d || !d.sources || !el) return;
-      var LONG = { ratings: "Ratings & results", net: "NET, quadrants & WAB", espn: "BPI & SOR", sheets: "KPI, KenPom & T-Rank" };
-      var SHORT = { ratings: "ratings", net: "NET", espn: "BPI/SOR", sheets: "KPI/KP/TRK" };
+      var LONG = { ratings: "Ratings & results", net: "NET, quadrants & WAB", sos: "SOS & NC SOS (NCAA)", espn: "BPI & SOR", sheets: "KPI, KenPom & T-Rank" };
+      var SHORT = { ratings: "ratings", net: "NET", sos: "SOS", espn: "BPI/SOR", sheets: "KPI/KP/TRK" };
       var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
       var day = function(iso) { var p = iso.split("-"); return MON[Number(p[1]) - 1] + " " + Number(p[2]); };
       var when = function(utc) {
@@ -2492,7 +2493,7 @@ fetch(dataUrl("games.min.json"))
       /* one item per source -- the pasted sheet split by column when one of them is
          behind the others (its source hadn't updated when the table was copied) */
       var items = [];
-      ["ratings", "net", "espn", "sheets"].forEach(function(k) {
+      ["ratings", "net", "sos", "espn", "sheets"].forEach(function(k) {
         var src = d.sources[k];
         if (!src || !src.through) return;
         var ct = src.columns_through, cols = ct ? Object.keys(ct) : [];
@@ -3334,16 +3335,20 @@ function renderTeamSheets() {
     return sheetsSortAsc ? (va > vb ? 1 : va < vb ? -1 : 0) : (va < vb ? 1 : va > vb ? -1 : 0);
   });
   var nTeams = SHEETS_DATA.length;
-  var maxRanks = {}; ALL_METRIC_COLS.forEach(function(c){ maxRanks[c.key] = nTeams; }); maxRanks.NET = nTeams;
+  /* the official SOS and non-conference SOS, next to the NET as on the NCAA team sheet -- for a season that has them */
+  var SOS_COLS = SHEETS_DATA.some(function(r){ return r.SOS != null; })
+    ? [{ key: "SOS", label: "SOS", sectionStart: true }, { key: "NC_SOS", label: "NC SOS", sectionEnd: true }] : [];
+  var maxRanks = {}; ALL_METRIC_COLS.concat(SOS_COLS).forEach(function(c){ maxRanks[c.key] = nTeams; }); maxRanks.NET = nTeams;
   var sectionRow = document.getElementById("sheetsSectionRow"); sectionRow.innerHTML = "";
   var sectionStyle = function(th, label) { th.style.background = "rgba(88,166,255,.06)"; th.style.color = "var(--text-dim)"; th.style.fontSize = ".7rem"; th.style.fontWeight = "700"; th.style.textTransform = "uppercase"; th.style.letterSpacing = ".05em"; th.style.borderBottom = "2px solid var(--accent)"; th.style.padding = "3px 7px"; th.textContent = label; };
   var blankTh = document.createElement("th"); blankTh.setAttribute("colspan", "5"); blankTh.style.borderBottom = "none"; sectionRow.appendChild(blankTh);
+  if (SOS_COLS.length) { var soTh = document.createElement("th"); soTh.setAttribute("colspan", "2"); sectionStyle(soTh, "Schedule"); sectionRow.appendChild(soTh); }
   var rbTh = document.createElement("th"); rbTh.setAttribute("colspan", "4"); sectionStyle(rbTh, "Result-Based"); sectionRow.appendChild(rbTh);
   var prTh = document.createElement("th"); prTh.setAttribute("colspan", "4"); sectionStyle(prTh, "Predictive"); sectionRow.appendChild(prTh);
   var allCols = [
     { key: "_rank", label: "#", sortKey: "NET" }, { key: "team_displayName", label: "Team" }, { key: "conference", label: "Conf" },
     { key: "proj_seed", label: "Proj Seed" }, { key: "NET", label: "NET" }
-  ].concat(RES_COLS).concat([{ key: "_resAvg", label: "Res Avg", sectionEnd: true }])
+  ].concat(SOS_COLS).concat(RES_COLS).concat([{ key: "_resAvg", label: "Res Avg", sectionEnd: true }])
    .concat(PRED_COLS).concat([{ key: "_predAvg", label: "Pred Avg", sectionEnd: true }]);
   var headerRow = document.getElementById("sheetsHeader"); headerRow.innerHTML = "";
   allCols.forEach(function(c) {
@@ -3375,6 +3380,7 @@ function renderTeamSheets() {
     cells.push('<td style="text-align:center">' + (r.proj_seed != null ? r.proj_seed : "\u2013") + '</td>');
     var netBg = sheetsRankHeat(r.NET, maxRanks.NET);
     cells.push('<td class="heatmap" style="text-align:center;' + (netBg ? 'background:'+netBg : '') + '">' + (r.NET != null ? r.NET : "\u2013") + '</td>');
+    SOS_COLS.forEach(function(c) { var v = r[c.key]; var bg = sheetsRankHeat(v, maxRanks[c.key]); var cls = "heatmap" + (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : ""); cells.push('<td class="'+cls+'" style="text-align:center;'+(bg ? "background:"+bg : "")+'">' + (v != null ? v : "\u2013") + '</td>'); });
     RES_COLS.forEach(function(c) { var v = r[c.key]; var bg = sheetsRankHeat(v, maxRanks[c.key]); var style = bg ? "background:"+bg : ""; var cls = "heatmap" + (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : ""); cells.push('<td class="'+cls+'" style="text-align:center;'+style+'">' + (v != null ? v : "\u2013") + '</td>'); });
     var raBg = sheetsRankHeat(r._resAvg, nTeams);
     cells.push('<td class="heatmap section-end" style="text-align:center;font-weight:600;' + (raBg ? 'background:'+raBg : '') + '">' + (r._resAvg != null ? r._resAvg.toFixed(1) : "–") + '</td>');
@@ -4051,7 +4057,9 @@ function renderCompareTags() {
 function renderCompareTable() {
   var emptyEl = document.getElementById("compareEmpty");
   var tableEl = document.getElementById("compareTable");
-  if (compareTeams.length === 0) { emptyEl.style.display = ""; tableEl.style.display = "none"; return; }
+  var saveBtn = document.getElementById("compareSaveImg");
+  if (saveBtn) saveBtn.style.display = compareTeams.length ? "" : "none";
+  if (compareTeams.length === 0) { emptyEl.style.display = ""; tableEl.style.display = "none"; COMPARE_LAST = null; return; }
   emptyEl.style.display = "none"; tableEl.style.display = "";
   var COLS = compareShowSheets ? COMPARE_SHEETS_COLS : COMPARE_COLS;
   var lookup = {}; DATA.forEach(function(t){ lookup[t.team_abbr] = t; });
@@ -4121,6 +4129,213 @@ function renderCompareTable() {
     frags.push("<tr>"+cells+"</tr>");
   });
   tbody.innerHTML = frags.join("");
+  COMPARE_LAST = { teams: teams, bestVals: bestVals, nSheets: nSheets };
+}
+
+/* ---- The comparison as an image (PNG) ----
+   For sharing (screenshots of the wide table come out with small text): the same teams and
+   numbers turned on their side -- one column per team (in the table's order), one row per
+   metric -- in large type: team sheet ranks shaded like the table (official metrics only,
+   so not our AdjE), the best in each row
+   boxed, quadrant records (with the H/A/N split when it's on), the best wins and worst
+   losses with the opponent's logo, and the grantley cbb name, date and how current the data
+   is. Rows no team has a value for (official SOS, before a source) are left out. Saved at 2x. */
+var COMPARE_LAST = null;   /* what renderCompareTable drew: {teams, bestVals, nSheets} */
+function compareSaveImage() {
+  var C = COMPARE_LAST;
+  if (!C || !C.teams.length) return;
+  var btn = document.getElementById("compareSaveImg");
+  if (btn) { btn.disabled = true; btn.textContent = "Making image…"; }
+  var done = function() { if (btn) { btn.disabled = false; btn.textContent = "📷 Save as image"; } };
+  var lists = C.teams.map(function(t) {
+    return [getTopGames(t.team_abbr, "wins", 3), getTopRoadWins(t.team_abbr, 3), getTopGames(t.team_abbr, "losses", 3)];
+  });
+  var need = {};
+  C.teams.forEach(function(t, i) {
+    need[t.team_abbr] = 1;
+    lists[i].forEach(function(l) { l.forEach(function(g) { if (g.opp_team_abbr) need[g.opp_team_abbr] = 1; }); });
+  });
+  var logos = {};
+  Promise.all([bracketLoadImg("grantley_cbb.png")].concat(Object.keys(need).map(function(a) {
+    return bracketLoadImg(ppLogoUrl(a)).then(function(im) { logos[a] = im; });
+  }))).then(function(res) {
+    var canvas = compareDraw(C, lists, logos, res[0]);
+    canvas.toBlob(function(blob) {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "grantley-cbb-" + C.teams.map(function(t) { return String(t.team_abbr).toLowerCase(); }).join("-vs-") +
+                   "-" + new Date().toISOString().slice(0, 10) + ".png";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      done();
+    }, "image/png");
+  }).catch(done);
+}
+function compareDraw(C, lists, logos, brand) {
+  var SC = 2, PAD = 22, LABEL_W = 170, ROW = 50, HAN_ROW = 72, SEC = 34, GROW = 36, TITLE_H = 96, HEAD_H = 132, FOOT_H = 74;
+  var INK = "#16202e", DIM = "#6b7686", LINE = "#d5dbe3", SEC_BG = "#e9edf3", ALT = "#f6f8fb", NAVY = "#0c1f44", ORANGE = "#e8742a";
+  var QC = { 1: "#a87400", 2: "#1f5fd1", 3: "#2e8b57", 4: "#7a8494" };
+  var FONT = '"Segoe UI", Helvetica, Arial, sans-serif';
+  var teams = C.teams, n = teams.length;
+  var cv = document.createElement("canvas"), ctx = cv.getContext("2d");
+  var font = function(w, px) { ctx.font = w + " " + px + "px " + FONT; };
+  var short = function(a, fb) { return _logoMap[a] || fb || a || "–"; };
+  var fit = function(s, maxW) {   /* trim with an ellipsis to fit maxW in the current font */
+    if (ctx.measureText(s).width <= maxW) return s;
+    while (s.length > 1 && ctx.measureText(s + "…").width > maxW) s = s.slice(0, -1);
+    return s + "…";
+  };
+  var rankRow = function(label, key, dec) { return { label: label, key: key, rank: true, dec: dec }; };
+  var quadRow = function(label, tag, q) { return { label: label, key: tag + "_record", han: tag, q: q }; };
+  var ROWS = [
+    { sec: "RESULTS-BASED" }, rankRow("NET", "_NET"), rankRow("KPI", "_KPI"), rankRow("SOR", "_SOR"), rankRow("WAB", "_WAB"), rankRow("Res Avg", "_resAvg", 1),
+    { sec: "PREDICTIVE" }, rankRow("BPI", "_BPI"), rankRow("KenPom", "_POM"), rankRow("T-Rank", "_TRK"), rankRow("Pred Avg", "_predAvg", 1),
+    { sec: "STRENGTH OF SCHEDULE" }, rankRow("SOS", "_SOS"), rankRow("NC SOS", "_NC_SOS"),
+    { sec: "QUADRANT RECORDS" }, quadRow("Q1A", "q1a", 1), quadRow("Q1", "q1", 1), quadRow("Q2", "q2", 2), quadRow("Q1+Q2", "q12", 1), quadRow("Q3", "q3", 3), quadRow("Q4", "q4", 4),
+    { sec: "BEST WINS", games: 0 }, { sec: "BEST ROAD WINS", games: 1 }, { sec: "WORST LOSSES", games: 2 }
+  ];
+  /* rank rows no team has (official SOS before a source): out, and a section left empty with them */
+  ROWS = ROWS.filter(function(r) { return !r.rank || teams.some(function(t) { return t[r.key] != null; }); });
+  ROWS = ROWS.filter(function(r, i) { return !r.sec || r.games != null || (ROWS[i + 1] && !ROWS[i + 1].sec); });
+  var gameBits = function(g) {
+    var loc = g.homeAway === "away" ? "at" : g.homeAway === "home" ? "vs" : "vs (N)";
+    return { pre: loc + " #" + NET_RANKS[g.opp_team_abbr], name: short(g.opp_team_abbr, g.opp_team_displayName), q: netQuadOf(g) };
+  };
+  /* column width: the longest team name or game line, within 260-390px */
+  var colW = 260;
+  teams.forEach(function(t, i) {
+    font("700", 26); colW = Math.max(colW, ctx.measureText(short(t.team_abbr, t.team_displayName)).width + 28);
+    lists[i].forEach(function(l) { l.forEach(function(g) {
+      var b = gameBits(g); font("700", 19); var w = ctx.measureText(b.pre).width; font("600", 20);
+      colW = Math.max(colW, w + 8 + 24 + 8 + ctx.measureText(b.name).width + 24);
+    }); });
+  });
+  colW = Math.min(Math.ceil(colW), 390);
+  var rowH = function(r) {
+    if (r.games != null) return SEC + Math.max(1, Math.max.apply(null, lists.map(function(l) { return l[r.games].length; }))) * GROW + 12;
+    if (r.sec) return SEC;
+    return r.han && compareShowHAN ? HAN_ROW : ROW;
+  };
+  var bodyH = ROWS.reduce(function(s, r) { return s + rowH(r); }, 0);
+  var W = PAD * 2 + LABEL_W + n * colW, H = TITLE_H + HEAD_H + bodyH + FOOT_H + PAD;
+  W = Math.max(W, 640);
+  var X0 = PAD + LABEL_W + Math.max(0, (W - PAD * 2 - LABEL_W - n * colW) / 2);   /* team columns, centered if the title is wider */
+  var cx = function(i) { return X0 + i * colW + colW / 2; };
+  cv.width = W * SC; cv.height = H * SC;
+  ctx.scale(SC, SC);
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = "alphabetic";
+  /* title bar: the logo (navy, like the bar), "Team Comparison", the season / date and how current the data is */
+  var barBg = NAVY;
+  if (brand) {   /* the bar in the logo's own navy, so the logo blends in */
+    try {
+      var pc = document.createElement("canvas"); pc.width = pc.height = 1;
+      var pctx = pc.getContext("2d"); pctx.drawImage(brand, 2, 2, 1, 1, 0, 0, 1, 1);
+      var px = pctx.getImageData(0, 0, 1, 1).data; barBg = "rgb(" + px[0] + "," + px[1] + "," + px[2] + ")";
+    } catch (e) {}
+  }
+  ctx.fillStyle = barBg; ctx.fillRect(0, 0, W, TITLE_H);
+  if (brand) ctx.drawImage(brand, PAD - 6, 6, TITLE_H - 12, TITLE_H - 12);
+  var tx = PAD + TITLE_H - 6;
+  ctx.textAlign = "left";
+  font("800", 33); ctx.fillStyle = "#ffffff"; ctx.fillText("Team Comparison", tx, 46);
+  var sea = Number(getSeason()), cur = String(sea) === String(DEFAULT_SEASON);
+  var ds = cur ? ((document.getElementById("dataStatus") || {}).textContent || "").match(/(?:All data|Data) through .*/) : null;
+  font("600", 18); ctx.fillStyle = ORANGE;
+  ctx.fillText(fit((sea - 1) + "-" + String(sea).slice(2) + " · official NCAA team sheet metrics", W - tx - PAD - 10), tx, 74);
+  ctx.textAlign = "right"; ctx.fillStyle = "#c9d3e3";
+  font("600", 17);
+  if (cur) ctx.fillText(new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), W - PAD, 44);
+  if (ds) { font("400", 15); ctx.fillText(ds[0].replace(/^All data/, "Data"), W - PAD, 70); }
+  /* team headers: logo, name, conference and record */
+  var y = TITLE_H;
+  teams.forEach(function(t, i) {
+    var x = cx(i), lg = logos[t.team_abbr];
+    if (lg) ctx.drawImage(lg, x - 32, y + 12, 64, 64);
+    ctx.textAlign = "center";
+    font("700", 26); ctx.fillStyle = INK; ctx.fillText(fit(short(t.team_abbr, t.team_displayName), colW - 16), x, y + 104);
+    font("400", 17); ctx.fillStyle = DIM;
+    ctx.fillText(fit([t.conference, t.record].filter(Boolean).join(" · "), colW - 16), x, y + 124);
+  });
+  y += HEAD_H;
+  ctx.strokeStyle = NAVY; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
+  /* the rows */
+  var zebra = 0, bodyTop = y;
+  ROWS.forEach(function(r) {
+    var h = rowH(r);
+    if (r.sec) {
+      ctx.fillStyle = SEC_BG; ctx.fillRect(PAD, y, W - PAD * 2, SEC);
+      ctx.textAlign = "left"; font("800", 15); ctx.fillStyle = NAVY;
+      ctx.fillText(r.sec, PAD + 10, y + 23);
+      zebra = 0;
+      if (r.games != null) {
+        teams.forEach(function(t, i) {
+          var gl = lists[i][r.games], gy = y + SEC + 6, left = X0 + i * colW + 12;
+          if (!gl.length) {
+            ctx.textAlign = "center"; font("italic 400", 18); ctx.fillStyle = DIM;
+            ctx.fillText(Object.keys(NET_RANKS).length ? "None" : "After the first NET release", cx(i), gy + 25);
+            return;
+          }
+          gl.forEach(function(g, k) {
+            var b = gameBits(g), ly = gy + k * GROW;
+            ctx.textAlign = "left";
+            font("700", 19); ctx.fillStyle = QC[b.q] || DIM; ctx.fillText(b.pre, left, ly + 25);
+            var nx = left + ctx.measureText(b.pre).width + 8;
+            var lg = logos[g.opp_team_abbr];
+            if (lg) { ctx.drawImage(lg, nx, ly + 5, 24, 24); nx += 32; }
+            font("600", 20); ctx.fillStyle = INK; ctx.fillText(fit(b.name, X0 + (i + 1) * colW - 10 - nx), nx, ly + 25);
+          });
+        });
+      }
+      y += h;
+      return;
+    }
+    if (zebra++ % 2 === 1) { ctx.fillStyle = ALT; ctx.fillRect(PAD, y, W - PAD * 2, h); }
+    ctx.textAlign = "left"; font("700", 20); ctx.fillStyle = r.q ? QC[r.q] : INK;
+    ctx.fillText(r.label, PAD + 12, y + 33);
+    teams.forEach(function(t, i) {
+      var x = cx(i), v = t[r.key];
+      ctx.textAlign = "center";
+      if (r.rank) {
+        var txt = v == null ? "–" : r.dec ? v.toFixed(r.dec) : String(v);
+        var bg = v != null ? sheetsRankHeat(v, C.nSheets) : "";
+        var bw = 104, bx = x - bw / 2, by = y + 5, bh = h - 10;
+        if (bg) { ctx.fillStyle = bg; ctx.fillRect(bx, by, bw, bh); }
+        var best = n > 1 && v != null && C.bestVals[r.key] === v;
+        if (best) { ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh); }
+        font(best ? "800" : "600", 27); ctx.fillStyle = v == null ? DIM : INK;
+        ctx.fillText(txt, x, y + 35);
+      } else {
+        font("700", 27); ctx.fillStyle = INK;
+        ctx.fillText(v || "0-0", x, y + 35);
+        if (compareShowHAN) {
+          font("400", 16); ctx.fillStyle = DIM;
+          ctx.fillText(["home", "away", "neutral"].map(function(loc, k) {
+            return ["H", "A", "N"][k] + " " + (t["_han_" + r.han + "_" + loc] || "0-0");
+          }).join("  ·  "), x, y + 60);
+        }
+      }
+    });
+    y += h;
+  });
+  /* column lines, and the frame */
+  ctx.strokeStyle = LINE; ctx.lineWidth = 1;
+  for (var i = 0; i <= n; i++) {
+    var lx = Math.round(X0 + i * colW) + 0.5;
+    if (i === 0 || i === n) continue;
+    ctx.beginPath(); ctx.moveTo(lx, TITLE_H + 10); ctx.lineTo(lx, y); ctx.stroke();
+  }
+  ctx.strokeStyle = NAVY; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
+  /* footer */
+  ctx.textAlign = "left"; font("400", 15); ctx.fillStyle = DIM;
+  ctx.fillText(fit("Ranks shaded green (top) to red · best in each row boxed", W - PAD * 2 - 300), PAD, y + 30);
+  ctx.fillText(fit("Games: the opponent's NET rank, colored by quadrant", W - PAD * 2 - 300), PAD, y + 52);
+  ctx.textAlign = "right"; font("700", 16); ctx.fillStyle = NAVY;
+  ctx.fillText("grantleycbb.github.io/cbb-rankings", W - PAD, y + 42);
+  return cv;
 }
 
 /* autocomplete */
