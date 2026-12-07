@@ -1817,6 +1817,7 @@ footer {
         </div>
         <button class="compare-toggle" id="bracketSaveImg" style="margin-left:auto" onclick="bracketSaveImage()" title="Download this bracket as a PNG image, for sharing">📷 Save as image</button>
         <button class="compare-toggle" id="bracketShowFull" style="display:none" onclick="toggleFullBracket()" title="The projected field placed into regions and first-/second-round sites by the NCAA's bracketing principles">🗺️ Show bracket</button>
+        <button class="compare-toggle" id="bracketSaveFull" style="display:none" onclick="fullBracketSaveImage()" title="Download the full projected bracket as a PNG image, for sharing">📷 Save bracket image</button>
       </div>
       <p class="pre-note" id="bracketNote" style="display:none"></p>
       <div id="fullBracketWrap" style="display:none;overflow-x:auto;border:1px solid var(--border);border-radius:8px;background:#fff;margin-bottom:14px"></div>
@@ -3487,6 +3488,59 @@ function updateFullBracket() {
     if (svg) { svg.style.width = "100%"; svg.style.minWidth = "900px"; svg.style.height = "auto"; svg.style.display = "block"; }
   }
   wrap.style.display = ok && fullBracketOpen ? "" : "none";
+  var sv = document.getElementById("bracketSaveFull");
+  if (sv) sv.style.display = ok && fullBracketOpen ? "" : "none";
+}
+/* The full bracket as a PNG: the SVG with its logos inlined (an SVG drawn as an image can't
+   load outside files), drawn on a canvas at 2x for sharp text */
+function fullBracketSaveImage() {
+  if (!FULL_BRACKET.svg) return;
+  var btn = document.getElementById("bracketSaveFull");
+  if (btn) { btn.disabled = true; btn.textContent = "Making image…"; }
+  var done = function() { if (btn) { btn.disabled = false; btn.textContent = "📷 Save bracket image"; } };
+  var doc = new DOMParser().parseFromString(FULL_BRACKET.svg, "image/svg+xml");
+  var svg = doc.documentElement, imgs = Array.prototype.slice.call(svg.getElementsByTagName("image"));
+  var href = function(el) { return el.getAttribute("href") || el.getAttributeNS("http://www.w3.org/1999/xlink", "href"); };
+  var urls = {};
+  imgs.forEach(function(el) { var h = href(el); if (h && h.indexOf("data:") !== 0) urls[h] = null; });
+  Promise.all(Object.keys(urls).map(function(u) {
+    return fetch(u).then(function(r) { return r.ok ? r.blob() : null; }).then(function(b) {
+      if (!b) return;
+      return new Promise(function(res) {
+        var fr = new FileReader();
+        fr.onload = function() { urls[u] = fr.result; res(); };
+        fr.onerror = function() { res(); };
+        fr.readAsDataURL(b);
+      });
+    }).catch(function() {});
+  })).then(function() {
+    imgs.forEach(function(el) {
+      var h = href(el);
+      if (urls[h]) el.setAttribute("href", urls[h]);
+      else if (h && h.indexOf("data:") !== 0) el.parentNode.removeChild(el);   /* a missing logo: leave it out */
+    });
+    var W = +svg.getAttribute("width") || 1966, H = +svg.getAttribute("height") || 1726, SC = 2;
+    var url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" }));
+    var im = new Image();
+    im.onload = function() {
+      var cv = document.createElement("canvas");
+      cv.width = W * SC; cv.height = H * SC;
+      var ctx = cv.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(im, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function(blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "grantley-cbb-ncaa-bracket-" + new Date().toISOString().slice(0, 10) + ".png";
+        document.body.appendChild(a); a.click();
+        setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        done();
+      }, "image/png");
+    };
+    im.onerror = function() { URL.revokeObjectURL(url); done(); };
+    im.src = url;
+  }).catch(done);
 }
 function toggleFullBracket() {
   fullBracketOpen = !fullBracketOpen;
@@ -7086,12 +7140,19 @@ function tpOutlookDraw(o, logos, brand) {
   }
   tiles.push(["MAKE THE FIELD", tpOutlookPct(sim.any_pct), "at-large " + tpOutlookPct(sim.make_pct) + " · auto bid " + tpOutlookPct(sim.aq_pct)]);
   tiles.push(["PROJECTED RECORD", o.pw + "-" + o.pl, o.n ? o.n + " regular-season games left" : "regular season done"]);
-  if (o.metric !== "make") {
+  if (o.metric !== "make" && o.metric !== "any") {
     var top4 = [1, 2, 3, 4].reduce(function(s, k) { return s + (sim["seed_" + k + "_pct"] || 0); }, 0);
     tiles.push(["1-SEED ODDS", tpOutlookPct(sim.seed_1_pct), "top-4 seed " + tpOutlookPct(top4)]);
   } else {
-    tiles.push(["SEED IF IN", sim.avg_seed_if_in != null ? sim.avg_seed_if_in.toFixed(1) : "–",
-                sim.most_likely_seed ? "most likely " + sim.most_likely_seed + " seed" : ""]);
+    /* the seed range if it gets in: the middle 80% of seeds (10th-90th percentile), and the median */
+    var inP = 0, cum = 0, q = {};
+    for (var sd = 1; sd <= 16; sd++) inP += sim["seed_" + sd + "_pct"] || 0;
+    if (inP > 0) for (var sd2 = 1; sd2 <= 16; sd2++) {
+      cum += (sim["seed_" + sd2 + "_pct"] || 0) / inP;
+      [[0.1, "lo"], [0.5, "med"], [0.9, "hi"]].forEach(function(p) { if (q[p[1]] == null && cum >= p[0] - 1e-9) q[p[1]] = sd2; });
+    }
+    tiles.push(["SEED RANGE IF IN", q.lo == null ? "–" : q.lo === q.hi ? String(q.lo) : q.lo + "–" + q.hi,
+                q.med != null ? "median " + q.med + " seed · middle 80%" : ""]);
   }
   var tw = (W - PAD * 2 - 3 * 16) / 4;
   tiles.forEach(function(tl, i) {
