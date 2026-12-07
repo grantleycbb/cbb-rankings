@@ -1460,6 +1460,10 @@ footer {
 
     <!-- Overview sub-panel -->
     <div class="tp-sub" id="tpSubOverview" style="display:none;">
+      <div id="tpOutlookBar" style="display:none;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+        <button class="compare-toggle" id="tpOutlookBtn" onclick="tpOutlookOpen()">🏀 Show Tournament Outlook</button>
+        <span style="font-size:.78rem;color:var(--text-dim)">Odds, team sheet, quadrants, path to the field and today's rooting guide in one shareable image</span>
+      </div>
       <div id="tpPreseason" style="display:none;margin-bottom:20px;"></div>
       <div id="tpSummaryCards" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;"></div>
       <!-- left: the whole schedule (played games, then upcoming) | right: roster,
@@ -1812,8 +1816,10 @@ footer {
           <button class="bk-mode" data-mode="today">If the season ended today</button>
         </div>
         <button class="compare-toggle" id="bracketSaveImg" style="margin-left:auto" onclick="bracketSaveImage()" title="Download this bracket as a PNG image, for sharing">📷 Save as image</button>
+        <button class="compare-toggle" id="bracketShowFull" style="display:none" onclick="toggleFullBracket()" title="The projected field placed into regions and first-/second-round sites by the NCAA's bracketing principles">🗺️ Show bracket</button>
       </div>
       <p class="pre-note" id="bracketNote" style="display:none"></p>
+      <div id="fullBracketWrap" style="display:none;overflow-x:auto;border:1px solid var(--border);border-radius:8px;background:#fff;margin-bottom:14px"></div>
       <div class="bracket-grid" id="bracketGrid"></div>
       <div class="bubble-section playin-section" id="playinSection"></div>
       <div class="bubble-section" id="bubbleSection"></div>
@@ -2423,7 +2429,7 @@ fetch(dataUrl("data.json"))
 
 fetch(dataUrl("sim_results.json"))
   .then(function(r){ return r.json(); })
-  .then(function(d){ SIM = {}; d.forEach(function(t){ t.seed_13_plus = (t.seed_13_pct||0)+(t.seed_14_pct||0)+(t.seed_15_pct||0)+(t.seed_16_pct||0); SIM[t.team_abbr] = t; }); tryRenderDashboard(); if (activePage === "bubble") renderBubbleGames(); })
+  .then(function(d){ SIM = {}; d.forEach(function(t){ t.seed_13_plus = (t.seed_13_pct||0)+(t.seed_14_pct||0)+(t.seed_15_pct||0)+(t.seed_16_pct||0); SIM[t.team_abbr] = t; }); tpOutlookUpdateBtn(); tryRenderDashboard(); if (activePage === "bubble") renderBubbleGames(); })
   .catch(function(){});
 
 /* games.min.json: games.json column-oriented ({cols, teams: {abbr: [[...]]}},
@@ -3449,9 +3455,48 @@ function bracketView(mode) {
                                   seed: t.proj_seed_score != null ? t.proj_seed_score : t.seed });
   });
 }
+/* ---- Show bracket: the projected Selection Sunday field placed into regions, pods and
+   sites by the NCAA's bracketing principles -- a picture (SVG) built with the site data
+   (build_ncaa_bracket.py -> data/<season>/ncaa_bracket.svg). Only in the projected mode, and
+   only when the file is there (the current season, once the projected field is complete). */
+var FULL_BRACKET = { season: null, svg: null, loading: false, show: false };
+var fullBracketOpen = false;
+function updateFullBracket() {
+  var btn = document.getElementById("bracketShowFull"), wrap = document.getElementById("fullBracketWrap");
+  if (!btn || !wrap) return;
+  var season = getSeason();
+  if (FULL_BRACKET.season !== season) {
+    FULL_BRACKET = { season: season, svg: null, loading: true, show: FULL_BRACKET.show };
+    wrap.innerHTML = "";
+    fetch(dataUrl("ncaa_bracket.svg"))
+      .then(function(r) { return r.ok ? r.text() : null; })
+      .catch(function() { return null; })
+      .then(function(t) {
+        if (FULL_BRACKET.season !== season) return;
+        FULL_BRACKET.svg = t && t.indexOf("<svg") === 0 ? t : null;
+        FULL_BRACKET.loading = false;
+        updateFullBracket();
+      });
+  }
+  var ok = FULL_BRACKET.show && FULL_BRACKET.svg;
+  btn.style.display = ok ? "" : "none";
+  btn.textContent = fullBracketOpen ? "✕ Hide bracket" : "🗺️ Show bracket";
+  if (ok && fullBracketOpen && !wrap.firstChild) {
+    wrap.innerHTML = FULL_BRACKET.svg;
+    var svg = wrap.querySelector("svg");
+    if (svg) { svg.style.width = "100%"; svg.style.minWidth = "900px"; svg.style.height = "auto"; svg.style.display = "block"; }
+  }
+  wrap.style.display = ok && fullBracketOpen ? "" : "none";
+}
+function toggleFullBracket() {
+  fullBracketOpen = !fullBracketOpen;
+  updateFullBracket();
+}
 function renderBracket() {
   var pre = isPreseason();
   var hasTwo = !pre && DATA.some(function(t){ return t.today_bracket !== undefined; });
+  FULL_BRACKET.show = hasTwo && bracketMode === "proj";
+  updateFullBracket();
   var bar = document.getElementById("bracketModeBar");
   bar.style.display = hasTwo ? "flex" : "none";
   bar.querySelectorAll(".bk-mode").forEach(function(b) {
@@ -6853,8 +6898,430 @@ function tpRenderMiniRoster() {
 }
 
 /* ---- Overview ---- */
+/* ---- Tournament Outlook card (team overview: "Show Tournament Outlook") ----
+   Everything about a team's NCAA tournament chances in one picture, sized for sharing
+   (portrait, so it fills a phone when tapped): status, projected seed (and its spot in
+   the projected bracket), odds to make the field, projected record, seed odds, the team
+   sheet ranks, quadrant records (and games left in each), best wins / worst losses, the
+   Path to the Field (or seed by record for teams already in), the next games and what
+   they're worth, and today's rooting guide. Current season, in season only. */
+var NCAA_BRACKET = null;   /* ncaa_bracket.json (build_ncaa_bracket.py): regions and sites */
+var TP_OUTLOOK_CANVAS = null;
+function tpOutlookAvailable(abbr) {
+  return !!abbr && String(getSeason()) === String(DEFAULT_SEASON) && !isPreseason() && !!SIM[abbr];
+}
+function tpOutlookUpdateBtn() {
+  var bar = document.getElementById("tpOutlookBar");
+  if (bar) bar.style.display = tpOutlookAvailable(tpSelectedTeam) ? "flex" : "none";
+}
+function tpOutlookPct(v) {
+  if (v == null) return "–";
+  return v >= 99.5 && v < 100 ? ">99%" : v > 0 && v < 0.5 ? "<1%" : Math.round(v) + "%";
+}
+function tpOutlookData(abbr) {
+  var info = {}; DATA.forEach(function(t) { info[t.team_abbr] = t; });
+  var t = info[abbr] || {}, sim = SIM[abbr] || {};
+  var sh = {}; SHEETS_DATA.forEach(function(s) { if (s.team_abbr === abbr) sh = s; });
+  var rec = String(t.record || "0-0").split("-"), W = +rec[0] || 0, L = +rec[1] || 0;
+  var now = new Date(), today = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
+  var sched = (SCHEDULE_RAW[abbr] || []).filter(function(g) { return g.date >= today; }).sort(function(a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  var bg = sim.by_game || {};
+  var expW = 0;
+  sched.forEach(function(g) { var b = bg[String(g.game_id)]; expW += b ? b[0] : (info[g.opp_abbr] ? 0.5 : 1); });
+  var pw = Math.round(W + expW), pl = W + L + sched.length - pw;
+  /* quadrant records, and the games left in each (by today's NET) */
+  var qr = netQuadRecords(abbr), left = { q1a: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
+  sched.forEach(function(g) {
+    var loc = g.neutralSite ? "neutral" : g.homeAway, r = NET_RANKS[g.opp_abbr];
+    if (r == null) { if (!info[g.opp_abbr]) left[4]++; return; }
+    left[getOfficialQuad(loc, r)]++;
+    if (isQ1A(loc, r)) left.q1a++;
+  });
+  /* the projected bracket: region, seed and first-round site (or the Opening Round) */
+  var spot = null;
+  if (NCAA_BRACKET && NCAA_BRACKET.regions) {
+    var POD = { 1: 1, 16: 1, 8: 1, 9: 1, 4: 4, 13: 4, 5: 4, 12: 4, 3: 3, 14: 3, 6: 3, 11: 3, 2: 2, 15: 2, 7: 2, 10: 2 };
+    Object.keys(NCAA_BRACKET.regions).forEach(function(r) {
+      Object.keys(NCAA_BRACKET.regions[r]).forEach(function(s) {
+        var slot = NCAA_BRACKET.regions[r][s];
+        if (slot.indexOf(abbr) < 0) return;
+        spot = { region: r, seed: +s, site: NCAA_BRACKET.pod_sites[r + " " + POD[+s]], playin: slot.length > 1 };
+        (NCAA_BRACKET.opening_round || []).forEach(function(g) { if (g.teams.indexOf(abbr) >= 0) spot.orSite = g.site; });
+      });
+    });
+  }
+  var metric = (sim.rooting && sim.rooting.metric) || (sim.make_pct >= 95 ? "one" : "make");
+  /* a team whose chances are all automatic bid: show odds to make the field (any bid) */
+  if (metric === "make" && (sim.make_pct || 0) < 3 && (sim.aq_pct || 0) > (sim.make_pct || 0)) metric = "any";
+  var status = [[95, "LOCK", "#1f8a4c"], [75, "LIKELY IN", "#4a9e3f"], [50, "LEANING IN", "#c99a06"],
+                [20, "LEANING OUT", "#e8742a"], [-1, "LONG SHOT", "#c0392b"]].filter(function(s) { return (sim.any_pct || 0) >= s[0]; })[0];
+  var sbl = sim.seed_by_losses || [], rg = sbl.length ? tpSimRange(sbl) : null;
+  return {
+    abbr: abbr, t: t, sim: sim, sh: sh, W: W, L: L, n: sched.length, pw: pw, pl: pl, expW: expW,
+    qr: qr, left: left, spot: spot, metric: metric, status: status, rg: rg,
+    nSheets: SHEETS_DATA.length || 1,
+    wins: getTopGames(abbr, "wins", 3), losses: getTopGames(abbr, "losses", 3),
+    next: sched.slice(0, 3), root: (sim.rooting && sim.rooting.games || []).slice(0, 4), info: info
+  };
+}
+/* Path to the Field, compact: the at-large bands (as on Tournament Outlook) for teams in
+   doubt, or the average seed by rest-of-season record for teams already in */
+function tpOutlookPath(o) {
+  var sbl = o.sim.seed_by_losses || [], rg = o.rg, n = o.n;
+  if (!sbl.length || !n || !rg) return null;
+  var known = sbl.filter(function(b) { return b.sims >= rg.minSims; }).sort(function(a, b) { return a.losses - b.losses; });
+  if (!known.length) return null;
+  var rest = function(L) { return (n - L) + "-" + L; }, fin = function(L) { return (o.W + n - L) + "-" + (o.L + L); };
+  if (o.metric !== "make") {
+    var any = o.metric === "any";
+    var mid = Math.round(n - o.expW), rows = known.filter(function(b) { return b.losses >= mid - 2 && b.losses <= mid + 3; });
+    if (rows.length < 3) rows = known.slice(0, 6);
+    return { mode: "seed", rows: rows.slice(0, 6).map(function(b) {
+      return { a: rest(b.losses), b: fin(b.losses), likely: b.losses === mid,
+               c: any ? tpOutlookPct(b.any_pct) : b.avg_seed != null ? b.avg_seed.toFixed(2) : "–" };
+    }), any: any };
+  }
+  var mono = [], run = 101;
+  known.forEach(function(b) { run = Math.min(run, b.make_pct); mono.push({ L: Math.min(b.losses, n), make: run }); });
+  var bands = [{ label: "Lock", lo: 95, hi: 101 }, { label: "Likely in", lo: 75, hi: 95 }, { label: "Leaning in", lo: 50, hi: 75 },
+               { label: "Leaning out", lo: 20, hi: 50 }, { label: "Long shot", lo: -1, hi: 20 }];
+  var first = -1, last = -1;
+  bands.forEach(function(t, i) {
+    t.ms = mono.filter(function(m) { var v = Math.round(m.make); return v >= t.lo && v < t.hi; });
+    if (t.ms.length) { if (first < 0) first = i; last = i; }
+  });
+  var bestKnown = rg.lo === 0, worstKnown = Math.min(rg.hi, n) >= n;
+  return { mode: "make", rows: bands.map(function(t, i) {
+    if (!t.ms.length) return { label: t.label, a: i < first ? (bestKnown ? "out of reach" : "too unlikely to project") : "–", b: "", c: "", dim: true };
+    var best = t.ms[0], worst = t.ms[t.ms.length - 1];
+    var orBetter = i === first && (i === 0 || bestKnown), orWorse = i === last && (i === bands.length - 1 || worstKnown);
+    var a;
+    if (orBetter && orWorse) a = "any record";
+    else if (orBetter) a = rest(worst.L) + " or better";
+    else if (orWorse) a = rest(best.L) + " or worse";
+    else a = best.L === worst.L ? rest(best.L) : rest(worst.L) + " to " + rest(best.L);
+    var hi = best.make, lo = worst.make;
+    return { label: t.label, a: a, b: orBetter && orWorse ? "" : "final " + (orWorse ? fin(best.L) : fin(worst.L)) + (orBetter ? "+" : orWorse ? " or worse" : ""),
+             c: Math.round(lo) === Math.round(hi) ? Math.round(hi) + "%" : Math.round(lo) + "-" + Math.round(hi) + "%" };
+  }) };
+}
+function tpOutlookDraw(o, logos, brand) {
+  var SC = 2, W = 1200, PAD = 28, GAP = 24, COLW = (W - PAD * 2 - GAP) / 2;
+  var INK = "#16202e", DIM = "#6b7686", LINE = "#d5dbe3", SEC_BG = "#e9edf3", ALT = "#f6f8fb", NAVY = "#0c1f44", ORANGE = "#e8742a";
+  var QC = { 1: "#a87400", 2: "#1f5fd1", 3: "#2e8b57", 4: "#7a8494" };
+  var FONT = '"Segoe UI", Helvetica, Arial, sans-serif';
+  var cv = document.createElement("canvas"), ctx = cv.getContext("2d");
+  cv.width = W * SC; cv.height = 3600 * SC;
+  ctx.scale(SC, SC);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, 3600);
+  var font = function(w, px) { ctx.font = w + " " + px + "px " + FONT; };
+  var short = function(a, fb) { return _logoMap[a] || fb || a || "–"; };
+  var fit = function(s, maxW) {
+    s = String(s);
+    if (ctx.measureText(s).width <= maxW) return s;
+    while (s.length > 1 && ctx.measureText(s + "…").width > maxW) s = s.slice(0, -1);
+    return s + "…";
+  };
+  var text = function(s, x, y, w, px, color, align, maxW) {
+    font(w, px); ctx.fillStyle = color || INK; ctx.textAlign = align || "left";
+    ctx.fillText(maxW ? fit(s, maxW) : s, x, y);
+    return ctx.measureText(s).width;
+  };
+  var round = function(x, y, w, h, r, fill, stroke) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+  };
+  var sec = function(x, y, w, title, sub) {
+    ctx.fillStyle = SEC_BG; ctx.fillRect(x, y, w, 36);
+    text(title, x + 12, y + 25, "800", 16, NAVY);
+    if (sub) text(sub, x + w - 12, y + 25, "400", 14, DIM, "right", w - 40 - ctx.measureText(title).width);
+    return y + 36;
+  };
+  var logo = function(a, x, y, s) { var lg = logos[a]; if (lg) ctx.drawImage(lg, x, y, s, s); return lg ? s + 8 : 0; };
+  var sim = o.sim, t = o.t;
+  var sea = Number(getSeason());
+
+  /* title bar (the logo's navy, as on the comparison image) */
+  var TITLE_H = 92, barBg = NAVY;
+  if (brand) {
+    try {
+      var pc = document.createElement("canvas"); pc.width = pc.height = 1;
+      var pctx = pc.getContext("2d"); pctx.drawImage(brand, 2, 2, 1, 1, 0, 0, 1, 1);
+      var px = pctx.getImageData(0, 0, 1, 1).data; barBg = "rgb(" + px[0] + "," + px[1] + "," + px[2] + ")";
+    } catch (e) {}
+  }
+  ctx.fillStyle = barBg; ctx.fillRect(0, 0, W, TITLE_H);
+  if (brand) ctx.drawImage(brand, PAD - 6, 6, TITLE_H - 12, TITLE_H - 12);
+  var tx = PAD + TITLE_H - 4;
+  text("Tournament Outlook", tx, 46, "800", 33, "#fff");
+  text((sea - 1) + "-" + String(sea).slice(2) + " · NCAA tournament odds, résumé and team sheet", tx, 74, "600", 17, ORANGE);
+  text(new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), W - PAD, 44, "600", 17, "#c9d3e3", "right");
+  var ds = ((document.getElementById("dataStatus") || {}).textContent || "").match(/(?:All data|Data) through [^,.;]*/);
+  if (ds) text(ds[0].replace(/^All data/, "Data"), W - PAD, 70, "400", 15, "#c9d3e3", "right", 360);
+
+  /* the team: logo, name, conference and record; status and NET on the right */
+  var y = TITLE_H + 20;
+  logo(o.abbr, PAD, y, 104);
+  text(short(o.abbr, t.team_displayName), PAD + 124, y + 52, "800", 44, INK, "left", 640);
+  var line2 = [t.conference, o.W + "-" + o.L + (t.conf_record ? " (" + t.conf_record + " conf)" : "")].filter(Boolean).join(" · ");
+  text(line2, PAD + 124, y + 88, "400", 22, DIM, "left", 620);
+  font("800", 22); var sw = ctx.measureText(o.status[1]).width + 36;
+  round(W - PAD - sw, y + 18, sw, 44, 22, o.status[2]);
+  text(o.status[1], W - PAD - sw / 2, y + 48, "800", 22, "#fff", "center");
+  var net = NET_RANKS[o.abbr];
+  if (net != null) text("NET #" + net, W - PAD, y + 92, "700", 22, INK, "right");
+  y += 124;
+
+  /* headline tiles */
+  var tiles = [];
+  var ps = t.proj_seed;
+  if (ps != null && !isNaN(ps)) {
+    var sp = o.spot, sub = sp ? (sp.playin ? "First Four (" + (sp.orSite || "") + ") · " + sp.region : sp.region + " · " + sp.site) : "projected Selection Sunday";
+    tiles.push(["PROJECTED SEED", String(ps), sub]);
+  } else {
+    tiles.push(["PROJECTED SEED", ps === "F4O" ? "Out" : ps === "N4O" ? "Out" : "Out",
+                ps === "F4O" ? "First Four Out" : ps === "N4O" ? "Next Four Out" : "not in the projected field"]);
+  }
+  tiles.push(["MAKE THE FIELD", tpOutlookPct(sim.any_pct), "at-large " + tpOutlookPct(sim.make_pct) + " · auto bid " + tpOutlookPct(sim.aq_pct)]);
+  tiles.push(["PROJECTED RECORD", o.pw + "-" + o.pl, o.n ? o.n + " regular-season games left" : "regular season done"]);
+  if (o.metric !== "make") {
+    var top4 = [1, 2, 3, 4].reduce(function(s, k) { return s + (sim["seed_" + k + "_pct"] || 0); }, 0);
+    tiles.push(["1-SEED ODDS", tpOutlookPct(sim.seed_1_pct), "top-4 seed " + tpOutlookPct(top4)]);
+  } else {
+    tiles.push(["SEED IF IN", sim.avg_seed_if_in != null ? sim.avg_seed_if_in.toFixed(1) : "–",
+                sim.most_likely_seed ? "most likely " + sim.most_likely_seed + " seed" : ""]);
+  }
+  var tw = (W - PAD * 2 - 3 * 16) / 4;
+  tiles.forEach(function(tl, i) {
+    var x = PAD + i * (tw + 16);
+    round(x, y, tw, 132, 10, ALT, LINE);
+    text(tl[0], x + tw / 2, y + 30, "800", 15, DIM, "center");
+    text(tl[1], x + tw / 2, y + 84, "800", 46, INK, "center", tw - 20);
+    text(tl[2], x + tw / 2, y + 115, "400", 16, DIM, "center", tw - 16);
+  });
+  y += 132 + 22;
+
+  /* seed odds */
+  var sims = (sim.seed_by_losses || []).reduce(function(s, b) { return s + (b.sims || 0); }, 0);
+  y = sec(PAD, y, W - PAD * 2, "SEED ODDS", sims ? sims.toLocaleString("en-US") + " simulated seasons" : "");
+  var vals = []; for (var k = 1; k <= 16; k++) vals.push(sim["seed_" + k + "_pct"] || 0);
+  vals.push(sim.out_pct || 0);
+  var maxV = Math.max.apply(null, vals.concat([1])), best = vals.slice(0, 16).indexOf(Math.max.apply(null, vals.slice(0, 16)));
+  var CH = 150, cw = (W - PAD * 2) / 17, base = y + 28 + CH;
+  vals.forEach(function(v, i) {
+    var h = v / maxV * CH, x = PAD + i * cw + 6, bw = cw - 12;
+    ctx.fillStyle = i === 16 ? "#b9c1cc" : i === best ? ORANGE : NAVY;
+    if (h > 0) ctx.fillRect(x, base - h, bw, Math.max(h, 1.5));
+    if (v >= 0.05) text(v.toFixed(1) + "%", x + bw / 2, base - h - 7, "700", 15, i === best ? ORANGE : INK, "center");
+    text(i === 16 ? "Out" : String(i + 1), x + bw / 2, base + 24, "700", 17, i === 16 ? DIM : INK, "center");
+  });
+  ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(PAD, base + 0.5); ctx.lineTo(W - PAD, base + 0.5); ctx.stroke();
+  y = base + 40;
+
+  /* team sheet | quadrants */
+  var xL = PAD, xR = PAD + COLW + GAP, y0 = y;
+  var ys = sec(xL, y, COLW, "TEAM SHEET", "rank among " + o.nSheets + " teams");
+  var grid = [["NET", "NET"], ["SOS", "SOS"], ["NC SOS", "NC_SOS"], ["WAB", "WAB"], ["KPI", "KPI"], ["SOR", "SOR"], ["KenPom", "POM"], ["T-Rank", "TRK"], ["BPI", "BPI"]];
+  var gw = (COLW - 2 * 10) / 3, gh = 80;
+  grid.forEach(function(g, i) {
+    var x = xL + (i % 3) * (gw + 10), gy = ys + 10 + Math.floor(i / 3) * (gh + 10);
+    var v = g[1] === "NET" && o.sh.NET == null ? NET_RANKS[o.abbr] : o.sh[g[1]];
+    var bg = v != null ? sheetsRankHeat(v, o.nSheets) : "";
+    round(x, gy, gw, gh, 8, bg || ALT, bg ? null : LINE);
+    text(g[0], x + gw / 2, gy + 24, "700", 15, INK, "center");
+    text(v == null ? "–" : String(v), x + gw / 2, gy + 64, "800", 32, v == null ? DIM : INK, "center");
+  });
+  var mean = function(ks) { var v = ks.map(function(k) { return o.sh[k]; }).filter(function(x) { return x != null; });
+    return v.length ? (v.reduce(function(s, x) { return s + x; }, 0) / v.length).toFixed(1) : "–"; };
+  var yL = ys + 10 + 3 * (gh + 10) + 18;
+  text("Results avg " + mean(["KPI", "SOR", "WAB"]) + "  ·  Predictive avg " + mean(["BPI", "POM", "TRK"]), xL + COLW / 2, yL, "600", 17, DIM, "center");
+  yL += 10;
+  var yq = sec(xR, y, COLW, "QUADRANT RECORDS", "games left by today's NET");
+  var quads = [["Q1A", "q1a", 1, "q1a"], ["Q1", "q1", 1, 1], ["Q2", "q2", 2, 2], ["Q3", "q3", 3, 3], ["Q4", "q4", 4, 4]];
+  var qh = (yL - yq - 4) / quads.length;
+  quads.forEach(function(q, i) {
+    var qy = yq + i * qh;
+    if (i % 2) { ctx.fillStyle = ALT; ctx.fillRect(xR, qy, COLW, qh); }
+    text(q[0], xR + 16, qy + qh / 2 + 9, "800", 24, QC[q[2]]);
+    text(o.qr[q[1] + "_record"] || "0-0", xR + COLW / 2, qy + qh / 2 + 11, "800", 30, INK, "center");
+    var lf = o.left[q[3]];
+    text(lf ? lf + " left" : "", xR + COLW - 16, qy + qh / 2 + 8, "600", 18, DIM, "right");
+  });
+  y = Math.max(yL, yq + qh * quads.length) + 18;
+
+  /* best wins | worst losses */
+  var gameRow = function(g, x, gy, w, won) {
+    var loc = g.homeAway === "away" ? "at" : g.homeAway === "home" ? "vs" : "vs (N)";
+    var r = NET_RANKS[g.opp_team_abbr], q = netQuadOf(g);
+    var pre = loc + " #" + r;
+    var pw = text(pre, x + 12, gy + 30, "700", 19, QC[q] || DIM);
+    var nx = x + 12 + pw + 10;
+    nx += logo(g.opp_team_abbr, nx, gy + 8, 28);
+    var score = (won ? "W " : "L ") + g.points + "-" + g.opp_pts;
+    font("600", 17); var sw2 = ctx.measureText(score).width;
+    text(short(g.opp_team_abbr, g.opp_team_displayName), nx, gy + 30, "600", 21, INK, "left", x + w - 24 - sw2 - nx);
+    text(score, x + w - 12, gy + 30, "600", 17, DIM, "right");
+  };
+  var yw = sec(xL, y, COLW, "BEST WINS"), yl = sec(xR, y, COLW, "WORST LOSSES");
+  var GR = 46;
+  [[o.wins, xL, yw, true], [o.losses, xR, yl, false]].forEach(function(c) {
+    if (!c[0].length) { text(Object.keys(NET_RANKS).length ? "None" : "After the first NET release", c[1] + COLW / 2, c[2] + 34, "italic 400", 19, DIM, "center"); return; }
+    c[0].forEach(function(g, i) { if (i % 2) { ctx.fillStyle = ALT; ctx.fillRect(c[1], c[2] + i * GR, COLW, GR); } gameRow(g, c[1], c[2] + i * GR, COLW, c[3]); });
+  });
+  y = y + 36 + 3 * GR + 18;
+
+  /* Path to the Field (or seed by record) | next games */
+  var path = tpOutlookPath(o);
+  var yp = sec(xL, y, COLW, path && path.mode === "seed" ? (path.any ? "ODDS BY RECORD" : "SEED BY RECORD") : "PATH TO THE FIELD",
+               path && path.mode === "seed" ? (path.any ? "make the field (incl. auto bid)" : "avg seed, rest of season") : "at-large odds, rest of season");
+  var PR = 50;
+  if (!path) text("No regular-season games left", xL + COLW / 2, yp + 34, "italic 400", 19, DIM, "center");
+  else path.rows.forEach(function(r, i) {
+    var ry = yp + i * PR;
+    if (i % 2) { ctx.fillStyle = ALT; ctx.fillRect(xL, ry, COLW, PR); }
+    if (path.mode === "seed") {
+      text(r.a, xL + 16, ry + 32, "800", 21, r.likely ? ORANGE : INK);
+      text("final " + r.b, xL + 130, ry + 32, "400", 18, DIM);
+      if (!path.any) text("avg seed", xL + COLW - 86, ry + 32, "400", 16, DIM, "right");
+      text(r.c, xL + COLW - 16, ry + 32, "800", 22, INK, "right");
+    } else {
+      text(r.label, xL + 14, ry + 32, "800", 18, INK);
+      text(r.a, xL + 140, ry + 22, r.dim ? "400" : "700", 18, r.dim ? DIM : INK, "left", COLW - 240);
+      if (r.b) text(r.b, xL + 140, ry + 42, "400", 14, DIM, "left", COLW - 240);
+      text(r.c, xL + COLW - 14, ry + 32, "800", 20, INK, "right");
+    }
+  });
+  var yn = sec(xR, y, COLW, "NEXT UP", o.metric === "make" ? "at-large odds if W / L" : o.metric === "any" ? "odds to make the field if W / L" : "avg seed if W / L");
+  var NR = 80, bg = sim.by_game || {};
+  if (!o.next.length) text("No regular-season games left", xR + COLW / 2, yn + 34, "italic 400", 19, DIM, "center");
+  o.next.forEach(function(g, i) {
+    var ny = yn + i * NR, b = bg[String(g.game_id)];
+    if (i % 2) { ctx.fillStyle = ALT; ctx.fillRect(xR, ny, COLW, NR); }
+    var p = String(g.date).split("-"), d = new Date(g.date + "T12:00:00");
+    var when = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()] + " " + (+p[1]) + "/" + (+p[2]);
+    var loc = g.neutralSite ? "vs (N)" : g.homeAway === "away" ? "at" : "vs";
+    var r = NET_RANKS[g.opp_abbr], q = r != null ? getOfficialQuad(g.neutralSite ? "neutral" : g.homeAway, r) : null;
+    var x = xR + 14;
+    x += text(when, x, ny + 32, "600", 16, DIM) + 12;
+    x += text(loc, x, ny + 32, "700", 18, INK) + 8;
+    x += logo(g.opp_abbr, x, ny + 11, 26);
+    font("700", 18); var tagW = r != null ? ctx.measureText("#" + r + " · Q" + q).width + 14 : 0;
+    text(short(g.opp_abbr, g.opp_displayName), x, ny + 32, "600", 20, INK, "left", xR + COLW - 14 - tagW - x);
+    if (r != null) text("#" + r + " · Q" + q, xR + COLW - 14, ny + 32, "700", 18, QC[q] || DIM, "right");
+    var line = b ? "Win " + Math.round(b[0] * 100) + "%" : "";
+    if (b && o.metric === "make" && b[1] != null) line += "  ·  W → " + tpOutlookPct(b[1]) + "   L → " + tpOutlookPct(b[2]);
+    else if (b && o.metric === "any" && b[5] != null) line += "  ·  W → " + tpOutlookPct(b[5]) + "   L → " + tpOutlookPct(b[6]);
+    else if (b && b[3] != null) line += "  ·  W → " + b[3].toFixed(2) + "   L → " + b[4].toFixed(2);
+    if (!b && !o.info[g.opp_abbr]) line = "Non-D1 opponent · not on the team sheet";
+    if (line) text(line, xR + 14, ny + 62, "400", 17, DIM, "left", COLW - 28);
+  });
+  y = Math.max(yp + (path ? path.rows.length : 1) * PR, yn + Math.max(1, o.next.length) * NR) + 18;
+
+  /* today's rooting guide */
+  var rg = sim.rooting;
+  if (rg && o.root.length) {
+    var dt = new Date(rg.date + "T12:00:00"), rp = String(rg.date).split("-");
+    var measure = { make: "at-large odds", one: "1-seed odds", top4: "top-4 seed odds" }[rg.metric] || "odds";
+    y = sec(PAD, y, W - PAD * 2, "ROOTING GUIDE · " + ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][dt.getDay()] + " " + (+rp[1]) + "/" + (+rp[2]),
+            "points of " + measure + " each result is worth");
+    var RW = (W - PAD * 2) / 2, RH = 54;
+    o.root.forEach(function(g, i) {
+      var x = PAD + (i % 2) * RW, ry = y + Math.floor(i / 2) * RH;
+      if (Math.floor(i / 2) % 2) { ctx.fillStyle = ALT; ctx.fillRect(x, ry, RW, RH); }
+      var nm = function(a) { return short(a, o.info[a] && o.info[a].team_displayName); };
+      var cx = x + 14;
+      cx += logo(g["for"], cx, ry + 13, 28);
+      cx += text(nm(g["for"]), cx, ry + 34, "700", 20, INK, "left", RW * 0.36) + 8;
+      cx += text("over", cx, ry + 34, "400", 17, DIM) + 8;
+      cx += logo(g.vs, cx, ry + 13, 28);
+      text(nm(g.vs), cx, ry + 34, "600", 20, INK, "left", x + RW - 80 - cx);
+      text("+" + g.d.toFixed(1), x + RW - 16, ry + 34, "800", 20, "#1f8a4c", "right");
+    });
+    y += Math.ceil(o.root.length / 2) * RH + 18;
+  } else if (rg && rg.date) {
+    var dt2 = new Date(rg.date + "T12:00:00"), rp2 = String(rg.date).split("-");
+    y = sec(PAD, y, W - PAD * 2, "ROOTING GUIDE · " + ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][dt2.getDay()] + " " + (+rp2[1]) + "/" + (+rp2[2]));
+    text("No game today moves " + short(o.abbr, t.team_displayName) + "'s " + (o.metric === "any" ? "tournament odds" : { make: "at-large odds", one: "1-seed odds", top4: "top-4 seed odds" }[rg.metric] || "odds") + " enough to matter",
+         W / 2, y + 36, "italic 400", 19, DIM, "center");
+    y += 60;
+  }
+
+  /* footer */
+  ctx.strokeStyle = NAVY; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
+  text("grantleycbb.github.io/cbb-rankings", PAD, y + 34, "700", 18, NAVY);
+  text("Odds: grantley cbb season simulation · team sheet: NCAA NET, SOS & WAB, KPI, ESPN SOR & BPI, KenPom, T-Rank",
+       W - PAD, y + 34, "400", 14, DIM, "right", W - PAD * 2 - 360);
+  var H = y + 56;
+  var out = document.createElement("canvas");
+  out.width = W * SC; out.height = Math.ceil(H * SC);
+  out.getContext("2d").drawImage(cv, 0, 0);
+  return out;
+}
+function tpOutlookModal(canvas, abbr) {
+  var m = document.getElementById("tpOutlookModal");
+  if (!m) {
+    m = document.createElement("div");
+    m.id = "tpOutlookModal";
+    m.style.cssText = "position:fixed;inset:0;background:rgba(5,10,20,.78);z-index:1000;overflow:auto;padding:24px 12px;display:none";
+    m.innerHTML = '<div style="max-width:820px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px">' +
+      '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">' +
+      '<b style="font-size:.95rem">Tournament Outlook</b>' +
+      '<button class="compare-toggle" id="tpOutlookSave" style="margin-left:auto">📷 Save as image</button>' +
+      '<button class="compare-toggle" id="tpOutlookClose">✕ Close</button></div>' +
+      '<img id="tpOutlookImg" alt="Tournament Outlook" style="width:100%;height:auto;display:block;border-radius:6px"></div>';
+    document.body.appendChild(m);
+    var close = function() { m.style.display = "none"; document.body.style.overflow = ""; };
+    m.addEventListener("click", function(e) { if (e.target === m) close(); });
+    document.getElementById("tpOutlookClose").onclick = close;
+    document.addEventListener("keydown", function(e) { if (e.key === "Escape" && m.style.display !== "none") close(); });
+    document.getElementById("tpOutlookSave").onclick = function() {
+      if (!TP_OUTLOOK_CANVAS) return;
+      TP_OUTLOOK_CANVAS.toBlob(function(blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "grantley-cbb-outlook-" + String(m.dataset.team || "team").replace(/[^A-Za-z0-9]+/g, "-") + "-" + new Date().toISOString().slice(0, 10) + ".png";
+        document.body.appendChild(a); a.click();
+        setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      }, "image/png");
+    };
+  }
+  TP_OUTLOOK_CANVAS = canvas;
+  m.dataset.team = _logoMap[abbr] || abbr;
+  document.getElementById("tpOutlookImg").src = canvas.toDataURL("image/png");
+  m.style.display = "block";
+  document.body.style.overflow = "hidden";
+}
+function tpOutlookOpen() {
+  var abbr = tpSelectedTeam;
+  if (!tpOutlookAvailable(abbr)) return;
+  var btn = document.getElementById("tpOutlookBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Making the outlook…"; }
+  var done = function() { if (btn) { btn.disabled = false; btn.textContent = "🏀 Show Tournament Outlook"; } };
+  var go = function() {
+    var o = tpOutlookData(abbr), need = {};
+    need[o.abbr] = 1;
+    o.wins.concat(o.losses).forEach(function(g) { if (g.opp_team_abbr) need[g.opp_team_abbr] = 1; });
+    o.next.forEach(function(g) { if (g.opp_abbr) need[g.opp_abbr] = 1; });
+    o.root.forEach(function(g) { need[g["for"]] = 1; need[g.vs] = 1; });
+    var logos = {};
+    Promise.all([bracketLoadImg("grantley_cbb.png")].concat(Object.keys(need).map(function(a) {
+      return bracketLoadImg(ppLogoUrl(a)).then(function(im) { logos[a] = im; });
+    }))).then(function(res) {
+      tpOutlookModal(tpOutlookDraw(o, logos, res[0]), abbr);
+      done();
+    }).catch(done);
+  };
+  if (NCAA_BRACKET === null)
+    fetch(dataUrl("ncaa_bracket.json")).then(function(r) { return r.ok ? r.json() : false; })
+      .catch(function() { return false; }).then(function(d) { NCAA_BRACKET = d; go(); });
+  else go();
+}
+
 function tpRenderOverview(wins, losses) {
   tpRenderPreseason();
+  tpOutlookUpdateBtn();
   var qr = tpQuadRecords();
 
   /* Build three card groups */
