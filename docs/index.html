@@ -2498,6 +2498,7 @@ fetch(dataUrl("games.min.json"))
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(d) {
       var el = document.getElementById("dataStatus");
+      if (d && d.sources) DATA_STATUS = d;
       if (!d || !d.sources || !el) return;
       var LONG = { ratings: "Ratings & results", net: "NET, quadrants & WAB", sos: "SOS & NC SOS (NCAA)", espn: "BPI & SOR", sheets: "KPI, KenPom & T-Rank" };
       var SHORT = { ratings: "ratings", net: "NET", sos: "SOS", espn: "BPI/SOR", sheets: "KPI/KP/TRK" };
@@ -7124,6 +7125,15 @@ function tpRenderMiniRoster() {
    Path to the Field (or seed by record for teams already in), the next games and what
    they're worth, and today's rooting guide. Current season, in season only. */
 var NCAA_BRACKET = null;   /* ncaa_bracket.json (build_ncaa_bracket.py): regions and sites */
+var DATA_STATUS = null;    /* data_status.json: the last day of games each source covers */
+/* the last day of games behind a team-sheet column, from data_status.json (null if unknown) */
+function sheetColThrough(col) {
+  var s = (DATA_STATUS && DATA_STATUS.sources) || {};
+  var src = { NET: "net", WAB: "net", SOS: "sos", NC_SOS: "sos", SOR: "espn", BPI: "espn" }[col];
+  if (src) return s[src] && s[src].through || null;
+  var sh = s.sheets || {};
+  return (sh.columns_through && sh.columns_through[col]) || sh.through || null;
+}
 var TP_OUTLOOK_CANVAS = null;
 function tpOutlookAvailable(abbr) {
   return !!abbr && String(getSeason()) === String(DEFAULT_SEASON) && !isPreseason() && !!SIM[abbr];
@@ -7358,10 +7368,22 @@ function tpOutlookDraw(o, logos, brand) {
     text(g[0], x + gw / 2, gy + 24, "700", 15, INK, "center");
     text(v == null ? "–" : String(v), x + gw / 2, gy + 64, "800", 32, v == null ? DIM : INK, "center");
   });
+  var MON3 = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var md = function(iso) { var p = String(iso).split("-"); return MON3[+p[1] - 1] + " " + (+p[2]); };
   var mean = function(ks) { var v = ks.map(function(k) { return o.sh[k]; }).filter(function(x) { return x != null; });
     return v.length ? (v.reduce(function(s, x) { return s + x; }, 0) / v.length).toFixed(1) : "–"; };
   var yL = ys + 10 + 3 * (gh + 10) + 18;
   text("Results avg " + mean(["KPI", "SOR", "WAB"]) + "  ·  Predictive avg " + mean(["BPI", "POM", "TRK"]), xL + COLW / 2, yL, "600", 17, DIM, "center");
+  /* how current each source is: one line, grouped by date, oldest last */
+  var byDate = {};
+  grid.forEach(function(g) { var d = sheetColThrough(g[1]); if (d) (byDate[d] = byDate[d] || []).push(g[0]); });
+  var dates = Object.keys(byDate).sort().reverse();
+  if (dates.length) {
+    yL += 26;
+    var line = dates.length === 1 ? (byDate[dates[0]].length === grid.length ? "All " + grid.length : byDate[dates[0]].join(", ")) + " through " + md(dates[0]) + " games"
+      : "Through: " + dates.map(function(d) { return byDate[d].join(", ") + " " + md(d); }).join("  ·  ");
+    text(line, xL + COLW / 2, yL, "400", 14, DIM, "center", COLW - 8);
+  }
   yL += 10;
   var yq = sec(xR, y, COLW, "QUADRANT RECORDS", "games left by today's NET");
   var quads = [["Q1A", "q1a", 1, "q1a"], ["Q1", "q1", 1, 1], ["Q2", "q2", 2, 2], ["Q3", "q3", 3, 3], ["Q4", "q4", 4, 4]];
