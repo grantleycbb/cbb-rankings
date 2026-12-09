@@ -689,6 +689,25 @@ tr.pre-dim td { color: var(--text-dim); }
    hidden (# repeats the NET; the conference filter stays), the projected seed sits after the
    team name, no logos, short headings, smaller type and padding. */
 #sheetsTable .lbl-short, #sheetsTable .m-seed { display: none; }
+/* The same compact treatment for the other big tables on phones (class m-compact): smaller
+   type and padding, no logos, short headings (.lbl-short), and the columns a table marks
+   m-hide (the conference) left out. Desktop unchanged. */
+.m-compact .lbl-short { display: none; }
+@media (max-width: 768px) {
+  .panel { padding: 14px 8px; }
+  .m-compact { font-size: .68rem; }
+  .m-compact thead th { font-size: .56rem !important; padding: 5px 3px !important; letter-spacing: 0 !important; width: auto !important; }
+  .m-compact tbody td { padding: 5px 3px !important; font-size: .68rem !important; }
+  .m-compact .m-hide { display: none !important; }
+  .m-compact .lbl-full { display: none; }
+  .m-compact .lbl-short { display: inline; }
+  .m-compact .team-cell img, .m-compact .ct-team img { display: none; }
+  .m-compact .ct-strip span { width: 5px !important; height: 10px !important; }
+  .m-compact .ct-team a { display: inline-block; max-width: 92px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+  .m-compact .team-cell a { display: inline-block; max-width: 92px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+  .m-compact .rank-pill { font-size: .5rem; padding: 0 2px; margin-left: 1px; }
+  .m-compact td.game-list-cell { font-size: .6rem !important; }
+}
 @media (max-width: 768px) {
   #panelSheets { padding: 14px 8px; }
   #sheetsTable { font-size: .68rem; }
@@ -1474,7 +1493,7 @@ footer {
       <span class="row-count" id="rowCount"></span>
     </div>
     <div class="table-wrap" style="overflow-x:auto">
-      <table id="mainTable">
+      <table class="m-compact" id="mainTable">
         <thead>
           <tr id="sectionRow" style="display:none"></tr>
           <tr id="headerRow"></tr>
@@ -1716,7 +1735,7 @@ footer {
     </div>
     <div id="playerPagination" style="display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:.8rem;"></div>
     <div style="overflow-x:auto">
-      <table id="playerTable">
+      <table class="m-compact" id="playerTable">
         <thead><tr id="playerHeader"></tr></thead>
         <tbody id="playerTbody"></tbody>
       </table>
@@ -1805,7 +1824,7 @@ footer {
     <!-- Power Rankings sub-view -->
     <div id="confSubPower">
       <div style="overflow-x:auto">
-        <table class="conf-power-table" id="confPowerTable">
+        <table class="conf-power-table m-compact" id="confPowerTable">
           <thead><tr id="confPowerHeader"></tr></thead>
           <tbody id="confPowerTbody"></tbody>
         </table>
@@ -1831,7 +1850,7 @@ footer {
         <button class="compare-toggle" id="confTabAdvDef" data-conf-tab="advDef">Adv Defensive</button>
       </div>
       <div class="table-wrap" style="overflow-x:auto">
-        <table id="confDetailTable">
+        <table class="m-compact" id="confDetailTable">
           <thead id="confDetailThead"></thead>
           <tbody id="confDetailTbody"></tbody>
         </table>
@@ -1881,7 +1900,7 @@ footer {
       </div>
       <div class="so-pins" id="seedOddsPins" style="display:none"></div>
       <div style="overflow-x:auto">
-        <table id="seedOddsTable">
+        <table class="m-compact" id="seedOddsTable">
           <thead><tr id="seedOddsHeader"></tr></thead>
           <tbody id="seedOddsTbody"></tbody>
         </table>
@@ -1901,7 +1920,7 @@ footer {
       <span class="row-count" id="preseasonCount"></span>
     </div>
     <div style="overflow-x:auto">
-      <table id="preseasonTable">
+      <table class="m-compact" id="preseasonTable">
         <thead><tr id="preseasonHeader"></tr></thead>
         <tbody id="preseasonTbody"></tbody>
       </table>
@@ -1937,7 +1956,7 @@ footer {
       <span class="row-count" id="prePlayersCount"></span>
     </div>
     <div style="overflow-x:auto">
-      <table id="prePlayersTable">
+      <table class="m-compact" id="prePlayersTable">
         <thead><tr id="prePlayersHeader"></tr></thead>
         <tbody id="prePlayersTbody"></tbody>
       </table>
@@ -1961,7 +1980,7 @@ footer {
       </div>
       <div class="compare-tags" id="seedHistoryTags"></div>
       <div class="seed-history-table-wrap">
-        <table class="compare-table" id="seedHistoryTable">
+        <table class="compare-table m-compact" id="seedHistoryTable">
           <thead><tr id="seedHistoryHeader"></tr></thead>
           <tbody id="seedHistoryTbody"></tbody>
         </table>
@@ -1984,7 +2003,7 @@ footer {
       <div class="compare-tags" id="compareTags"></div>
       <div class="compare-empty" id="compareEmpty">Search for teams above to compare them side-by-side</div>
       <div style="overflow:visible;padding-bottom:120px;">
-        <table id="compareTable" style="display:none">
+        <table class="m-compact" id="compareTable" style="display:none">
           <thead><tr id="compareHeader"></tr></thead>
           <tbody id="compareTbody"></tbody>
         </table>
@@ -2032,7 +2051,7 @@ footer {
         <span id="gameCountLabel" style="font-size:.75rem;color:var(--text-dim);margin-left:auto;"></span>
       </div>
       <div style="overflow-x:auto">
-        <table id="gamePlayedTable">
+        <table class="m-compact" id="gamePlayedTable">
           <thead><tr id="gamePlayedHeader"></tr></thead>
           <tbody id="gamePlayedTbody"></tbody>
         </table>
@@ -2165,17 +2184,17 @@ footer {
 var RANK_COLS = [
   { key: "_rank",            label: "#",            fmt: function(v){return v;},              align: "center", rankKey: "rank_net" },
   { key: "team_displayName", label: "Team",         fmt: function(v){return v;},              align: "left" },
-  { key: "proj_seed",        label: "Proj Seed",    fmt: function(v){return v != null ? v : "";},        align: "center" },
-  { key: "conference",       label: "Conf",         fmt: function(v){return v != null ? v : "";},        align: "left" },
-  { key: "record",           label: "Record",       fmt: function(v){return v != null ? v : "\u2013";},       align: "center" },
-  { key: "conf_record",      label: "Conf Record",  fmt: function(v){return v != null ? v : "\u2013";},       align: "center" },
-  { key: "streak",           label: "Streak",       fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "streak_num", cls: function(v){ return v && v[0] === "W" ? "net-pos" : v && v[0] === "L" ? "net-neg" : ""; } },
+  { key: "proj_seed",        label: "Proj Seed", short: "Seed", fmt: function(v){return v != null ? v : "";},        align: "center" },
+  { key: "conference",       label: "Conf",         fmt: function(v){return v != null ? v : "";},        align: "left", mHide: true },
+  { key: "record",           label: "Record", short: "Rec", fmt: function(v){return v != null ? v : "\u2013";},       align: "center" },
+  { key: "conf_record",      label: "Conf Record", short: "Conf", fmt: function(v){return v != null ? v : "\u2013";},       align: "center" },
+  { key: "streak",           label: "Streak", short: "Strk", fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "streak_num", cls: function(v){ return v && v[0] === "W" ? "net-pos" : v && v[0] === "L" ? "net-neg" : ""; } },
   { key: "OffEff_srs",       label: "Adj OE",       fmt: function(v){return v != null ? v.toFixed(2) : "\u2013";},  cls: function(v){ return v > 100 ? "eff-good" : v < 100 ? "eff-bad" : ""; }, heat: "high", rank: "rank_off",  sectionStart: true, section: "Efficiency" },
   { key: "DefEff_srs",       label: "Adj DE",       fmt: function(v){return v != null ? v.toFixed(2) : "\u2013";},  cls: function(v){ return v < 100 ? "eff-good" : v > 100 ? "eff-bad" : ""; }, heat: "low",  rank: "rank_def" },
-  { key: "net_srs",          label: "Total AdjE",   fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_net", sectionEnd: true },
+  { key: "net_srs",          label: "Total AdjE", short: "AdjE", fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_net", sectionEnd: true },
   { key: "net_rank",         label: "NET",           fmt: function(v){return v != null ? v : "\u2013";}, align: "center", ascFirst: true, title: "Official NCAA NET ranking", sectionStart: true, section: "Resume" },
   { key: "sos",              label: "SOS",           fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_sos" },
-  { key: "nc_sos",           label: "NC SOS",        fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_nc_sos" },
+  { key: "nc_sos",           label: "NC SOS", short: "NC", fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_nc_sos" },
   { key: "season_wab",       label: "WAB",           fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(1) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_wab" },
   { key: "slct",             label: "SLCT",          fmt: function(v){return v != null ? v.toFixed(2) : "\u2013";},  heat: "high", rank: "rank_slct" },
   { key: "seed",             label: "SEED",          fmt: function(v){return v != null ? v.toFixed(2) : "\u2013";},  heat: "high", rank: "rank_seed", sectionEnd: true }
@@ -2184,9 +2203,9 @@ var RANK_COLS = [
 var QUAD_COLS = [
   { key: "_rank",            label: "#",            fmt: function(v){return v;},              align: "center", rankKey: "rank_wab" },
   { key: "team_displayName", label: "Team",         fmt: function(v){return v;},              align: "left" },
-  { key: "proj_seed",        label: "Proj Seed",    fmt: function(v){return v != null ? v : "";},        align: "center" },
-  { key: "conference",       label: "Conf",         fmt: function(v){return v != null ? v : "";},        align: "left" },
-  { key: "record",           label: "Record",       fmt: function(v){return v != null ? v : "\u2013";},       align: "center" },
+  { key: "proj_seed",        label: "Proj Seed", short: "Seed", fmt: function(v){return v != null ? v : "";},        align: "center" },
+  { key: "conference",       label: "Conf",         fmt: function(v){return v != null ? v : "";},        align: "left", mHide: true },
+  { key: "record",           label: "Record", short: "Rec", fmt: function(v){return v != null ? v : "\u2013";},       align: "center" },
   { key: "net_rank",         label: "NET",          fmt: function(v){return v != null ? v : "\u2013";},       align: "center", ascFirst: true, title: "Official NCAA NET ranking" },
   { key: "q1a_record",       label: "Q1A",          fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "q1a_w", quadTip: "q1a" },
   { key: "q1_record",        label: "Q1",           fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "q1_w", quadTip: 1 },
@@ -2240,7 +2259,7 @@ var ADV_DEF_COLS = [
 var BUBBLE_COLS = [
   { key: "_rank",            label: "#",            fmt: function(v){return v;},              align: "center", rankKey: "rank_slct" },
   { key: "team_displayName", label: "Team",         fmt: function(v){return v;},              align: "left" },
-  { key: "proj_seed",        label: "Proj Seed",    fmt: function(v, r){
+  { key: "proj_seed",        label: "Proj Seed", short: "Seed", fmt: function(v, r){
       if (r && r.bracket === "auto") return '\ud83c\udfc6 ' + (v != null ? v : "AQ");
       if (v === "F4O") return '\u274c F4O';
       if (v === "N4O") return '\u274c N4O';
@@ -2252,13 +2271,13 @@ var BUBBLE_COLS = [
       if (r && r.bracket === "at-large") return "bubble-in";
       return "";
     }, align: "center" },
-  { key: "conference",       label: "Conf",         fmt: function(v){return v != null ? v : "";},        align: "left" },
-  { key: "record",           label: "Record",       fmt: function(v){return v != null ? v : "\u2013";},       align: "center" },
-  { key: "streak",           label: "Streak",       fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "streak_num", cls: function(v){ return v && v[0] === "W" ? "net-pos" : v && v[0] === "L" ? "net-neg" : ""; } },
+  { key: "conference",       label: "Conf",         fmt: function(v){return v != null ? v : "";},        align: "left", mHide: true },
+  { key: "record",           label: "Record", short: "Rec", fmt: function(v){return v != null ? v : "\u2013";},       align: "center" },
+  { key: "streak",           label: "Streak", short: "Strk", fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "streak_num", cls: function(v){ return v && v[0] === "W" ? "net-pos" : v && v[0] === "L" ? "net-neg" : ""; } },
   { key: "net_rank",         label: "NET",           fmt: function(v){return v != null ? v : "\u2013";}, align: "center", ascFirst: true, title: "Official NCAA NET ranking" },
-  { key: "net_srs",          label: "Total AdjE",   fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; } },
+  { key: "net_srs",          label: "Total AdjE", short: "AdjE", fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; } },
   { key: "sos",              label: "SOS",           fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; } },
-  { key: "nc_sos",           label: "NC SOS",        fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; } },
+  { key: "nc_sos",           label: "NC SOS", short: "NC", fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; } },
   { key: "q1a_record",       label: "Q1A",          fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "q1a_w", quadTip: "q1a" },
   { key: "q1_record",        label: "Q1",           fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "q1_w", quadTip: 1 },
   { key: "q2_record",        label: "Q2",           fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "q2_w", quadTip: 2 },
@@ -2266,7 +2285,7 @@ var BUBBLE_COLS = [
   { key: "q3_record",        label: "Q3",           fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "q3_w", quadTip: 3 },
   { key: "q4_record",        label: "Q4",           fmt: function(v){return v != null ? v : "\u2013";},       align: "center", sortKey: "q4_w", quadTip: 4 },
   { key: "season_wab",       label: "WAB",          fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(1) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high" },
-  { key: "proj_wab",         label: "Proj WAB",     fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(1) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high" },
+  { key: "proj_wab",         label: "Proj WAB", short: "pWAB", fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(1) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high" },
   { key: "slct",             label: "SLCT",          fmt: function(v){return v != null ? v.toFixed(2) : "\u2013";},  heat: "high" }
 ];
 
@@ -2322,12 +2341,17 @@ function saveState() {
 }
 
 function getCols() {
-  if (activeTab === "quad") return QUAD_COLS;
-  if (activeTab === "advOff") return ADV_OFF_COLS;
-  if (activeTab === "advDef") return ADV_DEF_COLS;
-  if (activeTab === "bubble") return BUBBLE_COLS;
-  return RANK_COLS;
+  var cols = activeTab === "quad" ? QUAD_COLS : activeTab === "advOff" ? ADV_OFF_COLS : activeTab === "advDef" ? ADV_DEF_COLS
+    : activeTab === "bubble" ? BUBBLE_COLS : RANK_COLS;
+  /* phones: without the m-hide columns (so the section headings above still line up) */
+  return typeof sheetsMobile === "function" && sheetsMobile() ? cols.filter(function(c){ return !c.mHide; }) : cols;
 }
+/* short headings for the four factors on phones (the defense page drops its "Opp ") */
+(function() {
+  var ab = { "3PT Rate": "3PR", "AST Rate": "AST", "Off TO%": "TO%", "TO Pts %": "TOP%", "FSTBRK %": "FB%", "Paint %": "Pnt%" };
+  ADV_OFF_COLS.forEach(function(c){ if (ab[c.label]) c.short = ab[c.label]; });
+  ADV_DEF_COLS.forEach(function(c){ var l = c.label.replace(/^Opp /, ""); if (l !== c.label) c.short = ab[l] || l; });
+})();
 
 /* ---- season switcher ----
    No site-wide dropdown: pages whose content is one season's data get a
@@ -2833,7 +2857,7 @@ function buildHeader() {
     var th = document.createElement("th");
     var sk = c.sortKey || c.key;
     var arrow = sk === sortCol ? (sortAsc ? " \u25B2" : " \u25BC") : "";
-    th.textContent = c.label + arrow;
+    th.innerHTML = sheetsThLabel(c, arrow);
     if (c.title) th.title = c.title;
     if (c.align) th.style.textAlign = c.align;
     if (c.width) th.style.width = c.width;
@@ -3201,7 +3225,7 @@ function render() {
 var SEED_ODDS_COLS = [
   { key: "_rank",         label: "#" },
   { key: "team_displayName", label: "Team", align: "left" },
-  { key: "conference",    label: "Conf",       align: "left" },
+  { key: "conference",    label: "Conf",       align: "left", mHide: true },
   { key: "make_pct",      label: "At-large%",  fmt: function(v){ return v != null ? v.toFixed(1) : "\u2013"; } },
   { key: "any_pct",       label: "Overall%",   title: "In the field either way: at-large or the automatic bid (conference tournaments simulated)",
     fmt: function(v){ return v != null ? v.toFixed(1) : "\u2013"; } },
@@ -3219,6 +3243,11 @@ var SEED_ODDS_COLS = [
     fmt: function(v){ return v != null ? v.toFixed(1) : "\u2013"; } },
   { key: "out_pct", label: "Miss" }
 ];
+/* short headings on phones */
+SEED_ODDS_COLS.forEach(function(c) {
+  var m = /^(\d+) Seed(\+?)$/.exec(c.label);
+  c.short = m ? m[1] + m[2] : { "At-large%": "AL%", "Overall%": "In%", "Median Seed": "Med", "Avg Seed if In": "Avg" }[c.label];
+});
 
 function seedHeat(v) {
   if (v == null || v <= 0) return "";
@@ -3297,7 +3326,8 @@ function renderSeedOdds() {
     var th = document.createElement("th");
     var sk = c.key === "_rank" ? seedOddsSortCol : c.key;
     var arrow = c.key !== "_rank" && sk === seedOddsSortCol ? (seedOddsSortAsc ? " \u25B2" : " \u25BC") : "";
-    th.textContent = c.label + arrow;
+    th.innerHTML = sheetsThLabel(c, arrow);
+    if (c.mHide) th.classList.add("m-hide");
     if (c.title) th.title = c.title;
     if (c.align) th.style.textAlign = c.align;
     if (c.key !== "_rank") {
@@ -3322,7 +3352,7 @@ function renderSeedOdds() {
         return '<td class="team-cell sticky-col" style="text-align:left">' + link + '</td>';
       } else if (c.key === "conference") {
         var clink = r.conference ? '<a href="javascript:void(0)" onclick="goToConfDetail(\'' + r.conference.replace(/'/g, "\\'") + '\')">' + r.conference + '</a>' : "\u2013";
-        return '<td class="conf-cell" style="text-align:left">' + clink + '</td>';
+        return '<td class="conf-cell m-hide" style="text-align:left">' + clink + '</td>';
       } else {
         var v = r[c.key];
         display = c.fmt ? c.fmt(v) : (v != null ? v : "\u2013");
@@ -3430,6 +3460,10 @@ function sheetsRankHeat(rank, maxRank) {
 var SHEETS_MQ = window.matchMedia ? window.matchMedia("(max-width: 768px)") : null;
 function sheetsMobile() { return !!(SHEETS_MQ && SHEETS_MQ.matches); }
 if (SHEETS_MQ && SHEETS_MQ.addEventListener) SHEETS_MQ.addEventListener("change", function(){ if (activePage === "sheets") renderTeamSheets(); });
+/* re-render the main table (Team Ratings, Bubble Watch, ...) when crossing the phone width:
+   its phone column list leaves out the m-hide columns */
+if (SHEETS_MQ && SHEETS_MQ.addEventListener) SHEETS_MQ.addEventListener("change", function(){
+  if (typeof DATA !== "undefined" && DATA.length) { try { buildHeader(); render(); } catch (e) {} } });
 /* a heading's text: the short label on phones when there is one */
 function sheetsThLabel(c, arrow) {
   return (c.short ? '<span class="lbl-full">' + c.label + '</span><span class="lbl-short">' + c.short + '</span>' : c.label) + arrow;
@@ -4507,7 +4541,7 @@ function formatGameList(games, type) {
 
 var COMPARE_COLS = [
   { key: "team_displayName", label: "Team", align: "left", link: true },
-  { key: "conference", label: "Conf", align: "left" },
+  { key: "conference", label: "Conf", align: "left", mHide: true },
   { key: "record", label: "Record", align: "center" },
   { key: "streak", label: "Streak", align: "center", cls: function(v){ return v && v[0] === "W" ? "net-pos" : v && v[0] === "L" ? "net-neg" : ""; } },
   { key: "net_rank", label: "NET", align: "center", best: "low", sort: "low" },
@@ -4530,7 +4564,7 @@ var COMPARE_COLS = [
 
 var COMPARE_SHEETS_COLS = [
   { key: "team_displayName", label: "Team", align: "left", link: true },
-  { key: "conference", label: "Conf", align: "left" },
+  { key: "conference", label: "Conf", align: "left", mHide: true },
   { key: "net_srs", label: "AdjE", align: "center", fmt: function(v){ return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013"; }, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, best: "high", sort: "high" },
   { key: "_NET", label: "NET", align: "center", sheet: true, best: "low", sectionStart: true, sort: "low" },
   { key: "_SOS", label: "SOS", align: "center", sheet: true, best: "low", sort: "low" },
@@ -4554,6 +4588,12 @@ var COMPARE_SHEETS_COLS = [
   { key: "_worst3losses", label: "Worst 3 Losses", align: "left", custom: true }
 ];
 
+/* short headings on phones */
+COMPARE_COLS.concat(COMPARE_SHEETS_COLS).forEach(function(c) {
+  var sh = { "Res Avg": "Avg", "Pred Avg": "Avg", "NC SOS": "NC", "Total AdjE": "AdjE", "Record": "Rec", "Streak": "Strk",
+             "Best 3 Wins": "Best W", "Best 3 Road Wins": "Road W", "Worst 3 Losses": "Worst L" }[c.label];
+  if (sh) c.short = sh;
+});
 function renderCompareTags() {
   var tagsEl = document.getElementById("compareTags");
   if (compareTeams.length === 0) { tagsEl.innerHTML = ""; return; }
@@ -4617,7 +4657,8 @@ function renderCompareTable() {
     var sk=c.sortKey||c.key; var isSorted=compareSortCol===sk;
     var arrow=isSorted?(compareSortAsc?" \u25B2":" \u25BC"):"";
     var sortCls=c.sort?" compare-sortable":""; var sortAttr=c.sort?' data-sort-key="'+sk+'" data-sort-dir="'+c.sort+'"':"";
-    return '<th class="'+cls+sortCls+(isSorted?' compare-sorted':'')+'" style="text-align:'+(c.align||'center')+'"'+sortAttr+'>'+c.label+arrow+'</th>';
+    if(c.mHide)cls+=" m-hide"; if(c.link)cls+=" sticky-col";
+    return '<th class="'+cls+sortCls+(isSorted?' compare-sorted':'')+'" style="text-align:'+(c.align||'center')+'"'+sortAttr+'>'+sheetsThLabel(c,arrow)+'</th>';
   }).join("");
   thead.querySelectorAll(".compare-sortable").forEach(function(th) {
     th.addEventListener("click", function() { var sk=th.dataset.sortKey; var defaultDir=th.dataset.sortDir; if(compareSortCol===sk){compareSortAsc=!compareSortAsc;}else{compareSortCol=sk;compareSortAsc=defaultDir==="low";} renderCompareTable(); });
@@ -4627,11 +4668,11 @@ function renderCompareTable() {
   teams.forEach(function(t) {
     var cells = COLS.map(function(c) {
       var display,cls="",tdCls=""; var style="text-align:"+(c.align||'center'); var extraCls="";
-      if(c.sectionStart)extraCls+=" section-start"; if(c.sectionEnd)extraCls+=" section-end";
+      if(c.sectionStart)extraCls+=" section-start"; if(c.sectionEnd)extraCls+=" section-end"; if(c.mHide)extraCls+=" m-hide";
       if(c.custom){if(c.key==="_best3wins"){display=formatGameList(getTopGames(t.team_abbr,"wins",3),"wins",compareShowSheets);}else if(c.key==="_best3roadwins"){display=formatGameList(getTopRoadWins(t.team_abbr,3),"wins",compareShowSheets);}else if(c.key==="_worst3losses"){display=formatGameList(getTopGames(t.team_abbr,"losses",3),"losses",compareShowSheets);}else{display="\u2013";}tdCls="game-list-cell";return '<td class="'+tdCls+extraCls+'" style="'+style+'">'+display+'</td>';}
       var v=t[c.key]; display=c.fmt?c.fmt(v):(v!=null?v:"\u2013"); cls=c.cls?c.cls(v):"";
       if(compareShowHAN&&c.key.indexOf("_record")>0){var qTag=c.key.replace("_record","");var hRec=t["_han_"+qTag+"_home"]||"0-0";var aRec=t["_han_"+qTag+"_away"]||"0-0";var nRec=t["_han_"+qTag+"_neutral"]||"0-0";display='<div class="han-stack"><div class="han-line"><span class="han-label">H:</span>'+hRec+'</div><div class="han-line"><span class="han-label">A:</span>'+aRec+'</div><div class="han-line"><span class="han-label">N:</span>'+nRec+'</div></div>';}
-      if(c.link&&t.team_abbr){display='<a href="javascript:void(0)" onclick="goToTeamPage(\''+t.team_abbr.replace(/'/g, "\\'")+'\')">' +ppLogoImg(t.team_abbr,18)+' '+display+'</a>';tdCls="team-cell";}
+      if(c.link&&t.team_abbr){display='<a href="javascript:void(0)" onclick="goToTeamPage(\''+t.team_abbr.replace(/'/g, "\\'")+'\')">' +ppLogoImg(t.team_abbr,18)+' <span class="full-name">'+display+'</span><span class="short-name">'+(_logoMap[t.team_abbr]||display)+'</span></a>';tdCls="team-cell sticky-col";}
       if(c.sheet&&v!=null){var bg=sheetsRankHeat(v,nSheets);if(bg)style+=";background:"+bg;}
       if(c.best&&bestVals[c.key]!=null&&teams.length>1){var sk=c.sortKey||c.key;if(t[sk]!=null&&t[sk]===bestVals[c.key]){cls+=" best-val";}}
       if(c.quadTip!=null&&t.team_abbr){var tip=buildQuadTip(t.team_abbr,c.quadTip,compareShowSheets);if(tip){return '<td class="quad-tip-cell quad-tip-below '+tdCls+' '+cls+extraCls+'" style="'+style+'">'+display+tip+'</td>';}}
@@ -5044,6 +5085,15 @@ var CONF_DETAIL_ADV_DEF = [
   { key: "DefEff_srs", label: "Adj DE", fmt: function(v){return v != null ? v.toFixed(2) : "\u2013";}, cls: function(v){ return v < 100 ? "eff-good" : v > 100 ? "eff-bad" : ""; }, heat: "low", rank: "rank_def" }
 ];
 
+/* short headings on phones (the defense tab drops its "Opp ") */
+(function() {
+  var sh = { "Proj Seed": "Seed", "Record": "Rec", "Streak": "Strk", "Total AdjE": "AdjE", "NC SOS": "NC", "Proj WAB": "pWAB",
+             "3PT Rate": "3PR", "AST Rate": "AST", "Off TO%": "TO%", "TO Pts %": "TOP%", "FSTBRK %": "FB%", "Paint %": "Pnt%" };
+  CONF_DETAIL_RANK.concat(CONF_DETAIL_QUAD, CONF_DETAIL_ADV_OFF, CONF_DETAIL_ADV_DEF).forEach(function(c) {
+    var l = c.label.replace(/^Opp /, "");
+    if (sh[l]) c.short = sh[l]; else if (l !== c.label) c.short = l;
+  });
+})();
 function getConfDetailCols() {
   if (confDetailTab === "quad") return CONF_DETAIL_QUAD;
   if (confDetailTab === "advOff") return CONF_DETAIL_ADV_OFF;
@@ -5177,7 +5227,7 @@ function renderConfDetail() {
     var th = document.createElement("th");
     var sk = c.sortKey || c.key;
     var arrow = sk === confDetailSortCol ? (confDetailSortAsc ? " \u25B2" : " \u25BC") : "";
-    th.textContent = c.label + arrow;
+    th.innerHTML = sheetsThLabel(c, arrow);
     if (c.title) th.title = c.title;
     if (c.align) th.style.textAlign = c.align;
     if (c.width) th.style.width = c.width;
@@ -5359,11 +5409,11 @@ function renderConfTourney(conf) {
     return (b.make_pct - a.make_pct) || (b.proj_w - a.proj_w);
   });
   var head = '<tr><th style="text-align:left">Team</th><th title="Conference record so far">Conf</th><th title="Projected final conference record">Proj</th>' +
-    '<th title="The middle outcome of the simulations' + (showMake ? ', missing the tournament counting below the last seed. Out = misses it more often than not' : '') + '">Median Seed</th>' +
-    '<th title="' + (showMake ? 'The average seed in the simulations where the team makes the tournament' : 'The average projected seed') + '">' + (showMake ? 'Avg Seed if In' : 'Avg Seed') + '</th>' +
-    '<th style="text-align:left">Seed odds (1 to ' + c.n_field + ')</th>' + (showMake ? '<th>Makes field</th>' : '') +
+    '<th title="The middle outcome of the simulations' + (showMake ? ', missing the tournament counting below the last seed. Out = misses it more often than not' : '') + '"><span class="lbl-full">Median Seed</span><span class="lbl-short">Med</span></th>' +
+    '<th title="' + (showMake ? 'The average seed in the simulations where the team makes the tournament' : 'The average projected seed') + '">' + (showMake ? '<span class="lbl-full">Avg Seed if In</span><span class="lbl-short">Avg</span>' : '<span class="lbl-full">Avg Seed</span><span class="lbl-short">Avg</span>') + '</th>' +
+    '<th style="text-align:left"><span class="lbl-full">Seed odds (1 to ' + c.n_field + ')</span><span class="lbl-short">Seeds 1-' + c.n_field + '</span></th>' + (showMake ? '<th><span class="lbl-full">Makes field</span><span class="lbl-short">In%</span></th>' : '') +
     c.rounds.map(function(r){ return '<th title="Chance to be alive at the start of the ' + r.name.toLowerCase() + ' (a bye counts)">' + ctShort(r.name) + '</th>'; }).join("") +
-    '<th>Champion</th></tr>';
+    '<th><span class="lbl-full">Champion</span><span class="lbl-short">Champ</span></th></tr>';
   var body = teams.map(function(t) {
     var med = medOf(t);
     var strip = t.seed_pct.map(function(p, i) {
@@ -5373,15 +5423,15 @@ function renderConfTourney(conf) {
     var name = ppLogoImg(t.team, 16) + ' <a href="javascript:void(0)" onclick="goToTeamPage(\'' + t.team + '\')">' + ctName(t.team) + '</a>' +
       (t.ineligible ? ' <span style="color:var(--text-dim);font-size:.7rem">(ineligible)</span>' : '');
     var cells = c.rounds.map(function(r, i) { var v = t.alive[i]; return '<td' + heat(v) + '>' + (t.ineligible ? '–' : v.toFixed(0) + '%') + '</td>'; }).join("");
-    return '<tr' + (t.ineligible ? ' style="opacity:.5"' : '') + '><td style="text-align:left;white-space:nowrap">' + name + '</td><td>' + t.conf_w + '-' + t.conf_l + '</td>' +
+    return '<tr' + (t.ineligible ? ' style="opacity:.5"' : '') + '><td class="ct-team" style="text-align:left;white-space:nowrap">' + name + '</td><td>' + t.conf_w + '-' + t.conf_l + '</td>' +
       '<td>' + Math.round(t.proj_w) + '-' + Math.round(t.proj_l) + '</td>' +
       '<td><b>' + (t.ineligible ? '–' : med == null ? '<span style="color:var(--text-dim)">Out</span>' : med) + '</b></td>' +
       '<td>' + (t.avg_seed != null && !t.ineligible ? t.avg_seed.toFixed(1) : '–') + '</td>' +
-      '<td style="text-align:left;white-space:nowrap">' + (t.ineligible ? '' : strip) + '</td>' +
+      '<td class="ct-strip" style="text-align:left;white-space:nowrap">' + (t.ineligible ? '' : strip) + '</td>' +
       (showMake ? '<td' + heat(t.make_pct) + '>' + (t.ineligible ? '–' : t.make_pct.toFixed(0) + '%') + '</td>' : '') + cells +
       '<td' + heat(t.win_pct) + '><b>' + (t.ineligible ? '–' : t.win_pct.toFixed(1) + '%') + '</b></td></tr>';
   }).join("");
-  html += '<div style="overflow-x:auto"><table class="tp-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+  html += '<div style="overflow-x:auto"><table class="tp-table m-compact"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
   /* bracket */
   var order = useCurrent ? c.current_order : c.projected_order;
   var br = ctBracket(c.rounds, order);
@@ -6785,7 +6835,7 @@ function preTeamBadge(t) {
 var PRE_COLS = [
   { key: "rank", label: "Rk" },
   { key: "team", label: "Team", align: "left" },
-  { key: "conference", label: "Conf", align: "left" },
+  { key: "conference", label: "Conf", align: "left", mHide: true },
   { key: "net", label: "Proj Net", fmt: function(v){ return preSigned(v, 1); }, title: "Projected offensive minus defensive efficiency" },
   { key: "off", label: "Proj Off", fmt: function(v){ return preNum(v, 1); }, title: "Points scored per 100 possessions vs an average opponent" },
   { key: "def", label: "Proj Def", fmt: function(v){ return preNum(v, 1); }, title: "Points allowed per 100 possessions vs an average opponent (lower is better)" },
@@ -6951,7 +7001,7 @@ var PRE_PL_COLS = [
   { key: "_rank", label: "Rk" },
   { key: "name", label: "Player", align: "left" },
   { key: "team", label: "Team", align: "left" },
-  { key: "conference", label: "Conf", align: "left" },
+  { key: "conference", label: "Conf", align: "left", mHide: true },
   { key: "pos", label: "Pos" },
   { key: "cls", label: "Class" },
   { key: "role", label: "Role", align: "left" },
@@ -13017,7 +13067,7 @@ function renderFunPage(page) {
     }).join("") + '</select>';
   }
   h += '<span class="row-count fun-count"></span></div>'
-    + '<div style="overflow-x:auto"><table class="fun-table"><thead></thead><tbody></tbody></table></div></div>';
+    + '<div style="overflow-x:auto"><table class="fun-table m-compact"><thead></thead><tbody></tbody></table></div></div>';
   el.innerHTML = h;
   el.querySelectorAll("[data-fun-tab]").forEach(function(b) { b.onclick = function() { st.tab = b.getAttribute("data-fun-tab"); renderFunPage(page); }; });
   var s = el.querySelector(".fun-search");
