@@ -703,6 +703,8 @@ tr.pre-dim td { color: var(--text-dim); }
   .m-compact .lbl-short { display: inline; }
   .m-compact .team-cell img, .m-compact .ct-team img { display: none; }
   .m-compact .ct-strip span { width: 5px !important; height: 10px !important; }
+  .m-compact .cb-strip span { width: 14px !important; font-size: .54rem !important; }
+  .m-compact td.cb-teams { min-width: 220px; font-size: .62rem !important; line-height: 1.35; }
   .m-compact .ct-team a { display: inline-block; max-width: 92px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
   .m-compact .team-cell a { display: inline-block; max-width: 92px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
   .m-compact .rank-pill { font-size: .5rem; padding: 0 2px; margin-left: 1px; }
@@ -3003,15 +3005,17 @@ function renderConfBids() {
     }).join(", ") + (c.teams.length > 6 ? ", \u2026" : "");
     return '<tr><td style="text-align:left"><a href="javascript:void(0)" onclick="goToConfDetail(\'' + c.conference.replace(/'/g, "\\'") + '\')">' + c.conference + '</a></td>' +
       '<td><b>' + c.avg_bids.toFixed(1) + '</b></td><td>' + (proj[c.conference] || 0) + '</td>' +
-      '<td>' + c.multi_bid_pct.toFixed(0) + '%</td><td style="text-align:left;white-space:nowrap">' + strip + '</td>' +
-      '<td style="text-align:left;font-size:.76rem;white-space:normal">' + (teams || '<span style="color:var(--text-dim)">\u2013</span>') + '</td></tr>';
+      '<td>' + c.multi_bid_pct.toFixed(0) + '%</td><td class="cb-strip" style="text-align:left;white-space:nowrap">' + strip + '</td>' +
+      '<td class="cb-teams" style="text-align:left;font-size:.76rem;white-space:normal">' + (teams || '<span style="color:var(--text-dim)">\u2013</span>') + '</td></tr>';
   }).join("");
   el.innerHTML = '<p class="pre-note" style="margin:0 0 10px">How many NCAA tournament bids each conference gets in ' +
     CONF_BIDS.n_sim.toLocaleString() + ' simulations of the rest of the season, counting at-large and automatic bids ' +
     '(the automatic bid goes to the conference\'s best r\u00e9sum\u00e9: conference tournaments aren\'t simulated). ' +
     'Projected = today\'s projected bracket. Teams: at-large odds.</p>' +
-    '<div style="overflow-x:auto"><table class="tp-table"><thead><tr><th style="text-align:left">Conference</th><th>Expected bids</th>' +
-    '<th>Projected</th><th>2+ bids</th><th style="text-align:left">Bids (shaded by chance)</th><th style="text-align:left">Teams (at-large odds)</th>' +
+    '<div style="overflow-x:auto"><table class="tp-table m-compact"><thead><tr><th style="text-align:left">' + sheetsThLabel({label: "Conference", short: "Conf"}, "") + '</th>' +
+    '<th>' + sheetsThLabel({label: "Expected bids", short: "Exp"}, "") + '</th><th>' + sheetsThLabel({label: "Projected", short: "Proj"}, "") + '</th>' +
+    '<th>' + sheetsThLabel({label: "2+ bids", short: "2+"}, "") + '</th><th style="text-align:left">' + sheetsThLabel({label: "Bids (shaded by chance)", short: "Bids"}, "") + '</th>' +
+    '<th style="text-align:left">' + sheetsThLabel({label: "Teams (at-large odds)", short: "Teams (at-large)"}, "") + '</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table></div>';
 }
 
@@ -9493,8 +9497,6 @@ function tpRenderTwins() {
   var x = TWINS && TWINS[tpSelectedTeam];
   if (!x || !x.twins || !x.twins.length) { el.innerHTML = ""; return; }
   var t = tpTeamInfo || {};
-  var netNow = NET_RANKS[tpSelectedTeam] || t.rank_net;
-  var netLabel = NET_RANKS[tpSelectedTeam] ? "NET" : "NET*";
   var q = function(w, l){ return (w || 0) + "-" + (l || 0); };
   var badge = function(w) {
     if (w.how === "out") return '<span class="bubble-out tp-tw-badge">Out</span>';
@@ -9503,22 +9505,28 @@ function tpRenderTwins() {
            (w.how === "AQ" ? "AQ" : "At-large") + " · " + w.seed + "</span>";
   };
   var SHOW = 4, more = x.twins.length - SHOW;
-  var head = '<tr><th style="text-align:left">Season</th><th style="text-align:left">Team</th><th>Outcome</th><th>' + netLabel +
-             '</th><th title="WAB rank">WAB</th><th title="Quad 1 record">Q1</th><th>Rec</th></tr>';
+  var nw = x.now || {};
+  var avg = function(v) { return v == null ? "–" : (+v).toFixed(1); };
+  var sosLabel = x.sos_source === "ours" ? "SOS*" : "SOS";
+  var head = '<tr><th style="text-align:left">Season</th><th style="text-align:left">Team</th><th>Outcome</th>' +
+             '<th title="Résumé average: KPI, SOR and WAB ranks, WAB counted twice">Res</th>' +
+             '<th title="Predictive average: BPI, KenPom and Torvik ranks">Pred</th><th title="NET strength of schedule rank">' + sosLabel + '</th>' +
+             '<th title="Quad 1 record">Q1</th><th>Rec</th></tr>';
   var now = '<tr style="font-weight:700"><td style="text-align:left">Now</td><td style="text-align:left">' + (TP_SCHOOL || t.team_displayName || tpSelectedTeam) +
-            '</td><td>–</td><td>' + (netNow || "–") + '</td><td>' + (t.rank_wab || "–") + '</td><td>' + netQuadRecords(tpSelectedTeam).q1_record + '</td><td>' + (t.record || "–") + '</td></tr>';
+            '</td><td>–</td><td>' + avg(nw.RES) + '</td><td>' + avg(nw.PRED) + '</td><td>' + (nw.SOS || "–") + '</td><td>' + netQuadRecords(tpSelectedTeam).q1_record + '</td><td>' + (t.record || "–") + '</td></tr>';
   var rows = x.twins.map(function(w, i) {
     return '<tr' + (i >= SHOW && !TP_TWINS_ALL ? ' style="display:none" class="tp-tw-more"' : ' class="tp-tw-more-shown"') + '><td style="text-align:left">’' + String(w.season).slice(2) +
-           '</td><td style="text-align:left">' + w.team + '</td><td>' + badge(w) + '</td><td>' + w.NET + '</td><td>' + w.WAB + '</td><td>' + w.Q1 +
+           '</td><td style="text-align:left">' + w.team + '</td><td>' + badge(w) + '</td><td>' + avg(w.RES) + '</td><td>' + avg(w.PRED) + '</td><td>' + (w.SOS || "–") + '</td><td>' + w.Q1 +
            '</td><td>' + w.W + "-" + w.L + '</td></tr>';
   }).join("");
   var n76 = x.n_in_76 != null ? x.n_in_76 : x.n_in;
   var summary = n76 + " of " + x.n + " in a 76-team field" + (x.avg_seed_in ? ", avg seed " + x.avg_seed_in : "");
   el.innerHTML = '<h3 style="margin-top:14px">👯 Résumé Twins: ' + summary + '</h3>' +
     '<p class="pre-note" style="margin:0 0 6px">The Selection Sunday résumés (2023-24 to 2025-26) most like this team’s today, and what the committee did with them. ' +
+    'Matched on the résumé average (counted double), the predictive average, the NET SOS and the Quad 1, Quad 1+2 and Quad 3+4 records. ' +
     '“76 in”: left out of that 68-team field, but one of the 8 best left out, so in at 76.' +
-    (netLabel === "NET*" ? " *Our rating rank until the official NET is published." : "") + '</p>' +
-    '<div style="overflow-x:auto"><table class="tp-table tp-twins-mini"><thead>' + head + '</thead><tbody>' + now + rows + '</tbody></table></div>' +
+    (sosLabel === "SOS*" ? " *Our schedule rank until the official NET SOS is uploaded." : "") + '</p>' +
+    '<div style="overflow-x:auto"><table class="tp-table tp-twins-mini m-compact"><thead>' + head + '</thead><tbody>' + now + rows + '</tbody></table></div>' +
     (more > 0 ? '<button class="tp-root-toggle tp-tw-toggle">' + (TP_TWINS_ALL ? "Show fewer" : "Show all " + x.twins.length) + '</button>' : '');
   var tg = el.querySelector(".tp-tw-toggle");
   if (tg) tg.addEventListener("click", function() { TP_TWINS_ALL = !TP_TWINS_ALL; tpRenderTwins(); });
