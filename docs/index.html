@@ -6132,7 +6132,9 @@ function renderWelcomeDashboard() {
   } else if (top16El && noRatingsYet) {
     top16El.innerHTML = '<h3>&#127936; Projected Top 16 Seeds</h3><p class="dash-empty">Seed projections start once games are played</p>';
   } else if (top16El) {
-    var top16 = DATA.slice().sort(function(a, b) { return (a.rank_seed || 999) - (b.rank_seed || 999); }).slice(0, 16);
+    /* the projected Selection Sunday seed list (as My Bracket's projected view); rank_seed is
+       "if the season ended today" -- the fallback for seasons without a projection */
+    var top16 = bracketView("proj").sort(function(a, b) { return (a.rank_seed || 999) - (b.rank_seed || 999); }).slice(0, 16);
     var h16 = '<h3>&#127936; Projected Top 16 Seeds</h3>';
     h16 += '<table><thead><tr><th class="dash-rank">#</th><th>Team</th><th style="text-align:center">Seed</th><th style="text-align:center">SLCT</th></tr></thead><tbody>';
     top16.forEach(function(t, i) {
