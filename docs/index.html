@@ -3538,16 +3538,16 @@ function renderTeamSheets() {
     return sheetsSortAsc ? (va > vb ? 1 : va < vb ? -1 : 0) : (va < vb ? 1 : va > vb ? -1 : 0);
   });
   var nTeams = SHEETS_DATA.length;
-  /* the official SOS and non-conference SOS, next to the NET as on the NCAA team sheet -- for a season that has them */
+  /* the official SOS and non-conference SOS, between the metrics and the quadrant records -- for a season that has them */
   var SOS_COLS = SHEETS_DATA.some(function(r){ return r.SOS != null; })
     ? [{ key: "SOS", label: "SOS", sectionStart: true }, { key: "NC_SOS", label: "NC SOS", short: "NC", sectionEnd: true }] : [];
   var maxRanks = {}; ALL_METRIC_COLS.concat(SOS_COLS).forEach(function(c){ maxRanks[c.key] = nTeams; }); maxRanks.NET = nTeams;
   var sectionRow = document.getElementById("sheetsSectionRow"); sectionRow.innerHTML = "";
   var sectionStyle = function(th, label) { th.style.background = "rgba(88,166,255,.06)"; th.style.color = "var(--text-dim)"; th.style.fontSize = ".7rem"; th.style.fontWeight = "700"; th.style.textTransform = "uppercase"; th.style.letterSpacing = ".05em"; th.style.borderBottom = "2px solid var(--accent)"; th.style.padding = "3px 7px"; th.textContent = label; };
   var blankTh = document.createElement("th"); blankTh.setAttribute("colspan", sheetsMobile() ? "3" : "6"); blankTh.style.borderBottom = "none"; sectionRow.appendChild(blankTh);
-  if (SOS_COLS.length) { var soTh = document.createElement("th"); soTh.setAttribute("colspan", "2"); sectionStyle(soTh, "Schedule"); sectionRow.appendChild(soTh); }
   var rbTh = document.createElement("th"); rbTh.setAttribute("colspan", "4"); sectionStyle(rbTh, "Result-Based"); sectionRow.appendChild(rbTh);
   var prTh = document.createElement("th"); prTh.setAttribute("colspan", "4"); sectionStyle(prTh, "Predictive"); sectionRow.appendChild(prTh);
+  if (SOS_COLS.length) { var soTh = document.createElement("th"); soTh.setAttribute("colspan", "2"); sectionStyle(soTh, "Schedule"); sectionRow.appendChild(soTh); }
   var QUAD_SHEET_COLS = haveNet ? [
     { key: "q1a_record", label: "Q1A", sortKey: "q1a_w", quadTip: "q1a", sectionStart: true },
     { key: "q1_record", label: "Q1", sortKey: "q1_w", quadTip: 1 }, { key: "q2_record", label: "Q2", sortKey: "q2_w", quadTip: 2 },
@@ -3557,8 +3557,8 @@ function renderTeamSheets() {
   var allCols = [
     { key: "_rank", label: "#", sortKey: "NET", mHide: true }, { key: "team_displayName", label: "Team" }, { key: "conference", label: "Conf", mHide: true },
     { key: "proj_seed", label: "Proj Seed", mHide: true }, { key: "record", label: "Record", short: "Rec", sortKey: "_winPct" }, { key: "NET", label: "NET" }
-  ].concat(SOS_COLS).concat(RES_COLS).concat([{ key: "_resAvg", label: "Res Avg", short: "Avg", sectionEnd: true }])
-   .concat(PRED_COLS).concat([{ key: "_predAvg", label: "Pred Avg", short: "Avg", sectionEnd: true }]).concat(QUAD_SHEET_COLS);
+  ].concat(RES_COLS).concat([{ key: "_resAvg", label: "Res Avg", short: "Avg", sectionEnd: true }])
+   .concat(PRED_COLS).concat([{ key: "_predAvg", label: "Pred Avg", short: "Avg", sectionEnd: true }]).concat(SOS_COLS).concat(QUAD_SHEET_COLS);
   /* bigger is better for these (wins, win %); smaller for ranks and seeds */
   var DESC_FIRST = { _winPct: 1, q1a_w: 1, q1_w: 1, q2_w: 1, q12_w: 1, q3_w: 1, q4_w: 1 };
   var headerRow = document.getElementById("sheetsHeader"); headerRow.innerHTML = "";
@@ -3594,7 +3594,6 @@ function renderTeamSheets() {
     cells.push('<td style="text-align:center;white-space:nowrap">' + (r.record || "\u2013") + '</td>');
     var netBg = sheetsRankHeat(r.NET, maxRanks.NET);
     cells.push('<td class="heatmap" style="text-align:center;' + (netBg ? 'background:'+netBg : '') + '">' + (r.NET != null ? r.NET : "\u2013") + '</td>');
-    SOS_COLS.forEach(function(c) { var v = r[c.key]; var bg = sheetsRankHeat(v, maxRanks[c.key]); var cls = "heatmap" + (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : ""); cells.push('<td class="'+cls+'" style="text-align:center;'+(bg ? "background:"+bg : "")+'">' + (v != null ? v : "\u2013") + '</td>'); });
     RES_COLS.forEach(function(c) { var v = r[c.key]; var bg = sheetsRankHeat(v, maxRanks[c.key]); var style = bg ? "background:"+bg : ""; var cls = "heatmap" + (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : "");
       var tt = c.key === "WAB" && r.season_wab != null ? ' title="WAB ' + (r.season_wab >= 0 ? "+" : "") + r.season_wab.toFixed(2) + '"' : "";
       cells.push('<td class="'+cls+'"'+tt+' style="text-align:center;'+style+'">' + (v != null ? v : "\u2013") + '</td>'); });
@@ -3603,6 +3602,7 @@ function renderTeamSheets() {
     PRED_COLS.forEach(function(c) { var v = r[c.key]; var bg = sheetsRankHeat(v, maxRanks[c.key]); var style = bg ? "background:"+bg : ""; var cls = "heatmap" + (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : ""); cells.push('<td class="'+cls+'" style="text-align:center;'+style+'">' + (v != null ? v : "\u2013") + '</td>'); });
     var paBg = sheetsRankHeat(r._predAvg, nTeams);
     cells.push('<td class="heatmap section-end" style="text-align:center;font-weight:600;' + (paBg ? 'background:'+paBg : '') + '">' + (r._predAvg != null ? r._predAvg.toFixed(1) : "–") + '</td>');
+    SOS_COLS.forEach(function(c) { var v = r[c.key]; var bg = sheetsRankHeat(v, maxRanks[c.key]); var cls = "heatmap" + (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : ""); cells.push('<td class="'+cls+'" style="text-align:center;'+(bg ? "background:"+bg : "")+'">' + (v != null ? v : "\u2013") + '</td>'); });
     QUAD_SHEET_COLS.forEach(function(c) {
       var v = r[c.key] || "\u2013", cls = (c.sectionStart ? " section-start" : "") + (c.sectionEnd ? " section-end" : "");
       var tip = c.quadTip != null ? buildQuadTip(r.team_abbr, c.quadTip) : "";
