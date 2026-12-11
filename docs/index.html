@@ -323,6 +323,27 @@ tbody tr:hover { background: rgba(88,166,255,.04); }
 .playin-game .vs { color: var(--text-dim); font-size: .7rem; }
 .playin-game .pi-seed { margin-left: auto; color: var(--text-dim); font-size: .7rem; white-space: nowrap; }
 
+/* ── Customize: weights for the team-sheet metrics ── */
+.cust-weights { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.cust-group { border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px 8px; background: var(--surface);
+  flex: 1 1 240px; max-width: 380px; }
+.cust-group-title { font-size: .65rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-dim);
+  font-weight: 700; margin-bottom: 4px; }
+.cust-w { display: flex; align-items: center; gap: 8px; font-size: .8rem; padding: 2px 0; }
+.cust-w label { width: 58px; font-weight: 600; }
+.cust-w input[type=range] { flex: 1; min-width: 80px; accent-color: var(--accent); }
+.cust-w input[type=number] { width: 54px; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; padding: 2px 4px; font-size: .8rem; text-align: right; }
+.cust-w.na label, .cust-w.na input { opacity: .45; }
+.cust-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: .78rem; }
+.cust-bar .cust-lbl { color: var(--text-dim); font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.cust-total { font-weight: 700; padding: 4px 10px; border-radius: 6px; background: rgba(63,185,80,.15); color: var(--green); }
+.cust-total.bad { background: rgba(248,81,73,.12); color: var(--red); }
+.cust-summary { font-size: .8rem; color: var(--text-dim); margin: 0 0 10px; }
+.cust-summary b { color: var(--text); }
+.bracket-stat.cust-up { color: var(--green); font-weight: 600; }
+.bracket-stat.cust-down { color: var(--red); font-weight: 600; }
+
 /* ── Bubble section ── */
 .bubble-section {
   display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
@@ -1400,6 +1421,7 @@ footer {
       <div class="nav-sub-item" data-page="seedOdds">Seed Odds</div>
       <div class="nav-sub-item" data-page="sheets">Team Metrics</div>
       <div class="nav-sub-item" data-page="compare">Comparison Tool</div>
+      <div class="nav-sub-item" data-page="customize">DIY Bracketology</div>
       <div class="nav-sub-item" data-page="seedHistory">Seed History</div>
       <div class="nav-sub-item" data-page="confBids">Conference Bids</div>
     </div>
@@ -1895,6 +1917,14 @@ footer {
     </div>
   </div>
 
+  <!-- ===== CUSTOMIZE PANEL: your own seed list from weighted team-sheet metrics ===== -->
+  <div class="panel" id="panelCustomize">
+    <p class="pre-note" id="custNote"></p>
+    <div class="cust-weights" id="custWeights"></div>
+    <div class="cust-bar" id="custBar"></div>
+    <div id="custOut"></div>
+  </div>
+
   <!-- ===== SEED ODDS PANEL ===== -->
   <div class="panel" id="panelSeedOdds">
     <div id="seedOddsWrap">
@@ -2371,7 +2401,7 @@ function getCols() {
    season and stays on the same page. */
 var SEASON_PAGES = {
   rank: "team_pages", quad: "team_pages", advOff: "team_pages", advDef: "team_pages",
-  bubble: "team_pages", sheets: "team_pages", compare: "team_pages", brack: "team_pages",
+  bubble: "team_pages", sheets: "team_pages", compare: "team_pages", brack: "team_pages", customize: "team_pages",
   seedOdds: "team_pages", confBids: "team_pages", confRatings: "team_pages", confDetail: "team_pages", confTourney: "team_pages",
   gameResults: "team_pages", predTracker: "team_pages", bpop: "team_pages", timeoutAnalysis: "team_pages",
   comebacks: "team_pages", luck: "team_pages", runs: "team_pages", whistle: "team_pages",
@@ -2486,6 +2516,7 @@ function tryRenderActivePage() {
   if (activePage === "gameResults") { if (_gameResultsInited) { initGameDates(); renderGameDate(); } else { _gameResultsInited = true; initGameResultsPanel(); } }
   if (["rank","quad","advOff","advDef","bubble"].indexOf(activePage) >= 0) { render(); }
   if (activePage === "brack") { renderBracket(); }
+  if (activePage === "customize") { renderCustomize(); }
   if (activePage === "seedOdds") { renderSeedOdds(); }
   if (activePage === "preseason") { renderPreseason(); }
   if (activePage === "prePlayers") { renderPrePlayers(); }
@@ -4107,12 +4138,379 @@ function renderBracket() {
                    label: pre ? "Preseason projection" : !hasTwo ? "Bracket" : bracketMode === "proj" ? "Projected Selection Sunday" : "If the season ended today" };
 }
 
+/* ================================================================
+   CUSTOMIZE: a seed list from the team-sheet metrics, weighted your way
+   Weights (whole numbers adding up to 100) on the seven team-sheet ranks; each team's
+   score is the weighted average of its ranks (over the metrics it has a rank in). The
+   automatic bids are this site's projected conference champions (My Bracket, projected
+   Selection Sunday) -- or, as an option, each of those conferences' best team by the
+   score; the best remaining teams by the score take the at-large spots, and the field is
+   seeded by the score, with play-in pairs and seed lines as bracket_format.seed_field
+   makes them. Teams that can't be in the NCAA field (data.json ncaa_ineligible) still
+   count, marked with *. The weights live in the URL (#customize&w=...), so a list can
+   be shared, and Save as image draws it like My Bracket's, with the weights.
+   ================================================================ */
+var CUST_METRICS = [
+  { key: "NET", label: "NET",    group: "NCAA" },
+  { key: "KPI", label: "KPI",    group: "Result-Based" },
+  { key: "SOR", label: "SOR",    group: "Result-Based" },
+  { key: "WAB", label: "WAB",    group: "Result-Based" },
+  { key: "BPI", label: "BPI",    group: "Predictive" },
+  { key: "POM", label: "KenPom", group: "Predictive" },
+  { key: "TRK", label: "T-Rank", group: "Predictive" }
+];
+var CUST_PRESETS = [   /* the first is the default */
+  { label: "50/50", title: "Half results, half predictive: KPI, SOR and WAB 50 between them; BPI, KenPom and T-Rank 50",
+    w: { KPI: 17, SOR: 17, WAB: 16, BPI: 17, POM: 17, TRK: 16 } },
+  { label: "Even", title: "As even as whole numbers allow: 14 each, NET 16",
+    w: { NET: 16, KPI: 14, SOR: 14, WAB: 14, BPI: 14, POM: 14, TRK: 14 } },
+  { label: "Results only", w: { KPI: 34, SOR: 33, WAB: 33 } },
+  { label: "Predictive only", w: { BPI: 34, POM: 33, TRK: 33 } },
+  { label: "NET only", w: { NET: 100 } }
+];
+function custFill(w) {
+  var out = {};
+  CUST_METRICS.forEach(function(m) { out[m.key] = w[m.key] || 0; });
+  return out;
+}
+/* "16.14.14.14.14.14.14" (CUST_METRICS order) -> weights, or null */
+function custParseWeights(str) {
+  var parts = String(str || "").split(".");
+  if (parts.length !== CUST_METRICS.length) return null;
+  var w = {};
+  for (var i = 0; i < parts.length; i++) {
+    var v = Number(parts[i]);
+    if (parts[i] === "" || !(v >= 0 && v <= 100) || Math.round(v) !== v) return null;
+    w[CUST_METRICS[i].key] = v;
+  }
+  return w;
+}
+var custWeights = (function() {
+  try { var w = custParseWeights(localStorage.getItem("cbb_custom_w")); if (w) return w; } catch (e) {}
+  return custFill(CUST_PRESETS[0].w);
+})();
+var custAqMode = "model";
+try { custAqMode = localStorage.getItem("cbb_custom_aq") === "metrics" ? "metrics" : "model"; } catch (e) {}
+
+function custHash() {
+  return "customize&w=" + CUST_METRICS.map(function(m) { return custWeights[m.key]; }).join(".") +
+         (custAqMode === "metrics" ? "&aq=conf" : "");
+}
+function custTotal() {
+  return CUST_METRICS.reduce(function(s, m) { return s + (custWeights[m.key] || 0); }, 0);
+}
+function custSave() {
+  try {
+    localStorage.setItem("cbb_custom_w", CUST_METRICS.map(function(m) { return custWeights[m.key]; }).join("."));
+    localStorage.setItem("cbb_custom_aq", custAqMode);
+  } catch (e) {}
+  if (activePage === "customize") history.replaceState(null, "", "#" + custHash());
+}
+/* the metrics this season's team sheet has (older seasons can lack some) */
+function custAvailable() {
+  var a = {};
+  CUST_METRICS.forEach(function(m) {
+    a[m.key] = SHEETS_DATA.some(function(s) { return s[m.key] != null; }) ||
+               (m.key === "NET" && Object.keys(NET_RANKS).length > 0);
+  });
+  return a;
+}
+
+/* the weight sliders: built once, then kept in step */
+function custBuildControls() {
+  var box = document.getElementById("custWeights");
+  if (box.dataset.built) return;
+  box.dataset.built = "1";
+  var groups = [];
+  CUST_METRICS.forEach(function(m) {
+    var g = groups.filter(function(x) { return x.name === m.group; })[0];
+    if (!g) { g = { name: m.group, items: [] }; groups.push(g); }
+    g.items.push(m);
+  });
+  box.innerHTML = groups.map(function(g) {
+    return '<div class="cust-group"><div class="cust-group-title">' + g.name + '</div>' + g.items.map(function(m) {
+      return '<div class="cust-w" data-key="' + m.key + '"><label for="custN_' + m.key + '">' + m.label + '</label>' +
+             '<input type="range" min="0" max="100" step="1" id="custR_' + m.key + '" aria-label="' + m.label + ' weight">' +
+             '<input type="number" min="0" max="100" step="1" id="custN_' + m.key + '"></div>';
+    }).join("") + '</div>';
+  }).join("");
+  CUST_METRICS.forEach(function(m) {
+    var r = document.getElementById("custR_" + m.key), n = document.getElementById("custN_" + m.key);
+    var set = function(v, from) {
+      v = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+      custWeights[m.key] = v;
+      if (from !== r) r.value = v;
+      if (from !== n) n.value = v;
+      custSave();
+      custRenderBar();
+      custRenderResults();
+    };
+    r.addEventListener("input", function() { set(r.value, r); });
+    n.addEventListener("input", function() { set(n.value, n); });
+    n.addEventListener("change", function() { n.value = custWeights[m.key]; });   /* "" or 120 -> the value used */
+  });
+}
+function custSyncControls() {
+  var avail = custAvailable();
+  CUST_METRICS.forEach(function(m) {
+    var r = document.getElementById("custR_" + m.key), n = document.getElementById("custN_" + m.key);
+    if (document.activeElement !== n) n.value = custWeights[m.key];
+    r.value = custWeights[m.key];
+    var row = r.parentNode;
+    row.classList.toggle("na", !avail[m.key]);
+    row.title = avail[m.key] ? "" : m.label + " isn't on this season's team sheet: its weight is left out";
+  });
+}
+/* total, presets, the automatic-bid choice and the share link */
+function custRenderBar() {
+  var bar = document.getElementById("custBar");
+  var total = custTotal();
+  if (!bar.dataset.built) {
+    bar.dataset.built = "1";
+    bar.innerHTML = '<span class="cust-total" id="custTotal"></span>' +
+      '<button class="bk-mode" id="custScale" title="Keep the proportions, scaled to add up to 100">Scale to 100</button>' +
+      '<span class="cust-lbl" style="margin-left:8px">Presets</span>' +
+      CUST_PRESETS.map(function(p, i) {
+        return '<button class="bk-mode" data-preset="' + i + '"' + (p.title ? ' title="' + p.title + '"' : '') + '>' + p.label + '</button>';
+      }).join("") +
+      '<span style="flex-basis:100%;height:0"></span>' +
+      '<span class="cust-lbl">Automatic bids</span>' +
+      '<button class="bk-mode" data-aq="model" title="The conference champions in My Bracket (projected Selection Sunday)">My projected champions</button>' +
+      '<button class="bk-mode" data-aq="metrics" title="Each conference’s best team by your weighted average">Best in each conference, by your weights</button>' +
+      '<button class="compare-toggle" id="custCopy" style="margin-left:auto" title="Copy a link to this page with these weights">🔗 Copy link</button>' +
+      '<button class="compare-toggle" id="custSaveImg" onclick="custSaveImage()" title="Download this seed list as a PNG image, for sharing">📷 Save as image</button>';
+    bar.querySelectorAll("[data-preset]").forEach(function(b) {
+      b.onclick = function() { custWeights = custFill(CUST_PRESETS[+b.dataset.preset].w); custSave(); renderCustomize(); };
+    });
+    bar.querySelectorAll("[data-aq]").forEach(function(b) {
+      b.onclick = function() { custAqMode = b.dataset.aq; custSave(); renderCustomize(); };
+    });
+    document.getElementById("custScale").onclick = function() {
+      var t = custTotal();
+      if (!t || t === 100) return;
+      /* largest-remainder rounding: whole numbers that add up to exactly 100 */
+      var parts = CUST_METRICS.map(function(m) { var x = custWeights[m.key] * 100 / t; return { k: m.key, v: Math.floor(x), r: x - Math.floor(x) }; });
+      var left = 100 - parts.reduce(function(s, p) { return s + p.v; }, 0);
+      parts.slice().sort(function(a, b) { return b.r - a.r; }).slice(0, left).forEach(function(p) { p.v++; });
+      parts.forEach(function(p) { custWeights[p.k] = p.v; });
+      custSave(); renderCustomize();
+    };
+    document.getElementById("custCopy").onclick = function() {
+      var btn = this, url = location.href.split("#")[0] + "#" + custHash();
+      var done = function() { btn.textContent = "✓ Link copied"; setTimeout(function() { btn.textContent = "🔗 Copy link"; }, 1800); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function() { prompt("Copy this link:", url); });
+      else prompt("Copy this link:", url);
+    };
+  }
+  var tot = document.getElementById("custTotal");
+  tot.textContent = "Total: " + total + (total === 100 ? "" : total < 100 ? " — add " + (100 - total) : " — remove " + (total - 100));
+  tot.classList.toggle("bad", total !== 100);
+  document.getElementById("custScale").style.display = total && total !== 100 ? "" : "none";
+  document.getElementById("custSaveImg").disabled = total !== 100;
+  bar.querySelectorAll("[data-aq]").forEach(function(b) { b.classList.toggle("active", b.dataset.aq === custAqMode); });
+  bar.querySelectorAll("[data-preset]").forEach(function(b) {
+    var w = custFill(CUST_PRESETS[+b.dataset.preset].w);
+    b.classList.toggle("active", CUST_METRICS.every(function(m) { return w[m.key] === custWeights[m.key]; }));
+  });
+}
+
+/* Play-in pairs whose two teams share a conference swap partners with the nearest pair
+   where both new pairs are cross-conference (bracket_format._split_conference_pairs) */
+function custSplitConfPairs(pairs) {
+  pairs = pairs.map(function(p) { return p.slice(); });
+  var same = function(p) { return p[0].conf && p[0].conf === p[1].conf; };
+  for (var i = 0; i < pairs.length; i++) {
+    if (!same(pairs[i])) continue;
+    var js = pairs.map(function(_, j) { return j; }).filter(function(j) { return j !== i; })
+                  .sort(function(a, b) { return Math.abs(a - i) - Math.abs(b - i); });
+    var done = false;
+    for (var x = 0; x < js.length && !done; x++) {
+      var j = js[x];
+      [1, 0].forEach(function(k) {
+        if (done) return;
+        var p = pairs[i].slice(), q = pairs[j].slice();
+        var tmp = p[1]; p[1] = q[k]; q[k] = tmp;
+        if (!same(p) && !same(q)) { pairs[i] = p; pairs[j] = q; done = true; }
+      });
+    }
+  }
+  return pairs;
+}
+/* seed lines and play-in pairs for a field in S-curve order (bracket_format.seed_field) */
+function custSeedField(field, fmt) {
+  var aqL = field.filter(function(r) { return r.bid === "auto"; }), alL = field.filter(function(r) { return r.bid !== "auto"; });
+  var slots = [], paired = {};
+  [["aq", aqL, 2 * fmt.aqPlayinGames], ["al", alL, 2 * fmt.alPlayinGames]].forEach(function(g) {
+    if (g[1].length < g[2]) return;
+    var low = g[1].slice(g[1].length - g[2]), pairs = [];
+    for (var i = 0; i + 1 < low.length; i += 2) pairs.push([low[i], low[i + 1]]);
+    custSplitConfPairs(pairs).forEach(function(p) {
+      slots.push({ pos: Math.min(p[0].idx, p[1].idx), teams: p });
+      p[0].playin = p[1].playin = g[0];
+      p[0].opp = p[1]; p[1].opp = p[0];
+      paired[p[0].abbr] = paired[p[1].abbr] = 1;
+    });
+  });
+  field.forEach(function(r) { if (!paired[r.abbr]) slots.push({ pos: r.idx, teams: [r] }); });
+  slots.sort(function(a, b) { return a.pos - b.pos; });
+  slots.forEach(function(s, i) { s.teams.forEach(function(r) { r.line = Math.min(Math.floor(i / 4) + 1, 16); }); });
+}
+
+/* the field from the weights: {field, out, rows, mine, nAq} */
+function custCompute() {
+  var fmt = bracketFormat();
+  var view = DATA.some(function(t) { return t.today_bracket !== undefined; }) ? bracketView("proj") : DATA;
+  var avail = custAvailable();
+  var sheet = {};
+  SHEETS_DATA.forEach(function(x) { sheet[x.team_abbr] = x; });
+  var rows = view.map(function(t) {
+    var s = sheet[t.team_abbr] || {};
+    var sw = 0, sv = 0;
+    CUST_METRICS.forEach(function(m) {
+      var w = custWeights[m.key] || 0, v = s[m.key];
+      if (m.key === "NET" && v == null) v = NET_RANKS[t.team_abbr];
+      if (w && v != null && avail[m.key]) { sw += w; sv += w * v; }
+    });
+    var net = s.NET != null ? s.NET : NET_RANKS[t.team_abbr];
+    return { t: t, abbr: t.team_abbr, conf: t.conference || s.conference || "", score: sw ? sv / sw : null,
+             net: net != null ? net : 9999,
+             mine: (t.bracket === "auto" || t.bracket === "at-large") ? (Number(t.proj_seed) || null) : null,
+             mineIn: t.bracket === "auto" || t.bracket === "at-large", mineAq: t.bracket === "auto",
+             inelig: !!t.ncaa_ineligible };
+  });
+  rows.sort(function(a, b) {
+    if (a.score == null || b.score == null) return a.score == null ? (b.score == null ? a.net - b.net : 1) : -1;
+    return a.score - b.score || a.net - b.net;
+  });
+  rows.forEach(function(r, i) { r.rank = i + 1; });
+  /* automatic bids */
+  var aq = {}, champs = rows.filter(function(r) { return r.mineAq; });
+  if (custAqMode === "metrics") {
+    var taken = {}, confs = {};
+    champs.forEach(function(r) { confs[r.conf] = 1; });
+    rows.forEach(function(r) { if (r.score != null && confs[r.conf] && !taken[r.conf]) { taken[r.conf] = 1; aq[r.abbr] = 1; } });
+    champs.forEach(function(r) { if (!taken[r.conf]) aq[r.abbr] = 1; });   /* a conference without metrics: keep its champion */
+  } else {
+    champs.forEach(function(r) { aq[r.abbr] = 1; });
+  }
+  var nAq = Object.keys(aq).length, nAl = fmt.field - nAq;
+  var field = [], out = [];
+  rows.forEach(function(r) {
+    if (aq[r.abbr]) { r.bid = "auto"; field.push(r); }
+    else if (nAl > 0 && r.score != null) { r.bid = "at-large"; field.push(r); nAl--; }
+    else if (r.score != null) out.push(r);
+  });
+  field.forEach(function(r, i) { r.idx = i; r.playin = null; r.opp = null; });
+  custSeedField(field, fmt);
+  return { field: field, out: out, rows: rows, nAq: nAq, fmt: fmt };
+}
+
+function renderCustomize() {
+  var note = document.getElementById("custNote");
+  custBuildControls();
+  custSyncControls();
+  custRenderBar();
+  if (!DATA.length) return;
+  var fmt = bracketFormat();
+  note.innerHTML = '<strong>Build your own seed list.</strong> Set how much each team-sheet metric counts — the weights add up to 100. ' +
+    'Each team gets the weighted average of its ranks in them; the ' + fmt.field + '-team field is the automatic bids plus the best remaining teams by that average, ' +
+    'seeded by it (play-in games and seed lines as in My Bracket). AVG = the team\u2019s weighted average rank. Your weights are saved in the link.';
+  custRenderResults();
+}
+
+function custRenderResults() {
+  var outEl = document.getElementById("custOut");
+  if (!outEl || !DATA.length) return;
+  if (isPreseason() || !SHEETS_DATA.length) {
+    if (SHEETS_LOADED || isPreseason())
+      outEl.innerHTML = '<p class="pre-note">The team-sheet metrics (NET, KPI, SOR, BPI, KenPom, ...) aren’t out yet this season — the seed list starts once they are.</p>';
+    return;
+  }
+  var total = custTotal();
+  if (total !== 100) {
+    if (!outEl.innerHTML) outEl.innerHTML = '<p class="pre-note">Set the weights to add up to 100 to see your seed list.</p>';
+    outEl.style.opacity = ".35";
+    outEl.title = "The weights add up to " + total + ", not 100";
+    return;
+  }
+  outEl.style.opacity = ""; outEl.title = "";
+  var C = custCompute(), fmt = C.fmt;
+  var teamName = function(r) { return (_logoMap[r.abbr] || r.t.team_displayName) + (r.inelig ? "*" : ""); };
+  var teamLink = function(r) {
+    return '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + r.abbr.replace(/'/g, "\\'") + '\')"' +
+           (r.inelig ? ' title="Not eligible for the NCAA tournament this season"' : '') + '>' + ppLogoImg(r.abbr, 18) + ' ' + teamName(r) + '</a>';
+  };
+  var avgCell = function(r) { return '<span class="bracket-stat">' + (r.score != null ? r.score.toFixed(1) : "\u2013") + '</span>'; };
+  var hdr = '<span><span>AVG</span></span>';
+  function teamRow(r) {
+    var pi = r.opp ? ' <span class="pi-badge" title="' + fmt.playinName + ' vs ' + teamName(r.opp).replace(/"/g, "&quot;") + '">PI</span>' : '';
+    return '<div class="bracket-row"><span class="bracket-seed">' + (r.idx + 1) + '</span><span class="bracket-team">' + teamLink(r) + pi +
+           '</span><span class="bracket-bid ' + r.bid + '">' + (r.bid === "auto" ? "AQ" : "AL") + '</span>' + avgCell(r) + '</div>';
+  }
+  var byLine = {};
+  C.field.forEach(function(r) { (byLine[r.line] = byLine[r.line] || []).push(r); });
+  var grid = '<div class="bracket-grid">' + [[1, 4], [5, 8], [9, 12], [13, 16]].map(function(g) {
+    var html = "";
+    for (var line = g[0]; line <= g[1]; line++)
+      html += '<div class="seed-group"><div class="seed-group-label">' + line + ' seed</div><div class="seed-group-teams">' + (byLine[line] || []).map(teamRow).join("") + '</div></div>';
+    return '<div class="bracket-col"><div class="bracket-col-header"><span>' + g[0] + ' \u2013 ' + g[1] + ' Seeds</span>' + hdr + '</div>' + html + '</div>';
+  }).join("") + '</div>';
+  /* play-in games */
+  var games = { aq: [], al: [] };
+  C.field.forEach(function(r) { if (r.opp && r.idx < r.opp.idx) games[r.playin].push([r, r.opp]); });
+  var gameRow = function(p) {
+    return '<div class="playin-game">' + teamLink(p[0]) + '<span class="vs">vs</span>' + teamLink(p[1]) + '<span class="pi-seed">' + p[0].line + ' seed</span></div>';
+  };
+  var playin = games.aq.length + games.al.length ? '<div class="bubble-section playin-section">' + [
+    { label: fmt.playinName + ": At-Large (" + games.al.length + " games)", g: games.al },
+    { label: fmt.playinName + ": Automatic Qualifiers (" + games.aq.length + " games)", g: games.aq }
+  ].map(function(b) {
+    return '<div class="bubble-box"><div class="bubble-header playin"><span>' + b.label + '</span></div>' + b.g.map(gameRow).join("") + '</div>';
+  }).join("") + '</div>' : "";
+  /* first / next four out */
+  var first4 = C.out.slice(0, 4), next4 = C.out.slice(4, 8);
+  var box = function(title, cls, list) {
+    return '<div class="bubble-box"><div class="bubble-header ' + cls + '"><span>' + title + '</span>' + hdr + '</div>' +
+           list.map(function(r) { return '<div class="bracket-row"><span class="bracket-team">' + teamLink(r) + '</span>' + avgCell(r) + '</div>'; }).join("") + '</div>';
+  };
+  var bubble = '<div class="bubble-section">' + box("First Four Out", "first-out", first4) + box("Next Four Out", "next-out", next4) + '</div>';
+  var shown = C.field.concat(first4, next4);
+  var anyInelig = shown.some(function(r) { return r.inelig; });
+  var foot = anyInelig ? '<p class="pre-note" style="margin-top:10px">* Not eligible for the NCAA tournament this season (moving up to Division I, or barred from the postseason). ' +
+    'It still counts here; the committee would skip it.</p>' : "";
+  outEl.innerHTML = grid + playin + bubble + foot;
+  /* for Save as image: the shape bracketDraw reads (team_abbr, team_displayName, bracket) */
+  var shape = function(r) {
+    return { team_abbr: r.abbr, team_displayName: r.t.team_displayName, bracket: r.bid, mark: r.inelig ? "*" : "", score: r.score };
+  };
+  var imgLine = {}, piOpp = {};
+  C.field.forEach(function(r) { (imgLine[r.line] = imgLine[r.line] || []).push(shape(r)); if (r.opp) piOpp[r.abbr] = 1; });
+  var labelOf = {};
+  CUST_METRICS.forEach(function(m) { labelOf[m.key] = m.label; });
+  var avail = custAvailable();
+  CUST_LAST = {
+    byLine: imgLine, first4: first4.map(shape), next4: next4.map(shape), piOpp: piOpp,
+    label: "DIY Bracketology (avg. rank)",
+    stat: function(t) { return t.score != null ? t.score.toFixed(1) : "\u2013"; }, statHead: "AVG",
+    extra: { title: "WEIGHTS", rows: CUST_METRICS.filter(function(m) { return custWeights[m.key] && avail[m.key]; })
+                                             .map(function(m) { return [m.label, custWeights[m.key] + "%"]; }) },
+    footnote: anyInelig ? "* not NCAA-eligible this season" : null
+  };
+}
+var CUST_LAST = null;   /* what custRenderResults drew, for Save as image */
+function custSaveImage() {
+  if (!CUST_LAST) return;
+  bracketSaveImage(CUST_LAST, document.getElementById("custSaveImg"), "grantley-cbb-diy-bracketology-");
+}
+
 /* ---- My Bracket as an image (PNG) ----
    The bracket as shown (the mode picked), drawn on a canvas for sharing: four columns of
    seed lines, a logo and school name per team, 🏆 for automatic bids, "play-in" on the play-in
    teams, and the First / Next Four Out with the grantley cbb logo in the space under the
    first two columns (or below, if it doesn't fit). Columns sized to the longest row; saved at
-   2x for sharp text. */
+   2x for sharp text. The Customize page draws its seed list with it too, through the
+   optional fields: stat (a number at each row's right, under statHead), extra (a third
+   footer box: {title, rows: [[label, value]]}), footnote, and t.mark after a name. */
 var BRACKET_LAST = null;   /* what renderBracket drew: {byLine, first4, next4, piOpp, label} */
 function bracketLoadImg(url) {
   return new Promise(function(res) {
@@ -4123,10 +4521,11 @@ function bracketLoadImg(url) {
     im.src = url;
   });
 }
-function bracketSaveImage() {
-  var B = BRACKET_LAST;
+function bracketSaveImage(B, btn, file) {
+  B = B || BRACKET_LAST;
   if (!B) return;
-  var btn = document.getElementById("bracketSaveImg");
+  btn = btn || document.getElementById("bracketSaveImg");
+  file = file || "grantley-cbb-bracket-";
   if (btn) { btn.disabled = true; btn.textContent = "Making image…"; }
   var done = function() { if (btn) { btn.disabled = false; btn.textContent = "📷 Save as image"; } };
   var all = [];
@@ -4140,7 +4539,7 @@ function bracketSaveImage() {
     canvas.toBlob(function(blob) {
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "grantley-cbb-bracket-" + new Date().toISOString().slice(0, 10) + ".png";
+      a.download = file + new Date().toISOString().slice(0, 10) + ".png";
       document.body.appendChild(a);
       a.click();
       setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -4156,15 +4555,17 @@ function bracketDraw(B, logos, brand) {
   var FONT = '"Segoe UI", Helvetica, Arial, sans-serif';
   var cv = document.createElement("canvas");
   var ctx = cv.getContext("2d");
-  var name = function(t) { return _logoMap[t.team_abbr] || t.team_displayName; };
+  var name = function(t) { return (_logoMap[t.team_abbr] || t.team_displayName) + (t.mark || ""); };
   var cols = [[1, 4], [5, 8], [9, 12], [13, 16]];
   /* measure: a row's width without the seed cell */
   ctx.font = "600 " + NAME_PX + "px " + FONT;
   var nameW = function(t) { ctx.font = "600 " + NAME_PX + "px " + FONT; return ctx.measureText(name(t)).width; };
   ctx.font = "18px " + FONT; var TROPHY_W = ctx.measureText("🏆").width;
   ctx.font = "600 " + TAG_PX + "px " + FONT; var TAG_W = ctx.measureText("PLAY-IN").width;
+  var STAT_PX = 16;
+  ctx.font = "600 " + STAT_PX + "px " + FONT; var STAT_W = B.stat ? ctx.measureText("000.0").width + 14 : 0;
   var rowW = function(t, tags, h) {
-    return 6 + (h - 8) + 10 + nameW(t) + (tags && t.bracket === "auto" ? 6 + TROPHY_W : 0) + (tags && B.piOpp[t.team_abbr] ? 14 + TAG_W : 0) + 12;
+    return 6 + (h - 8) + 10 + nameW(t) + (tags && t.bracket === "auto" ? 6 + TROPHY_W : 0) + (tags && B.piOpp[t.team_abbr] ? 14 + TAG_W : 0) + STAT_W + 12;
   };
   /* each column as wide as its own longest row */
   var colW = cols.map(function(r) {
@@ -4179,10 +4580,21 @@ function bracketDraw(B, logos, brand) {
   B.first4.concat(B.next4).forEach(function(t) { boxW = Math.max(boxW, rowW(t, false, BOX_ROW)); });
   boxW = Math.ceil(boxW);
   var LOGO_W = 170;
+  /* the third footer box (Customize: the weights) */
+  var EX = B.extra && B.extra.rows.length ? B.extra : null, EX_ROW = 24, exW = 0;
+  if (EX) {
+    ctx.font = "800 17px " + FONT; exW = ctx.measureText(EX.title).width + 30;
+    EX.rows.forEach(function(r) {
+      ctx.font = "600 16px " + FONT; var a = ctx.measureText(r[0]).width;
+      ctx.font = "700 16px " + FONT; var b = ctx.measureText(r[1]).width;
+      exW = Math.max(exW, a + b + 44);
+    });
+    exW = Math.ceil(exW);
+  }
   var colRows = cols.map(function(r) { var n = 0; for (var l = r[0]; l <= r[1]; l++) n += Math.max((B.byLine[l] || []).length, 1); return n; });
   var gridH = Math.max.apply(null, colRows) * ROW;
-  var boxH = HEAD + 4 * BOX_ROW, footH = Math.max(boxH, 190);
-  var footW = LOGO_W + 2 * boxW + 2 * 12;
+  var boxH = HEAD + 4 * BOX_ROW, footH = Math.max(boxH, B.footnote ? 210 : 190, EX ? HEAD + EX.rows.length * EX_ROW : 0);
+  var footW = LOGO_W + 2 * boxW + 2 * 12 + (EX ? exW + 12 : 0);
   var under = gridH - Math.max(colRows[0], colRows[1]) * ROW - 22;
   var footBelow = under < footH;
   if (!footBelow && footW > colW[0] + colW[1] + GAP) {   /* widen the first two columns just enough for it */
@@ -4199,9 +4611,14 @@ function bracketDraw(B, logos, brand) {
     if (shade) { ctx.fillStyle = ALT; ctx.fillRect(x, y, w, h); }
     var lg = logos[t.team_abbr], s = h - 8;
     if (lg) ctx.drawImage(lg, x + 6, y + 4, s, s);
+    if (B.stat) {
+      ctx.font = "600 " + STAT_PX + "px " + FONT; ctx.fillStyle = DIM; ctx.textAlign = "right";
+      ctx.fillText(B.stat(t), x + w - 10, y + h / 2 + 6);
+      ctx.textAlign = "left";
+    }
     if (tags && B.piOpp[t.team_abbr]) {
       ctx.font = "600 " + TAG_PX + "px " + FONT; ctx.fillStyle = DIM; ctx.textAlign = "right";
-      ctx.fillText("PLAY-IN", x + w - 10, y + h / 2 + 4);
+      ctx.fillText("PLAY-IN", x + w - 10 - STAT_W, y + h / 2 + 4);
       ctx.textAlign = "left";
     }
     ctx.font = "600 " + NAME_PX + "px " + FONT; ctx.fillStyle = INK;
@@ -4238,6 +4655,7 @@ function bracketDraw(B, logos, brand) {
   ctx.fillText(new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), fx + LOGO_W / 2, fy + 166);
   ctx.font = "11px " + FONT;
   ctx.fillText("grantleycbb.github.io/cbb-rankings", fx + LOGO_W / 2, fy + 183);
+  if (B.footnote) { ctx.font = "italic 12px " + FONT; ctx.fillText(B.footnote, fx + LOGO_W / 2, fy + 203); }
   ctx.textAlign = "left";
   [["FIRST FOUR OUT", B.first4], ["NEXT FOUR OUT", B.next4]].forEach(function(bx, k) {
     var x = fx + LOGO_W + 12 + k * (boxW + 12), y = fy, w = boxW;
@@ -4250,6 +4668,24 @@ function bracketDraw(B, logos, brand) {
     ctx.strokeRect(x, y, w, boxH);
     ctx.beginPath(); ctx.moveTo(x, y + HEAD); ctx.lineTo(x + w, y + HEAD); ctx.stroke();
   });
+  if (EX) {
+    var ex = fx + LOGO_W + 12 + 2 * (boxW + 12), exH = HEAD + EX.rows.length * EX_ROW;
+    ctx.fillStyle = SEED_BG; ctx.fillRect(ex, fy, exW, HEAD);
+    ctx.font = "800 17px " + FONT; ctx.fillStyle = INK; ctx.textAlign = "center";
+    ctx.fillText(EX.title, ex + exW / 2, fy + 25);
+    EX.rows.forEach(function(r, i) {
+      var y = fy + HEAD + i * EX_ROW;
+      if (i % 2 === 1) { ctx.fillStyle = ALT; ctx.fillRect(ex, y, exW, EX_ROW); }
+      ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.font = "600 16px " + FONT;
+      ctx.fillText(r[0], ex + 14, y + EX_ROW / 2 + 6);
+      ctx.textAlign = "right"; ctx.font = "700 16px " + FONT;
+      ctx.fillText(r[1], ex + exW - 14, y + EX_ROW / 2 + 6);
+    });
+    ctx.textAlign = "left";
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1.5;
+    ctx.strokeRect(ex, fy, exW, exH);
+    ctx.beginPath(); ctx.moveTo(ex, fy + HEAD); ctx.lineTo(ex + exW, fy + HEAD); ctx.stroke();
+  }
   return cv;
 }
 
@@ -6611,7 +7047,7 @@ var PAGE_TITLES = {
   advOff: "Advanced Offensive Stats", advDef: "Advanced Defensive Stats", bubble: "Bubble Watch",
   players: "Player Ratings (RAPM)", confRatings: "Conference Power Rankings",
   confDetail: "Conference View", confTourney: "Conference Tournament Previews",
-  brack: "My Bracket", seedOdds: "Seed Odds", confBids: "Conference Bids", seedHistory: "Seed History", compare: "Comparison Tool", sheets: "Team Metrics",
+  brack: "My Bracket", customize: "DIY Bracketology", seedOdds: "Seed Odds", confBids: "Conference Bids", seedHistory: "Seed History", compare: "Comparison Tool", sheets: "Team Metrics",
   gameResults: "Latest Game Results", gamePreview: "Game Preview", boxScore: "Box Score", blog: "Blog", dataUse: "Data Use",
   predTracker: "Prediction Tracker",
   tpOverview: "Team Page — Overview", tpRoster: "Team Page — Roster",
@@ -6656,6 +7092,8 @@ function switchPage(page) {
     history.replaceState(null, "", "#boxScore&game=" + encodeURIComponent(bsCurrentGameId));
   } else if (page === "gamePreview" && gpCurrentMatchup) {
     history.replaceState(null, "", "#" + gpHash());
+  } else if (page === "customize") {
+    history.replaceState(null, "", "#" + custHash());
   } else {
     history.replaceState(null, "", "#" + page);
   }
@@ -6685,6 +7123,7 @@ function switchPage(page) {
   }
   else if (page === "confTourney") { document.getElementById("panelConfTourney").classList.add("active"); renderConfTourneyPage(); }
   else if (page === "brack") { document.getElementById("panelBrack").classList.add("active"); renderBracket(); }
+  else if (page === "customize") { document.getElementById("panelCustomize").classList.add("active"); renderCustomize(); }
   else if (page === "seedOdds") { document.getElementById("panelSeedOdds").classList.add("active"); renderSeedOdds(); }
   else if (page === "confBids") { document.getElementById("panelConfBids").classList.add("active"); renderConfBids(); }
   else if (page === "preseason") { document.getElementById("panelPreseason").classList.add("active"); renderPreseason(); }
@@ -13203,10 +13642,12 @@ if (_ppTrendsSel) _ppTrendsSel.addEventListener("change", function() { ppDrawTre
       if (parts[i].indexOf("site=")===0) { var gs = parts[i].substring(5); gpSiteOverride = (gs === "neutral" || gs === "home") ? gs : null; }
       if (parts[i].indexOf("conf=")===0) { confDetailName = decodeURIComponent(parts[i].substring(5)); }
       if (parts[i].indexOf("date=")===0) { gameRequestedDate = decodeURIComponent(parts[i].substring(5)); }
+      if (parts[i].indexOf("w=")===0) { var cw = custParseWeights(parts[i].substring(2)); if (cw) custWeights = cw; }
+      if (parts[i].indexOf("aq=")===0) { custAqMode = parts[i].substring(3) === "conf" ? "metrics" : "model"; }
     }
   }
   var teamPages = ["rank","advOff","advDef"];
-  var brackPages = ["sheets","quad","compare","brack","bubble","seedOdds","confBids","seedHistory"];
+  var brackPages = ["sheets","quad","compare","brack","customize","bubble","seedOdds","confBids","seedHistory"];
   var tpPages = ["tpOverview","tpRoster","tpGameLog","tpResumeSim","tpTrends","tpLineups"];
   var ppPages = ["players","ppPage","prePlayers"];
   var gamePages = ["gameResults","boxScore","gamePreview","predTracker"];
