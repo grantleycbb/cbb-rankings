@@ -1819,6 +1819,12 @@ footer {
         </table>
       </div>
     </div>
+
+    <!-- Previous seasons (one line per earlier season: build_player_seasons_index.py) -->
+    <div class="pp-card" id="pp-panel-history">
+      <div class="pp-card-header"><span class="pp-card-label">Previous Seasons</span></div>
+      <div id="ppHistoryBody"></div>
+    </div>
   </div>
 
   <!-- ===== CONFERENCE RATINGS PANEL ===== -->
@@ -10693,25 +10699,44 @@ function renderPlayerPreview(playerId, data) {
   h += '</div>';
   if (pre.method) h += '<p class="pre-note" style="margin:10px 0 0">Basis: ' + pre.method + '. Full stats, shot chart and game log start once he plays this season.</p>';
   h += '</div></div>';  /* close projection column + top row */
-  var hist = data.history || [];
-  h += '<h3 style="font-size:.92rem;margin:18px 0 6px">Previous seasons</h3>';
-  if (!hist.length) {
-    h += '<p class="pre-note">No previous Division I seasons on file.</p>';
-  } else {
-    h += '<div style="overflow-x:auto"><table class="tp-table"><thead><tr><th style="text-align:left">Season</th><th style="text-align:left">Team</th>' +
-         '<th>PPG</th><th>RPG</th><th>APG</th><th>MPG</th><th>RAPM</th><th>ORAPM</th><th>DRAPM</th><th>RAPM Rk</th></tr></thead><tbody>';
-    hist.forEach(function(x) {
-      var f1 = function(v){ return v == null ? "–" : Number(v).toFixed(1); };
-      h += '<tr><td style="text-align:left"><a href="javascript:void(0)" onclick="ppJumpSeason(' + x.season + ',\'' + esc(playerId) + '\')" style="color:var(--accent)">' + x.label + '</a></td>' +
-           '<td style="text-align:left">' + (x.team ? ppLogoImg(x.team, 16) + ' ' : '') + (x.team_name || x.team || "") + '</td>' +
-           '<td>' + f1(x.ppg) + '</td><td>' + f1(x.rpg) + '</td><td>' + f1(x.apg) + '</td><td>' + f1(x.mpg) + '</td>' +
-           '<td style="font-weight:600">' + preSigned(x.rapm, 2) + '</td><td>' + preSigned(x.orapm, 2) + '</td><td>' + preSigned(x.drapm, 2) + '</td>' +
-           '<td>' + (x.rapm_rank ? "#" + x.rapm_rank : "–") + '</td></tr>';
-    });
-    h += '</tbody></table></div><p class="pre-note" style="margin-top:4px">Click a season for that season\'s full player page.</p>';
-  }
+  h += '<h3 style="font-size:.92rem;margin:18px 0 6px">Previous seasons</h3><div id="ppPreviewHistory"></div>';
   h += '</div>';  /* close full-width block */
   document.getElementById("ppHeroSection").innerHTML = h;
+  ppRenderHistory(playerId, data.history || [], document.getElementById("ppPreviewHistory"));
+}
+
+/* Previous seasons table: one line per earlier season (data.history, from
+   build_player_seasons_index.py / build_preseason_json.py). A season links to
+   its full player page only where the site has them (seasons.json player_pages:
+   the public site keeps the current season's only -- public_site.py). */
+function ppRenderHistory(playerId, hist, el) {
+  if (!el) return;
+  if (!hist.length) { el.innerHTML = '<p class="pre-note">No previous Division I seasons on file.</p>'; return; }
+  loadSeasonsManifest().then(function(seasons) {
+    var pages = {}; seasons.forEach(function(m) { if (m.player_pages) pages[m.season] = 1; });
+    var f1 = function(v){ return v == null ? "\u2013" : Number(v).toFixed(1); };
+    var pct = function(v){ return v == null ? "\u2013" : (100 * v).toFixed(1); };
+    var esc = function(v){ return String(v).replace(/'/g, "\\'"); };
+    var anyLink = false;
+    var h = '<div style="overflow-x:auto"><table class="tp-table pp-history-table"><thead><tr><th style="text-align:left">Season</th><th style="text-align:left">Team</th>' +
+            '<th>GP</th><th>MPG</th><th>PPG</th><th>RPG</th><th>APG</th><th>SPG</th><th>BPG</th><th>FG%</th><th>3P%</th><th>FT%</th>' +
+            '<th title="Effective field goal %">eFG%</th><th title="Usage rate">USG</th><th>RAPM</th><th>ORAPM</th><th>DRAPM</th><th title="RAPM rank that season">Rk</th></tr></thead><tbody>';
+    hist.forEach(function(x) {
+      var link = pages[x.season];
+      if (link) anyLink = true;
+      var lab = link ? '<a href="javascript:void(0)" onclick="ppJumpSeason(' + x.season + ',\'' + esc(playerId) + '\')" style="color:var(--accent)">' + x.label + '</a>' : x.label;
+      h += '<tr><td style="text-align:left;white-space:nowrap">' + lab + '</td>' +
+           '<td style="text-align:left;white-space:nowrap">' + (x.team ? ppLogoImg(x.team, 16) + ' ' : '') + (x.team_name || x.team || "") + '</td>' +
+           '<td>' + (x.gp != null ? x.gp : "\u2013") + '</td><td>' + f1(x.mpg) + '</td><td>' + f1(x.ppg) + '</td><td>' + f1(x.rpg) + '</td><td>' + f1(x.apg) + '</td>' +
+           '<td>' + f1(x.spg) + '</td><td>' + f1(x.bpg) + '</td><td>' + pct(x.fg_pct) + '</td><td>' + pct(x.tp_pct) + '</td><td>' + pct(x.ft_pct) + '</td>' +
+           '<td>' + pct(x.efg) + '</td><td>' + f1(x.usage) + '</td>' +
+           '<td style="font-weight:600">' + preSigned(x.rapm, 2) + '</td><td>' + preSigned(x.orapm, 2) + '</td><td>' + preSigned(x.drapm, 2) + '</td>' +
+           '<td>' + (x.rapm_rank ? "#" + x.rapm_rank : "\u2013") + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    if (anyLink) h += '<p class="pre-note" style="margin-top:4px">Click a season for that season\'s full player page.</p>';
+    el.innerHTML = h;
+  });
 }
 
 function loadPlayerPage(playerId) {
@@ -10746,14 +10771,19 @@ function loadPlayerPage(playerId) {
     var ppSSel = document.getElementById("ppSeasonSelect");
     ppSSel.innerHTML = "";
     var ppCurSeason = getSeason();
-    ppSeasons.forEach(function(s) {
-      var opt = document.createElement("option");
-      opt.value = String(s.season);
-      opt.textContent = s.label || String(s.season);
-      if (String(s.season) === ppCurSeason) opt.selected = true;
-      ppSSel.appendChild(opt);
+    /* only seasons the site has player pages for (the public site: the current one) */
+    loadSeasonsManifest().then(function(seasons) {
+      var pages = {}; seasons.forEach(function(m) { if (m.player_pages) pages[m.season] = 1; });
+      var avail = ppSeasons.filter(function(s) { return pages[s.season] || String(s.season) === ppCurSeason; });
+      avail.forEach(function(s) {
+        var opt = document.createElement("option");
+        opt.value = String(s.season);
+        opt.textContent = s.label || String(s.season);
+        if (String(s.season) === ppCurSeason) opt.selected = true;
+        ppSSel.appendChild(opt);
+      });
+      ppSSel.disabled = avail.length <= 1;
     });
-    ppSSel.disabled = ppSeasons.length <= 1;
     ppSSel.onchange = function() {
       ppJumpSeason(ppSSel.value, playerId);
     };
@@ -10762,6 +10792,9 @@ function loadPlayerPage(playerId) {
        sections below only exist once he has played this season. */
     ppShowStatSections(!data.preview);
     if (data.preview) { renderPlayerPreview(playerId, data); return; }
+    /* no history field yet (pages written before build_player_seasons_index.py added it): no card */
+    document.getElementById("pp-panel-history").style.display = data.history ? "" : "none";
+    if (data.history) ppRenderHistory(playerId, data.history, document.getElementById("ppHistoryBody"));
 
     /* Hero section */
     var bioHTML = '<div class="pp-bio-card">';
@@ -10964,7 +10997,8 @@ function loadPlayerPage(playerId) {
       if (ppSSel) ppSSel.innerHTML = "";
       heroEl.innerHTML = '<p style="color:var(--text-dim);padding:1rem 0">No player page for this player in ' + label + '.</p>';
       fetch("data/player_seasons.json").then(function(r){ return r.json(); }).then(function(idx) {
-        var have = idx[playerId] || [];
+        var pages = {}; seasons.forEach(function(m) { if (m.player_pages) pages[m.season] = 1; });
+        var have = (idx[playerId] || []).filter(function(sv) { return pages[sv]; });
         if (!have.length) return;
         heroEl.innerHTML = '<p style="color:var(--text-dim);padding:1rem 0">No player page for this player in ' + label +
           '. Available seasons: ' + have.map(function(sv) {
@@ -11924,7 +11958,13 @@ function renderBoxScore(gameId) {
   fetch(dataUrl("box/" + gameId + ".json"))
     .then(function(r) { if (!r.ok) throw new Error("Box score not found"); return r.json(); })
     .then(function(data) { bsCache[gameId] = data; bsBuild(data, container); })
-    .catch(function(e) { container.innerHTML = '<div style="color:var(--red);text-align:center;padding:48px;">'+e.message+'</div>'; });
+    .catch(function(e) {
+      loadSeasonsManifest().then(function(seasons) {
+        var m = seasons.filter(function(x) { return String(x.season) === getSeason(); })[0];
+        var msg = m && m.box_scores === false ? "Box scores from past seasons aren\u2019t kept on the site." : e.message;
+        container.innerHTML = '<div style="color:var(--text-dim);text-align:center;padding:48px;">' + msg + '</div>';
+      });
+    });
 }
 
 function bsBuild(data, container) {
