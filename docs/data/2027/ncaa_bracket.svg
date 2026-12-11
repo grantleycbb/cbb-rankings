@@ -12,12 +12,12 @@
 <path d="M24.0,166.0 L332.0,166.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="32.0" y="162.0" font-size="10" font-weight="700" fill="#16202e" text-anchor="start" letter-spacing="0.5">TUE, MAR 16</text>
 <text x="324.0" y="162.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">10 SEEDS · AT-LARGE</text>
-<image href="logos/Notre%20Dame.png" x="32.0" y="169.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="56.0" y="183.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Notre Dame</text>
+<image href="logos/Alabama.png" x="32.0" y="169.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="56.0" y="183.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Alabama</text>
 <text x="324.0" y="183.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#41</text>
 <rect x="25.0" y="190.0" width="306.0" height="24.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/Alabama.png" x="32.0" y="193.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="56.0" y="207.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Alabama</text>
+<image href="logos/Minnesota.png" x="32.0" y="193.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="56.0" y="207.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Minnesota</text>
 <text x="324.0" y="207.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#42</text>
 <path d="M24.0,214.0 L332.0,214.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
 <text x="32.0" y="227.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ West 10 vs. 7 Gonzaga · Omaha</text>
@@ -30,8 +30,8 @@
 <text x="374.0" y="183.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Ohio St.</text>
 <text x="642.0" y="183.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#45</text>
 <rect x="343.0" y="190.0" width="306.0" height="24.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/Virginia%20Tech.png" x="350.0" y="193.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="374.0" y="207.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Virginia Tech</text>
+<image href="logos/Memphis.png" x="350.0" y="193.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="374.0" y="207.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Memphis</text>
 <text x="642.0" y="207.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#46</text>
 <path d="M342.0,214.0 L650.0,214.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
 <text x="350.0" y="227.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ South 11 vs. 6 LSU · Pittsburgh</text>
@@ -39,70 +39,70 @@
 <rect x="660.0" y="150.0" width="308.0" height="16.0" rx="0" fill="#e9edf3"/>
 <path d="M660.0,166.0 L968.0,166.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="668.0" y="162.0" font-size="10" font-weight="700" fill="#16202e" text-anchor="start" letter-spacing="0.5">TUE, MAR 16</text>
-<text x="960.0" y="162.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">11 SEEDS · AT-LARGE</text>
-<image href="logos/Seton%20Hall.png" x="668.0" y="169.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="692.0" y="183.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Seton Hall</text>
-<text x="960.0" y="183.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#48</text>
+<text x="960.0" y="162.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">16 SEEDS · AUTO BIDS</text>
+<image href="logos/Penn.png" x="668.0" y="169.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="692.0" y="183.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Penn</text>
+<text x="960.0" y="183.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#71</text>
 <rect x="661.0" y="190.0" width="306.0" height="24.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/Grand%20Canyon.png" x="668.0" y="193.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="692.0" y="207.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Grand Canyon</text>
-<text x="960.0" y="207.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#49</text>
+<image href="logos/UMass%20Lowell.png" x="668.0" y="193.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="692.0" y="207.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">UMass Lowell</text>
+<text x="960.0" y="207.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#72</text>
 <path d="M660.0,214.0 L968.0,214.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
-<text x="668.0" y="227.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ West 11 vs. 6 Michigan St. · Pittsburgh</text>
+<text x="668.0" y="227.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ West 16 vs. 1 Kansas · Omaha</text>
 <rect x="24.0" y="240.0" width="308.0" height="82.0" rx="0" fill="#ffffff" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="24.0" y="240.0" width="308.0" height="16.0" rx="0" fill="#e9edf3"/>
 <path d="M24.0,256.0 L332.0,256.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="32.0" y="252.0" font-size="10" font-weight="700" fill="#16202e" text-anchor="start" letter-spacing="0.5">WED, MAR 17</text>
-<text x="324.0" y="252.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">15 SEEDS · AUTO BIDS</text>
-<image href="logos/Tennessee%20St..png" x="32.0" y="259.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="56.0" y="273.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Tennessee St.</text>
-<text x="324.0" y="273.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#67</text>
+<text x="324.0" y="252.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">11 SEEDS · AT-LARGE</text>
+<image href="logos/Michigan.png" x="32.0" y="259.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="56.0" y="273.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Michigan</text>
+<text x="324.0" y="273.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#43</text>
 <rect x="25.0" y="280.0" width="306.0" height="24.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/Siena.png" x="32.0" y="283.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="56.0" y="297.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Siena</text>
-<text x="324.0" y="297.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#68</text>
+<image href="logos/Arkansas.png" x="32.0" y="283.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="56.0" y="297.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Arkansas</text>
+<text x="324.0" y="297.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#44</text>
 <path d="M24.0,304.0 L332.0,304.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
-<text x="32.0" y="317.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ East 15 vs. 2 Duke · Charlotte</text>
+<text x="32.0" y="317.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ Midwest 11 vs. 6 Iowa St. · Sacramento</text>
 <rect x="342.0" y="240.0" width="308.0" height="82.0" rx="0" fill="#ffffff" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="342.0" y="240.0" width="308.0" height="16.0" rx="0" fill="#e9edf3"/>
 <path d="M342.0,256.0 L650.0,256.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="350.0" y="252.0" font-size="10" font-weight="700" fill="#16202e" text-anchor="start" letter-spacing="0.5">WED, MAR 17</text>
-<text x="642.0" y="252.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">16 SEEDS · AUTO BIDS</text>
-<image href="logos/Queens.png" x="350.0" y="259.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="374.0" y="273.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Queens</text>
-<text x="642.0" y="273.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#69</text>
+<text x="642.0" y="252.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">15 SEEDS · AUTO BIDS</text>
+<image href="logos/Old%20Dominion.png" x="350.0" y="259.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="374.0" y="273.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Old Dominion</text>
+<text x="642.0" y="273.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#65</text>
 <rect x="343.0" y="280.0" width="306.0" height="24.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/Penn.png" x="350.0" y="283.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="374.0" y="297.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Penn</text>
-<text x="642.0" y="297.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#70</text>
+<image href="logos/Tennessee%20St..png" x="350.0" y="283.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="374.0" y="297.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Tennessee St.</text>
+<text x="642.0" y="297.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#66</text>
 <path d="M342.0,304.0 L650.0,304.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
-<text x="350.0" y="317.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ East 16 vs. 1 Vanderbilt · Louisville</text>
+<text x="350.0" y="317.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ East 15 vs. 2 Duke · Charlotte</text>
 <rect x="660.0" y="240.0" width="308.0" height="82.0" rx="0" fill="#ffffff" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="660.0" y="240.0" width="308.0" height="16.0" rx="0" fill="#e9edf3"/>
 <path d="M660.0,256.0 L968.0,256.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="668.0" y="252.0" font-size="10" font-weight="700" fill="#16202e" text-anchor="start" letter-spacing="0.5">WED, MAR 17</text>
 <text x="960.0" y="252.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">16 SEEDS · AUTO BIDS</text>
-<image href="logos/Colgate.png" x="668.0" y="259.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="692.0" y="273.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Colgate</text>
-<text x="960.0" y="273.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#71</text>
+<image href="logos/Queens.png" x="668.0" y="259.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="692.0" y="273.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Queens</text>
+<text x="960.0" y="273.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#69</text>
 <rect x="661.0" y="280.0" width="306.0" height="24.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/UMass%20Lowell.png" x="668.0" y="283.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="692.0" y="297.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">UMass Lowell</text>
-<text x="960.0" y="297.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#72</text>
+<image href="logos/Colgate.png" x="668.0" y="283.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="692.0" y="297.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Colgate</text>
+<text x="960.0" y="297.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#70</text>
 <path d="M660.0,304.0 L968.0,304.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
-<text x="668.0" y="317.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ Midwest 16 vs. 1 Illinois · Louisville</text>
+<text x="668.0" y="317.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ East 16 vs. 1 Vanderbilt · Louisville</text>
 <text x="1470.0" y="142.0" font-size="13" font-weight="800" fill="#e8742a" text-anchor="middle" letter-spacing="2">WICHITA</text>
 <rect x="998.0" y="150.0" width="308.0" height="82.0" rx="0" fill="#ffffff" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="998.0" y="150.0" width="308.0" height="16.0" rx="0" fill="#e9edf3"/>
 <path d="M998.0,166.0 L1306.0,166.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="1006.0" y="162.0" font-size="10" font-weight="700" fill="#16202e" text-anchor="start" letter-spacing="0.5">TUE, MAR 16</text>
 <text x="1298.0" y="162.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">10 SEEDS · AT-LARGE</text>
-<image href="logos/San%20Diego%20St..png" x="1006.0" y="169.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="1030.0" y="183.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">San Diego St.</text>
+<image href="logos/Creighton.png" x="1006.0" y="169.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="1030.0" y="183.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Creighton</text>
 <text x="1298.0" y="183.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#39</text>
 <rect x="999.0" y="190.0" width="306.0" height="24.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/Minnesota.png" x="1006.0" y="193.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="1030.0" y="207.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Minnesota</text>
+<image href="logos/Notre%20Dame.png" x="1006.0" y="193.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="1030.0" y="207.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Notre Dame</text>
 <text x="1298.0" y="207.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#40</text>
 <path d="M998.0,214.0 L1306.0,214.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
 <text x="1006.0" y="227.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ South 10 vs. 7 Tennessee · Fort Worth</text>
@@ -110,72 +110,72 @@
 <rect x="1316.0" y="150.0" width="308.0" height="16.0" rx="0" fill="#e9edf3"/>
 <path d="M1316.0,166.0 L1624.0,166.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="1324.0" y="162.0" font-size="10" font-weight="700" fill="#16202e" text-anchor="start" letter-spacing="0.5">TUE, MAR 16</text>
-<text x="1616.0" y="162.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">16 SEEDS · AUTO BIDS</text>
-<image href="logos/Grambling%20St..png" x="1324.0" y="169.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="1348.0" y="183.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Grambling St.</text>
-<text x="1616.0" y="183.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#75</text>
+<text x="1616.0" y="162.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">11 SEEDS · AT-LARGE</text>
+<image href="logos/Virginia%20Tech.png" x="1324.0" y="169.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="1348.0" y="183.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Virginia Tech</text>
+<text x="1616.0" y="183.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#47</text>
 <rect x="1317.0" y="190.0" width="306.0" height="24.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/Fairleigh%20Dickinson.png" x="1324.0" y="193.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="1348.0" y="207.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Fairleigh Dickinson</text>
-<text x="1616.0" y="207.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#76</text>
+<image href="logos/Nevada.png" x="1324.0" y="193.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="1348.0" y="207.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Nevada</text>
+<text x="1616.0" y="207.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#53</text>
 <path d="M1316.0,214.0 L1624.0,214.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
-<text x="1324.0" y="227.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ South 16 vs. 1 Houston · Fort Worth</text>
+<text x="1324.0" y="227.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ West 11 vs. 6 Nebraska · Pittsburgh</text>
 <rect x="1634.0" y="150.0" width="308.0" height="82.0" rx="0" fill="#ffffff" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="1634.0" y="150.0" width="308.0" height="16.0" rx="0" fill="#e9edf3"/>
 <path d="M1634.0,166.0 L1942.0,166.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="1642.0" y="162.0" font-size="10" font-weight="700" fill="#16202e" text-anchor="start" letter-spacing="0.5">TUE, MAR 16</text>
 <text x="1934.0" y="162.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">16 SEEDS · AUTO BIDS</text>
-<image href="logos/Howard.png" x="1642.0" y="169.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="1666.0" y="183.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Howard</text>
-<text x="1934.0" y="183.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#73</text>
+<image href="logos/Grambling%20St..png" x="1642.0" y="169.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="1666.0" y="183.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Grambling St.</text>
+<text x="1934.0" y="183.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#75</text>
 <rect x="1635.0" y="190.0" width="306.0" height="24.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/South%20Dakota%20St..png" x="1642.0" y="193.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="1666.0" y="207.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">South Dakota St.</text>
-<text x="1934.0" y="207.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#74</text>
+<image href="logos/Fairleigh%20Dickinson.png" x="1642.0" y="193.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="1666.0" y="207.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Fairleigh Dickinson</text>
+<text x="1934.0" y="207.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#76</text>
 <path d="M1634.0,214.0 L1942.0,214.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
-<text x="1642.0" y="227.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ West 16 vs. 1 Kansas · Omaha</text>
+<text x="1642.0" y="227.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ South 16 vs. 1 Houston · Fort Worth</text>
 <rect x="998.0" y="240.0" width="308.0" height="82.0" rx="0" fill="#ffffff" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="998.0" y="240.0" width="308.0" height="16.0" rx="0" fill="#e9edf3"/>
 <path d="M998.0,256.0 L1306.0,256.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="1006.0" y="252.0" font-size="10" font-weight="700" fill="#16202e" text-anchor="start" letter-spacing="0.5">WED, MAR 17</text>
 <text x="1298.0" y="252.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">11 SEEDS · AT-LARGE</text>
-<image href="logos/Memphis.png" x="1006.0" y="259.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="1030.0" y="273.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Memphis</text>
-<text x="1298.0" y="273.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#47</text>
+<image href="logos/Seton%20Hall.png" x="1006.0" y="259.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="1030.0" y="273.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Seton Hall</text>
+<text x="1298.0" y="273.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#48</text>
 <rect x="999.0" y="280.0" width="306.0" height="24.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/Nevada.png" x="1006.0" y="283.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="1030.0" y="297.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Nevada</text>
-<text x="1298.0" y="297.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#53</text>
+<image href="logos/Grand%20Canyon.png" x="1006.0" y="283.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="1030.0" y="297.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Grand Canyon</text>
+<text x="1298.0" y="297.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#49</text>
 <path d="M998.0,304.0 L1306.0,304.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
-<text x="1006.0" y="317.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ East 11 vs. 6 Nebraska · Minneapolis</text>
+<text x="1006.0" y="317.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ East 11 vs. 6 Louisville · Minneapolis</text>
 <rect x="1316.0" y="240.0" width="308.0" height="82.0" rx="0" fill="#ffffff" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="1316.0" y="240.0" width="308.0" height="16.0" rx="0" fill="#e9edf3"/>
 <path d="M1316.0,256.0 L1624.0,256.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="1324.0" y="252.0" font-size="10" font-weight="700" fill="#16202e" text-anchor="start" letter-spacing="0.5">WED, MAR 17</text>
-<text x="1616.0" y="252.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">11 SEEDS · AT-LARGE</text>
-<image href="logos/Michigan.png" x="1324.0" y="259.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="1348.0" y="273.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Michigan</text>
-<text x="1616.0" y="273.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#43</text>
+<text x="1616.0" y="252.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">15 SEEDS · AUTO BIDS</text>
+<image href="logos/Central%20Arkansas.png" x="1324.0" y="259.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="1348.0" y="273.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Central Arkansas</text>
+<text x="1616.0" y="273.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#67</text>
 <rect x="1317.0" y="280.0" width="306.0" height="24.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/Arkansas.png" x="1324.0" y="283.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="1348.0" y="297.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Arkansas</text>
-<text x="1616.0" y="297.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#44</text>
+<image href="logos/Siena.png" x="1324.0" y="283.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="1348.0" y="297.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Siena</text>
+<text x="1616.0" y="297.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#68</text>
 <path d="M1316.0,304.0 L1624.0,304.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
-<text x="1324.0" y="317.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ Midwest 11 vs. 6 Louisville · Sacramento</text>
+<text x="1324.0" y="317.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ Midwest 15 vs. 2 Florida · Charlotte</text>
 <rect x="1634.0" y="240.0" width="308.0" height="82.0" rx="0" fill="#ffffff" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="1634.0" y="240.0" width="308.0" height="16.0" rx="0" fill="#e9edf3"/>
 <path d="M1634.0,256.0 L1942.0,256.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="1642.0" y="252.0" font-size="10" font-weight="700" fill="#16202e" text-anchor="start" letter-spacing="0.5">WED, MAR 17</text>
-<text x="1934.0" y="252.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">15 SEEDS · AUTO BIDS</text>
-<image href="logos/Old%20Dominion.png" x="1642.0" y="259.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="1666.0" y="273.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Old Dominion</text>
-<text x="1934.0" y="273.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#65</text>
+<text x="1934.0" y="252.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="end" letter-spacing="0.5">16 SEEDS · AUTO BIDS</text>
+<image href="logos/Howard.png" x="1642.0" y="259.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="1666.0" y="273.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Howard</text>
+<text x="1934.0" y="273.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#73</text>
 <rect x="1635.0" y="280.0" width="306.0" height="24.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/Central%20Arkansas.png" x="1642.0" y="283.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
-<text x="1666.0" y="297.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">Central Arkansas</text>
-<text x="1934.0" y="297.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#66</text>
+<image href="logos/South%20Dakota%20St..png" x="1642.0" y="283.0" width="18" height="18" preserveAspectRatio="xMidYMid meet"/>
+<text x="1666.0" y="297.0" font-size="13.5" font-weight="600" fill="#16202e" text-anchor="start">South Dakota St.</text>
+<text x="1934.0" y="297.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="end">#74</text>
 <path d="M1634.0,304.0 L1942.0,304.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
-<text x="1642.0" y="317.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ Midwest 15 vs. 2 Florida · Charlotte</text>
+<text x="1642.0" y="317.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="start">→ Midwest 16 vs. 1 Illinois · Louisville</text>
 <path d="M24.0,340.0 L1942.0,340.0" fill="none" stroke="#d5dbe4" stroke-width="1"/>
 <text x="155.0" y="358.0" font-size="11.5" font-weight="800" fill="#16202e" text-anchor="middle" letter-spacing="0.8">FIRST ROUND</text>
 <text x="155.0" y="372.0" font-size="10.5" font-weight="400" fill="#6b7686" text-anchor="middle">Mar 18-19</text>
@@ -212,10 +212,10 @@
 <rect x="24.0" y="458.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="24.0" y="458.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="38.0" y="477.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">16</text>
-<image href="logos/Colgate.png" x="58.0" y="460.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="73.0" y="469.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Colgate</text>
-<image href="logos/UMass%20Lowell.png" x="58.0" y="473.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="73.0" y="482.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">UMass Lowell</text>
+<image href="logos/Howard.png" x="58.0" y="460.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="73.0" y="469.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Howard</text>
+<image href="logos/South%20Dakota%20St..png" x="58.0" y="473.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="73.0" y="482.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">South Dakota St.</text>
 <text x="280.0" y="476.0" font-size="8.5" font-weight="700" fill="#e8742a" text-anchor="end" letter-spacing="0.4">OPENING RD</text>
 <rect x="24.0" y="458.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="24.0" y="494.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
@@ -227,8 +227,8 @@
 <rect x="24.0" y="525.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="24.0" y="525.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="38.0" y="544.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">9</text>
-<image href="logos/Marquette.png" x="58.0" y="529.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
-<text x="84.0" y="544.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="start">Marquette</text>
+<image href="logos/San%20Diego%20St..png" x="58.0" y="529.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
+<text x="84.0" y="544.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="start">San Diego St.</text>
 <rect x="24.0" y="525.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="24.0" y="577.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="start" letter-spacing="0.6">MINNEAPOLIS · MAR 19 &amp; 21</text>
 <rect x="24.0" y="582.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
@@ -261,8 +261,8 @@
 <rect x="24.0" y="737.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="24.0" y="737.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="38.0" y="756.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">6</text>
-<image href="logos/Louisville.png" x="58.0" y="741.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
-<text x="84.0" y="756.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="start">Louisville</text>
+<image href="logos/Iowa%20St..png" x="58.0" y="741.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
+<text x="84.0" y="756.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="start">Iowa St.</text>
 <rect x="24.0" y="737.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="24.0" y="768.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="24.0" y="768.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
@@ -291,8 +291,8 @@
 <rect x="24.0" y="892.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="24.0" y="892.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="38.0" y="911.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">7</text>
-<image href="logos/Iowa%20St..png" x="58.0" y="896.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
-<text x="84.0" y="911.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="start">Iowa St.</text>
+<image href="logos/Michigan%20St..png" x="58.0" y="896.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
+<text x="84.0" y="911.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="start">Michigan St.</text>
 <rect x="24.0" y="892.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="24.0" y="923.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="24.0" y="923.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
@@ -309,10 +309,10 @@
 <rect x="24.0" y="990.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="24.0" y="990.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="38.0" y="1009.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">15</text>
-<image href="logos/Old%20Dominion.png" x="58.0" y="992.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="73.0" y="1001.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Old Dominion</text>
-<image href="logos/Central%20Arkansas.png" x="58.0" y="1005.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="73.0" y="1014.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Central Arkansas</text>
+<image href="logos/Central%20Arkansas.png" x="58.0" y="992.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="73.0" y="1001.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Central Arkansas</text>
+<image href="logos/Siena.png" x="58.0" y="1005.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="73.0" y="1014.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Siena</text>
 <text x="280.0" y="1008.0" font-size="8.5" font-weight="700" fill="#e8742a" text-anchor="end" letter-spacing="0.4">OPENING RD</text>
 <rect x="24.0" y="990.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <path d="M286.0,441.0 L293.0,441.0 L293.0,472.0 L286.0,472.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
@@ -372,10 +372,10 @@
 <rect x="24.0" y="1130.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="24.0" y="1130.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="38.0" y="1149.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">16</text>
-<image href="logos/Howard.png" x="58.0" y="1132.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="73.0" y="1141.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Howard</text>
-<image href="logos/South%20Dakota%20St..png" x="58.0" y="1145.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="73.0" y="1154.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">South Dakota St.</text>
+<image href="logos/Penn.png" x="58.0" y="1132.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="73.0" y="1141.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Penn</text>
+<image href="logos/UMass%20Lowell.png" x="58.0" y="1145.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="73.0" y="1154.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">UMass Lowell</text>
 <text x="280.0" y="1148.0" font-size="8.5" font-weight="700" fill="#e8742a" text-anchor="end" letter-spacing="0.4">OPENING RD</text>
 <rect x="24.0" y="1130.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="24.0" y="1166.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
@@ -387,8 +387,8 @@
 <rect x="24.0" y="1197.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="24.0" y="1197.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="38.0" y="1216.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">9</text>
-<image href="logos/Iowa.png" x="58.0" y="1201.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
-<text x="84.0" y="1216.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="start">Iowa</text>
+<image href="logos/Marquette.png" x="58.0" y="1201.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
+<text x="84.0" y="1216.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="start">Marquette</text>
 <rect x="24.0" y="1197.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <text x="24.0" y="1249.0" font-size="10" font-weight="700" fill="#6b7686" text-anchor="start" letter-spacing="0.6">SPOKANE · MAR 18 &amp; 20</text>
 <rect x="24.0" y="1254.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
@@ -421,16 +421,16 @@
 <rect x="24.0" y="1409.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="24.0" y="1409.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="38.0" y="1428.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">6</text>
-<image href="logos/Michigan%20St..png" x="58.0" y="1413.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
-<text x="84.0" y="1428.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="start">Michigan St.</text>
+<image href="logos/Nebraska.png" x="58.0" y="1413.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
+<text x="84.0" y="1428.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="start">Nebraska</text>
 <rect x="24.0" y="1409.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="24.0" y="1440.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="24.0" y="1440.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="38.0" y="1459.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">11</text>
-<image href="logos/Seton%20Hall.png" x="58.0" y="1442.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="73.0" y="1451.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Seton Hall</text>
-<image href="logos/Grand%20Canyon.png" x="58.0" y="1455.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="73.0" y="1464.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Grand Canyon</text>
+<image href="logos/Virginia%20Tech.png" x="58.0" y="1442.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="73.0" y="1451.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Virginia Tech</text>
+<image href="logos/Nevada.png" x="58.0" y="1455.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="73.0" y="1464.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Nevada</text>
 <text x="280.0" y="1458.0" font-size="8.5" font-weight="700" fill="#e8742a" text-anchor="end" letter-spacing="0.4">OPENING RD</text>
 <rect x="24.0" y="1440.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="24.0" y="1476.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
@@ -456,10 +456,10 @@
 <rect x="24.0" y="1595.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="24.0" y="1595.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="38.0" y="1614.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">10</text>
-<image href="logos/Notre%20Dame.png" x="58.0" y="1597.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="73.0" y="1606.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Notre Dame</text>
-<image href="logos/Alabama.png" x="58.0" y="1610.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="73.0" y="1619.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Alabama</text>
+<image href="logos/Alabama.png" x="58.0" y="1597.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="73.0" y="1606.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Alabama</text>
+<image href="logos/Minnesota.png" x="58.0" y="1610.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="73.0" y="1619.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="start">Minnesota</text>
 <text x="280.0" y="1613.0" font-size="8.5" font-weight="700" fill="#e8742a" text-anchor="end" letter-spacing="0.4">OPENING RD</text>
 <rect x="24.0" y="1595.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="24.0" y="1631.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
@@ -590,8 +590,8 @@
 <text x="1928.0" y="787.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">11</text>
 <image href="logos/Ohio%20St..png" x="1897.0" y="770.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
 <text x="1893.0" y="779.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Ohio St.</text>
-<image href="logos/Virginia%20Tech.png" x="1897.0" y="783.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="1893.0" y="792.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Virginia Tech</text>
+<image href="logos/Memphis.png" x="1897.0" y="783.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="1893.0" y="792.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Memphis</text>
 <text x="1686.0" y="786.0" font-size="8.5" font-weight="700" fill="#e8742a" text-anchor="start" letter-spacing="0.4">OPENING RD</text>
 <rect x="1680.0" y="768.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="1680.0" y="804.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
@@ -618,10 +618,10 @@
 <rect x="1680.0" y="923.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="1914.0" y="923.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="1928.0" y="942.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">10</text>
-<image href="logos/San%20Diego%20St..png" x="1897.0" y="925.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="1893.0" y="934.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">San Diego St.</text>
-<image href="logos/Minnesota.png" x="1897.0" y="938.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="1893.0" y="947.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Minnesota</text>
+<image href="logos/Creighton.png" x="1897.0" y="925.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="1893.0" y="934.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Creighton</text>
+<image href="logos/Notre%20Dame.png" x="1897.0" y="938.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="1893.0" y="947.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Notre Dame</text>
 <text x="1686.0" y="941.0" font-size="8.5" font-weight="700" fill="#e8742a" text-anchor="start" letter-spacing="0.4">OPENING RD</text>
 <rect x="1680.0" y="923.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="1680.0" y="959.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
@@ -633,8 +633,8 @@
 <rect x="1680.0" y="990.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="1914.0" y="990.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="1928.0" y="1009.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">15</text>
-<image href="logos/Stephen%20F.%20Austin.png" x="1888.0" y="994.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
-<text x="1882.0" y="1009.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="end">Stephen F. Austin</text>
+<image href="logos/McNeese.png" x="1888.0" y="994.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
+<text x="1882.0" y="1009.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="end">McNeese</text>
 <text x="1686.0" y="1009.0" font-size="12" font-weight="400" fill="#16202e" text-anchor="start">🏆</text>
 <rect x="1680.0" y="990.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <path d="M1680.0,441.0 L1673.0,441.0 L1673.0,472.0 L1680.0,472.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
@@ -697,8 +697,8 @@
 <text x="1928.0" y="1149.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">16</text>
 <image href="logos/Queens.png" x="1897.0" y="1132.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
 <text x="1893.0" y="1141.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Queens</text>
-<image href="logos/Penn.png" x="1897.0" y="1145.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="1893.0" y="1154.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Penn</text>
+<image href="logos/Colgate.png" x="1897.0" y="1145.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="1893.0" y="1154.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Colgate</text>
 <text x="1686.0" y="1148.0" font-size="8.5" font-weight="700" fill="#e8742a" text-anchor="start" letter-spacing="0.4">OPENING RD</text>
 <rect x="1680.0" y="1130.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="1680.0" y="1166.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
@@ -744,16 +744,16 @@
 <rect x="1680.0" y="1409.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="1914.0" y="1409.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="1928.0" y="1428.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">6</text>
-<image href="logos/Nebraska.png" x="1888.0" y="1413.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
-<text x="1882.0" y="1428.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="end">Nebraska</text>
+<image href="logos/Louisville.png" x="1888.0" y="1413.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
+<text x="1882.0" y="1428.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="end">Louisville</text>
 <rect x="1680.0" y="1409.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="1680.0" y="1440.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="1914.0" y="1440.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="1928.0" y="1459.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">11</text>
-<image href="logos/Memphis.png" x="1897.0" y="1442.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="1893.0" y="1451.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Memphis</text>
-<image href="logos/Nevada.png" x="1897.0" y="1455.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="1893.0" y="1464.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Nevada</text>
+<image href="logos/Seton%20Hall.png" x="1897.0" y="1442.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="1893.0" y="1451.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Seton Hall</text>
+<image href="logos/Grand%20Canyon.png" x="1897.0" y="1455.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="1893.0" y="1464.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Grand Canyon</text>
 <text x="1686.0" y="1458.0" font-size="8.5" font-weight="700" fill="#e8742a" text-anchor="start" letter-spacing="0.4">OPENING RD</text>
 <rect x="1680.0" y="1440.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="1680.0" y="1476.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
@@ -779,8 +779,8 @@
 <rect x="1680.0" y="1595.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="1914.0" y="1595.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="1928.0" y="1614.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">10</text>
-<image href="logos/Creighton.png" x="1888.0" y="1599.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
-<text x="1882.0" y="1614.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="end">Creighton</text>
+<image href="logos/Iowa.png" x="1888.0" y="1599.0" width="20" height="20" preserveAspectRatio="xMidYMid meet"/>
+<text x="1882.0" y="1614.0" font-size="14" font-weight="600" fill="#16202e" text-anchor="end">Iowa</text>
 <rect x="1680.0" y="1595.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="1680.0" y="1631.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="1914.0" y="1631.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
@@ -792,10 +792,10 @@
 <rect x="1680.0" y="1662.0" width="262.0" height="28.0" rx="0" fill="#ffffff"/>
 <rect x="1914.0" y="1662.0" width="28.0" height="28.0" rx="0" fill="#e9edf3"/>
 <text x="1928.0" y="1681.0" font-size="14" font-weight="800" fill="#16202e" text-anchor="middle">15</text>
-<image href="logos/Tennessee%20St..png" x="1897.0" y="1664.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="1893.0" y="1673.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Tennessee St.</text>
-<image href="logos/Siena.png" x="1897.0" y="1677.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
-<text x="1893.0" y="1686.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Siena</text>
+<image href="logos/Old%20Dominion.png" x="1897.0" y="1664.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="1893.0" y="1673.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Old Dominion</text>
+<image href="logos/Tennessee%20St..png" x="1897.0" y="1677.0" width="11" height="11" preserveAspectRatio="xMidYMid meet"/>
+<text x="1893.0" y="1686.5" font-size="11" font-weight="600" fill="#16202e" text-anchor="end">Tennessee St.</text>
 <text x="1686.0" y="1680.0" font-size="8.5" font-weight="700" fill="#e8742a" text-anchor="start" letter-spacing="0.4">OPENING RD</text>
 <rect x="1680.0" y="1662.0" width="262.0" height="28.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <path d="M1680.0,1113.0 L1673.0,1113.0 L1673.0,1144.0 L1680.0,1144.0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
@@ -860,21 +860,21 @@
 <text x="983.0" y="960.5" font-size="11.5" font-weight="400" fill="#6b7686" text-anchor="middle">Semifinals: Midwest vs. West · South vs. East</text>
 <rect x="788.0" y="1128.5" width="189.0" height="24.0" rx="0" fill="#e9edf3"/>
 <text x="882.5" y="1145.5" font-size="11.5" font-weight="800" fill="#16202e" text-anchor="middle" letter-spacing="0.8">FIRST FOUR OUT</text>
-<image href="logos/Xavier.png" x="795.0" y="1156.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
-<text x="818.0" y="1169.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">Xavier</text>
+<image href="logos/Kentucky.png" x="795.0" y="1156.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
+<text x="818.0" y="1169.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">Kentucky</text>
 <rect x="788.0" y="1177.5" width="189.0" height="25.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/Kentucky.png" x="795.0" y="1181.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
-<text x="818.0" y="1194.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">Kentucky</text>
+<image href="logos/Xavier.png" x="795.0" y="1181.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
+<text x="818.0" y="1194.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">Xavier</text>
 <image href="logos/Texas%20St..png" x="795.0" y="1206.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
 <text x="818.0" y="1219.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">Texas St.</text>
 <rect x="788.0" y="1227.5" width="189.0" height="25.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/Wyoming.png" x="795.0" y="1231.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
-<text x="818.0" y="1244.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">Wyoming</text>
+<image href="logos/North%20Carolina.png" x="795.0" y="1231.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
+<text x="818.0" y="1244.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">North Carolina</text>
 <rect x="788.0" y="1128.5" width="189.0" height="124.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="989.0" y="1128.5" width="189.0" height="24.0" rx="0" fill="#e9edf3"/>
 <text x="1083.5" y="1145.5" font-size="11.5" font-weight="800" fill="#16202e" text-anchor="middle" letter-spacing="0.8">NEXT FOUR OUT</text>
-<image href="logos/North%20Carolina.png" x="996.0" y="1156.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
-<text x="1019.0" y="1169.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">North Carolina</text>
+<image href="logos/Wyoming.png" x="996.0" y="1156.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
+<text x="1019.0" y="1169.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">Wyoming</text>
 <rect x="989.0" y="1177.5" width="189.0" height="25.0" rx="0" fill="#f5f7fa"/>
 <image href="logos/VCU.png" x="996.0" y="1181.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
 <text x="1019.0" y="1194.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">VCU</text>
@@ -887,6 +887,6 @@
 <text x="983.0" y="1280.5" font-size="11" font-weight="400" fill="#6b7686" text-anchor="middle">Seed list: grantley cbb projected Selection Sunday.</text>
 <text x="983.0" y="1297.5" font-size="11" font-weight="400" fill="#6b7686" text-anchor="middle">Top-four lines in seed-list order, each at its closest site</text>
 <text x="983.0" y="1314.5" font-size="11" font-weight="400" fill="#6b7686" text-anchor="middle">its conference and region-balance rules allow.</text>
-<text x="983.0" y="1331.5" font-size="11" font-weight="400" fill="#6b7686" text-anchor="middle">Top-16 true-seed totals: Midwest 30 · West 36 · South 35 · East 35.</text>
+<text x="983.0" y="1331.5" font-size="11" font-weight="400" fill="#6b7686" text-anchor="middle">Top-16 true-seed totals: Midwest 30 · West 36 · South 34 · East 36.</text>
 <text x="983.0" y="1348.5" font-size="11" font-weight="400" fill="#6b7686" text-anchor="middle">#n = overall seed.  🏆 = automatic bid.</text>
 <text x="983.0" y="1379.5" font-size="11.5" font-weight="700" fill="#0c1f44" text-anchor="middle">grantleycbb.github.io/cbb-rankings</text></svg>
