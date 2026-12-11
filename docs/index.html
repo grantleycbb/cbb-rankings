@@ -550,6 +550,12 @@ tr.pre-dim td { color: var(--text-dim); }
   padding: 3px 10px; border-radius: 14px; font-size: .78rem;
   display: flex; align-items: center; gap: 6px;
 }
+/* drag a tag left / right to reorder the teams (compareTagDrag) */
+/* pan-y: a touch that starts up / down scrolls the page; one that starts sideways drags the tag */
+.compare-tags.can-drag .compare-tag { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.compare-tag.dragging { cursor: grabbing; opacity: .55; outline: 1px dashed var(--accent); }
+body.compare-dragging, body.compare-dragging * { cursor: grabbing !important; user-select: none; }
+.compare-drag-hint { font-size: .7rem; color: var(--text-dim); font-style: italic; }
 .compare-tag .remove-tag {
   cursor: pointer; font-weight: 700; font-size: .9rem;
   color: var(--text-dim);
@@ -5044,11 +5050,60 @@ function renderCompareTags() {
   var tagsEl = document.getElementById("compareTags");
   if (compareTeams.length === 0) { tagsEl.innerHTML = ""; return; }
   var lookup = {}; DATA.forEach(function(t){ lookup[t.team_abbr] = t; });
-  var html = compareTeams.map(function(abbr) { var t = lookup[abbr]; var name = t ? t.team_displayName : abbr; return '<span class="compare-tag">' + name + '<span class="remove-tag" data-abbr="' + abbr + '">&times;</span></span>'; }).join("");
+  var html = compareTeams.map(function(abbr) { var t = lookup[abbr]; var name = t ? t.team_displayName : abbr; return '<span class="compare-tag" data-abbr="' + abbr + '"' + (compareTeams.length > 1 ? ' title="Drag left or right to change the order"' : '') + '>' + name + '<span class="remove-tag" data-abbr="' + abbr + '">&times;</span></span>'; }).join("");
   html += '<button class="compare-clear" id="compareClearAll">Clear all</button>';
+  if (compareTeams.length > 1) html += '<span class="compare-drag-hint">Drag teams to reorder</span>';
   tagsEl.innerHTML = html;
+  tagsEl.classList.toggle("can-drag", compareTeams.length > 1);
+  if (compareTeams.length > 1) compareTagDrag(tagsEl);
   tagsEl.querySelectorAll(".remove-tag").forEach(function(btn) { btn.addEventListener("click", function() { compareTeams = compareTeams.filter(function(a){ return a !== btn.dataset.abbr; }); renderCompareTags(); renderCompareTable(); }); });
   document.getElementById("compareClearAll").addEventListener("click", function() { compareTeams = []; renderCompareTags(); renderCompareTable(); });
+}
+
+/* Drag a team's tag left or right to reorder the teams: the tag moves as it passes a
+   neighbor's middle, and the table (and Save as image) follows the new order right away.
+   Pointer events, so touch works too: a touch that starts sideways drags, one that starts
+   up or down scrolls the page (touch-action: pan-y). A click on the x still removes the team. A column
+   sort, if one is on, gives way to the order picked. */
+function compareTagDrag(tagsEl) {
+  tagsEl.querySelectorAll(".compare-tag").forEach(function(tag) {
+    tag.addEventListener("pointerdown", function(e) {
+      if ((e.button !== undefined && e.button !== 0) || e.target.closest(".remove-tag")) return;
+      /* the moves and the release are heard on the window: moving the tag in the page drops
+         the browser's pointer capture, so the tag itself can miss them */
+      var x0 = e.clientX, y0 = e.clientY, moved = false, pid = e.pointerId;
+      var move = function(ev) {
+        if (ev.pointerId !== pid) return;
+        if (!moved) {
+          if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 5) return;
+          moved = true; tag.classList.add("dragging"); document.body.classList.add("compare-dragging");
+        }
+        ev.preventDefault();
+        var all = [].slice.call(tagsEl.querySelectorAll(".compare-tag")), me = all.indexOf(tag);
+        for (var i = 0; i < all.length; i++) {
+          if (i === me) continue;
+          var r = all[i].getBoundingClientRect(), mid = r.left + r.width / 2;
+          if (ev.clientY < r.top - 4 || ev.clientY > r.bottom + 4 || ev.clientX < r.left || ev.clientX > r.right) continue;
+          if (i > me && ev.clientX > mid) tagsEl.insertBefore(tag, all[i].nextSibling);
+          else if (i < me && ev.clientX < mid) tagsEl.insertBefore(tag, all[i]);
+          else break;
+          var order = [].slice.call(tagsEl.querySelectorAll(".compare-tag")).map(function(t) { return t.dataset.abbr; });
+          if (order.join() !== compareTeams.join()) { compareTeams = order; compareSortCol = null; renderCompareTable(); }
+          break;
+        }
+      };
+      var up = function(ev) {
+        if (ev.pointerId !== pid) return;
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
+        tag.classList.remove("dragging"); document.body.classList.remove("compare-dragging");
+      };
+      window.addEventListener("pointermove", move, { passive: false });
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
+    });
+  });
 }
 
 function renderCompareTable() {
