@@ -8437,15 +8437,14 @@ function tpRenderOverview(wins, losses) {
   tpRenderMiniRoster();
 
   /* Schedule: every game in date order -- the played ones (shaded by result, with the
-     running record), then the upcoming ones with the prediction. Quad: a played game's
-     by the opponent's NET today, an upcoming one's by its projected Selection Sunday NET
-     (TP_PROJ_QUAD_TIP). Win %: the locked pre-game chance (played), today's prediction
+     running record), then the upcoming ones with the prediction. Quad: by the
+     opponent's NET today, played or upcoming (TP_QUAD_TIP). Win %: the locked pre-game chance (played), today's prediction
      (upcoming). */
   var futureGames = SCHEDULE_RAW[tpSelectedTeam] || [];
   var schTbl = document.getElementById("tpScheduleTable");
   var schHead = [
     ["Date", ""], ["Opponent", ""], ["NET", "The opponent’s official NCAA NET today"],
-    ["Quad", "Played games: the quadrant by the opponent’s NET today. Upcoming games: " + TP_PROJ_QUAD_TIP],
+    ["Quad", TP_QUAD_TIP],
     ["Result", "The final score; upcoming games: the predicted score"],
     ["Win %", "The chance to win: before tip-off for played games (the locked prediction), today’s prediction for upcoming ones"],
     ["Record", "The record after the game (conference record in parentheses)"]
@@ -8490,7 +8489,7 @@ function tpRenderOverview(wins, losses) {
   futureGames.forEach(function(g) {
     var ha = g.neutralSite ? "neutral" : g.homeAway;
     var pre = g.neutralSite ? "vs" : g.homeAway === "away" ? "@" : "";
-    var pn = tpProjNet(g.opp_abbr);
+    var pn = tpQuadNet(g.opp_abbr);
     var quad = typeof pn === "number" ? getOfficialQuad(ha, pn) : null;
     /* predicted result from this team's side: "W 78-70" / "L 64-71" */
     var pr = predictionFor(g.game_id, tpSelectedTeam), predCell = "–";
@@ -8937,14 +8936,14 @@ function tpRankOf(abbr) {
   var p = PRESEASON && PRESEASON.byAbbr && PRESEASON.byAbbr[abbr];
   return p && p.rank ? p.rank : null;
 }
-/* A future game's projected quadrant: by the opponent's projected Selection Sunday NET
-   (build_site.py's proj_net_rank -- today's NET and our projection, the NET weighing
-   more as the season goes; the season simulation sorts games the same way) */
-function tpProjNet(abbr) {
-  var t = tpAllTeams[abbr];
-  return t && t.proj_net_rank != null ? t.proj_net_rank : tpRankOf(abbr);
+/* A future game's quadrant as shown: by the opponent's official NET today (our rank
+   only for a team without one -- before the first release, or non-D1). The season
+   simulation still sorts future games by the projected Selection Sunday NET
+   (build_site.py's proj_net_rank); the pages show today's. */
+function tpQuadNet(abbr) {
+  return NET_RANKS[abbr] != null ? NET_RANKS[abbr] : tpRankOf(abbr);
 }
-var TP_PROJ_QUAD_TIP = "Quadrant by the opponent's projected Selection Sunday NET (today's NET and our projection; the NET counts more as the season goes)";
+var TP_QUAD_TIP = "Quadrant by the opponent's official NET today -- an upcoming game's can change as the NET moves";
 function tpRenderResumeSim(wins, losses) {
   var futureGames = SCHEDULE_RAW[tpSelectedTeam] || [];
   var simNote = document.getElementById("tpWhatifNote");
@@ -8969,7 +8968,7 @@ function tpRenderResumeSim(wins, losses) {
   var bubbleEM = bubbleSlice.length ? bubbleSlice.reduce(function(s,v){return s+v;},0)/bubbleSlice.length : 0;
   var teamAdjE = tpTeamInfo.net_srs || 0;
 
-  thead.innerHTML = '<tr><th style="text-align:center;width:60px">Result</th><th style="text-align:left">Date</th><th style="text-align:left">Opponent</th><th title="The opponent\'s official NCAA NET today">Opp NET</th><th title="' + TP_PROJ_QUAD_TIP + '">Proj Quad</th><th style="text-align:left">Projected Score</th><th title="WAB for this game with a win / with a loss (our estimate)">WAB if W / L</th></tr>';
+  thead.innerHTML = '<tr><th style="text-align:center;width:60px">Result</th><th style="text-align:left">Date</th><th style="text-align:left">Opponent</th><th title="The opponent\'s official NCAA NET today">Opp NET</th><th title="' + TP_QUAD_TIP + '">Quad</th><th style="text-align:left">Projected Score</th><th title="WAB for this game with a win / with a loss (our estimate)">WAB if W / L</th></tr>';
   /* our school name ("Purdue", not "Purdue Boilermakers"), as the opponents' schedules
      list it -- keeps the Projected Score column narrow */
   var tpSchool = null;
@@ -8986,12 +8985,12 @@ function tpRenderResumeSim(wins, losses) {
     var opp = tpAllTeams[g.opp_abbr];
     var oppSrs = tpNet(g.opp_abbr);
     var oppRank = NET_RANKS[g.opp_abbr] != null ? NET_RANKS[g.opp_abbr] : "\u2013";   /* shown: today's official NET */
-    var projNet = tpProjNet(g.opp_abbr);
+    var quadNet = tpQuadNet(g.opp_abbr);
     var oppAdjE = oppSrs!=null ? (oppSrs>=0?"+":"")+oppSrs.toFixed(2) : "\u2013";
     var adjECls = oppSrs!=null ? (oppSrs>0?"net-pos":oppSrs<0?"net-neg":"") : "";
     var loc = g.neutralSite ? "N" : g.homeAway==="home" ? "Home" : g.homeAway==="away" ? "Away" : "\u2013";
     var ha = g.neutralSite ? "neutral" : g.homeAway;
-    var quad = typeof projNet === "number" ? getOfficialQuad(ha, projNet) : null;
+    var quad = typeof quadNet === "number" ? getOfficialQuad(ha, quadNet) : null;
     var quadCls = quad ? "quad-"+quad : "";
     var quadDisp = quad ? "Q"+quad : "\u2013";
     var oppName = g.opp_displayName || g.opp_abbr || "\u2013";
@@ -9407,7 +9406,7 @@ function tpRenderCtRows() {
     var pick = tpCt.picks[k], ol = st.opps[k], o = ol && ol.o;
     if (!o) break;
     var oppName = tpSchoolName(o.abbr), on = tpNet(o.abbr), rank = NET_RANKS[o.abbr] != null ? NET_RANKS[o.abbr] : "–";
-    var projNet = tpProjNet(o.abbr), quad = typeof projNet === "number" ? getOfficialQuad(o.ha, projNet) : null;
+    var quadNet = tpQuadNet(o.abbr), quad = typeof quadNet === "number" ? getOfficialQuad(o.ha, quadNet) : null;
     var cells = '<td style="text-align:left" title="' + rname + '">' + tpCtShort(rname) + '</td>';
     if (open) {
       var sel = '<select class="tp-ct-opp" data-ct="' + k + '" title="Likely opponents (chance, if ' + school + ' gets here)">' +
