@@ -10472,7 +10472,11 @@ function tpRenderMetrics() {
   /* the team's days: from its first day with any rank */
   var first = 0; while (first < rows.length && !has(rows[first])) first++;
   var dates = h.dates.slice(first), R = rows.slice(first), n = dates.length;
-  var val = function(i, col) { var r = R[i]; return r && ci[col] != null ? r[ci[col]] : null; };
+  /* A rank that hadn't caught up to the games NET had that day is left off (ESPN's SOR and BPI
+     ran a day behind on Dec 7): plotted, it shows a game arriving a day late as a jump. */
+  var thrOf = function(i, col) { return ((h.through || {})[dates[i]] || {})[col]; };
+  var stale = function(i, col) { var a = thrOf(i, col), b = thrOf(i, "NET"); return !!(a && b && a < b); };
+  var val = function(i, col) { var r = R[i]; return r && ci[col] != null && !stale(i, col) ? r[ci[col]] : null; };
   var shown = function(col) { return !TPM_HIDDEN[col] && ci[col] != null; };
 
   noteEl.textContent = n > 1
@@ -10560,8 +10564,9 @@ function tpRenderMetrics() {
     /* lines: NET first (under), then the panel's three */
     var cols = ["NET"].concat(g.cols).filter(shown), ends = [];
     cols.forEach(function(c) {
+      /* one line through the days it has a rank: a skipped day is bridged, not a break */
       var seg = [], segs = [];
-      for (var i = 0; i < n; i++) { var v = val(i, c); if (v == null) { if (seg.length) segs.push(seg); seg = []; } else seg.push(sx(i).toFixed(1) + "," + sy(v).toFixed(1)); }
+      for (var i = 0; i < n; i++) { var v = val(i, c); if (v != null) seg.push(sx(i).toFixed(1) + "," + sy(v).toFixed(1)); }
       if (seg.length) segs.push(seg);
       var net = c === "NET";
       segs.forEach(function(sg) {
@@ -10603,10 +10608,19 @@ function tpRenderMetrics() {
       panels.forEach(function(p) { var l = p.querySelector(".tpm-x"); l.setAttribute("x1", m.sx(i)); l.setAttribute("x2", m.sx(i)); l.style.display = ""; });
       var html = '<div class="zt-name">' + tpmDateLabel(dates[i], true) + '</div>';
       if (dayGames[i].length) html += '<div class="tpm-tt-g">' + dayGames[i].map(function(gm) { return esc(gameTxt(gm)); }).join("<br>") + '</div>';
+      var late = {};
       m.cols.forEach(function(c) {
-        var v = val(i, c), pv = i ? val(i - 1, c) : null, d = v != null && pv != null ? pv - v : null;
+        if (stale(i, c)) { var t = thrOf(i, c); (late[t] = late[t] || []).push(TPM_NAMES[c]); }
+        /* change from the last day this metric had a rank */
+        var v = val(i, c), pv = null;
+        for (var k2 = i - 1; k2 >= 0 && pv == null; k2--) pv = val(k2, c);
+        var d = v != null && pv != null ? pv - v : null;
         var dh = d == null ? '' : d > 0 ? '<span style="color:var(--green)">▲' + d + '</span>' : d < 0 ? '<span style="color:var(--red)">▼' + (-d) + '</span>' : '<span style="color:var(--text-dim)">–</span>';
         html += '<div class="tpm-tt-row">' + tpmSwatch(c) + '<span>' + TPM_NAMES[c] + '</span><span class="v">' + (v == null ? '–' : v) + '</span><span class="d">' + dh + '</span></div>';
+      });
+      Object.keys(late).forEach(function(t) {
+        html += '<div class="tpm-tt-g" style="margin:4px 0 0;white-space:normal;max-width:220px">' + late[t].join(" and ") +
+          ' not shown: still through ' + tpmDateLabel(t) + ' games that day</div>';
       });
       tip.innerHTML = html; tip.style.display = "block";
       var px = m.sx(i) / m.W * rect.width, pr = panel.getBoundingClientRect();
