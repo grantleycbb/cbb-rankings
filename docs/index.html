@@ -1128,6 +1128,29 @@ footer {
 .pp-zone-tooltip .zt-name { font-weight: 700; margin-bottom: 4px; }
 .pp-zone-tooltip .zt-pct { font-size: 1rem; font-weight: 700; }
 .pp-zone-tooltip .zt-detail { color: var(--text-dim); font-size: .75rem; }
+/* Team Sheet Rankings (team page): two panels, résumé and quality, with NET in both */
+#tpMetricsWrap { --tpm-1: #338ced; --tpm-2: #e76624; --tpm-3: #00a888; }
+html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --tpm-3: #00b894; }
+.tpm-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.tpm-chips .tpm-grp { font-size: .7rem; color: var(--text-dim); letter-spacing: .04em; margin: 0 2px 0 6px; }
+.tpm-chips .tpm-grp:first-child { margin-left: 0; }
+.tpm-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: .75rem; cursor: pointer; }
+.tpm-chip svg { display: block; }
+.tpm-chip.off { color: var(--text-dim); opacity: .55; }
+.tpm-chip.off svg { opacity: .35; }
+.tpm-reset { font-size: .72rem; color: var(--accent); cursor: pointer; margin-left: 4px; }
+.tpm-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.tpm-panel { position: relative; border: 1px solid var(--border); border-radius: 8px; padding: 8px 6px 2px; min-width: 0; }
+.tpm-panel h4 { margin: 0 0 0 6px; font-size: .72rem; letter-spacing: .06em; color: var(--text-dim); font-weight: 600; }
+.tpm-panel h4 b { color: var(--text); font-weight: 700; }
+.tpm-panel svg { display: block; width: 100%; touch-action: pan-y; }
+.tpm-panel .pp-zone-tooltip { white-space: nowrap; }
+.tpm-tt-row { display: flex; align-items: center; gap: 6px; line-height: 1.5; }
+.tpm-tt-row .v { margin-left: auto; padding-left: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tpm-tt-row .d { width: 34px; text-align: right; font-size: .72rem; font-variant-numeric: tabular-nums; }
+.tpm-tt-g { color: var(--text-dim); font-size: .74rem; margin: 2px 0 4px; }
+@media (max-width: 760px) { .tpm-panels { grid-template-columns: 1fr; } }
 
 /* PP Advanced stats — flat table */
 .pp-stats-panel {
@@ -1373,6 +1396,7 @@ footer {
     <div class="nav-submenu" id="subTeamPage">
       <div class="nav-sub-item" data-page="tpOverview">Overview</div>
       <div class="nav-sub-item" data-page="tpResumeSim">Tournament Outlook</div>
+      <div class="nav-sub-item" data-page="tpTrends">Teamsheet Trends</div>
       <div class="nav-sub-item" data-page="tpRoster">Roster</div>
       <div class="nav-sub-item" data-page="tpGameLog">Full Game Log</div>
       <div class="nav-sub-item" data-page="tpLineups">Lineup Ratings</div>
@@ -1685,6 +1709,15 @@ footer {
     </div>
 
     <!-- Lineup Ratings sub-panel -->
+    <!-- Teamsheet Trends sub-panel: the seven team sheet ranks, day by day (teamsheet_history.json) -->
+    <div class="tp-sub" id="tpSubTrends" style="display:none;">
+      <div id="tpMetricsWrap">
+        <p class="pre-note" id="tpMetricsNote" style="margin:0 0 10px"></p>
+        <div class="tpm-chips" id="tpMetricsChips"></div>
+        <div class="tpm-panels" id="tpMetricsPanels"></div>
+      </div>
+    </div>
+
     <div class="tp-sub" id="tpSubLineups" style="display:none;">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap;">
         <div class="compare-toggle-group" style="margin-left:0;">
@@ -7109,7 +7142,7 @@ var PAGE_TITLES = {
   predTracker: "Prediction Tracker",
   tpOverview: "Team Page — Overview", tpRoster: "Team Page — Roster",
   tpGameLog: "Team Page — Full Game Log", tpResumeSim: "Team Page — Tournament Outlook",
-  tpTrends: "Team Page — Trends",
+  tpTrends: "Team Page — Teamsheet Trends",
   tpLineups: "Team Page — Lineup Ratings",
   ppPage: "Player Page",
   timeoutAnalysis: "Timeout Analysis",
@@ -7214,8 +7247,8 @@ function switchPage(page) {
     document.querySelectorAll(".tp-sub").forEach(function(el){ el.style.display = "none"; });
     var subMap = { tpOverview:"tpSubOverview", tpRoster:"tpSubRoster", tpGameLog:"tpSubGameLog", tpResumeSim:"tpSubResumeSim", tpTrends:"tpSubTrends", tpLineups:"tpSubLineups" };
     if (subMap[page]) document.getElementById(subMap[page]).style.display = "block";
-    /* Tournament Outlook is current-season only: no season picker there */
-    document.getElementById("tpSeasonWrap").style.display = page === "tpResumeSim" ? "none" : "";
+    /* Tournament Outlook and Teamsheet Trends are current-season only: no season picker there */
+    document.getElementById("tpSeasonWrap").style.display = page === "tpResumeSim" || page === "tpTrends" ? "none" : "";
     tpActiveSub = page;
     renderTeamPage();
   }
@@ -7245,6 +7278,8 @@ function switchPage(page) {
 if (Number(getSeason()) < DEFAULT_SEASON) {
   var _rsNav = document.querySelector('.nav-sub-item[data-page="tpResumeSim"]');
   if (_rsNav) _rsNav.style.display = "none";
+  var _tsNav = document.querySelector('.nav-sub-item[data-page="tpTrends"]');   /* daily history starts in 2026-27 */
+  if (_tsNav) _tsNav.style.display = "none";
 }
 
 /* Sidebar click handlers */
@@ -7788,6 +7823,7 @@ function renderTeamPage() {
   else if (tpActiveSub === "tpRoster") tpRenderRoster();
   else if (tpActiveSub === "tpGameLog") tpRenderGameLog();
   else if (tpActiveSub === "tpResumeSim") tpRenderResumeSim(wins, losses);
+  else if (tpActiveSub === "tpTrends") tpRenderMetrics();
   else if (tpActiveSub === "tpLineups") tpRenderLineups();
 }
 
@@ -10379,6 +10415,217 @@ function tpDrawTeamTrends() {
     svg.addEventListener('mouseleave', function() { var tooltip = document.getElementById('tpAdvTrendsTooltip'); if (tooltip) tooltip.style.display = 'none'; });
   }
 }
+
+/* ---- Team Sheet Rankings: the seven team sheet ranks, day by day (teamsheet_history.json) ----
+   Two panels so each carries three colored lines that stay tellable apart (seven colors on one
+   chart can't be, for color-blind readers or anyone): Résumé (KPI, SOR, WAB) and Quality
+   (KenPom, BPI, T-Rank), with NET as a gray dashed reference in both. One rank scale for both
+   panels (1 at the top) so they compare. Chips show/hide each metric (saved per browser). */
+var TPM_GROUPS = [
+  { title: "RÉSUMÉ", sub: "what it has won", cols: ["KPI", "SOR", "WAB"] },
+  { title: "QUALITY", sub: "how good it is", cols: ["POM", "BPI", "TRK"] }
+];
+var TPM_NAMES = { NET: "NET", KPI: "KPI", SOR: "SOR", WAB: "WAB", POM: "KenPom", BPI: "BPI", TRK: "T-Rank" };
+var TPM_HIDDEN = (function() { try { return JSON.parse(localStorage.getItem("cbb_tpm_hidden") || "{}") || {}; } catch (e) { return {}; } })();
+function tpmColor(col) {
+  if (col === "NET") return "var(--text-dim)";
+  for (var g = 0; g < TPM_GROUPS.length; g++) { var i = TPM_GROUPS[g].cols.indexOf(col); if (i >= 0) return "var(--tpm-" + (i + 1) + ")"; }
+  return "var(--text)";
+}
+function tpmSwatch(col) {
+  return '<svg width="18" height="8" aria-hidden="true"><line x1="1" y1="4" x2="17" y2="4" stroke="' + tpmColor(col) +
+    '" stroke-width="' + (col === "NET" ? 2 : 2.5) + '"' + (col === "NET" ? ' stroke-dasharray="4 3"' : '') + ' stroke-linecap="round"/></svg>';
+}
+function tpmDateLabel(d, long) {
+  var p = String(d).split("-"), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+  var M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getMonth()];
+  return (long ? ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][dt.getDay()] + ", " : "") + M + " " + dt.getDate();
+}
+function tpMetricsLoad() {
+  if (SHEETS_HIST_STATE) return;
+  SHEETS_HIST_STATE = "loading";
+  fetch(dataUrl("teamsheet_history.json"))
+    .then(function(r) { if (!r.ok) throw 0; return r.json(); })
+    .then(function(h) {
+      SHEETS_HIST = h && h.dates && h.dates.length ? h : null; SHEETS_HIST_STATE = "done";
+      if (activePage === "sheets") renderTeamSheets();
+      if (activePage === "tpTrends") tpRenderMetrics();
+    })
+    .catch(function() { SHEETS_HIST_STATE = "done"; if (activePage === "tpTrends") tpRenderMetrics(); });
+}
+function tpRenderMetrics() {
+  var wrap = document.getElementById("tpMetricsWrap");
+  if (!wrap) return;
+  var noteEl = document.getElementById("tpMetricsNote");
+  var empty = function(msg) {
+    noteEl.textContent = msg;
+    document.getElementById("tpMetricsChips").innerHTML = ""; document.getElementById("tpMetricsPanels").innerHTML = "";
+  };
+  if (!SHEETS_HIST) {
+    tpMetricsLoad();
+    return empty(SHEETS_HIST_STATE === "loading" ? "Loading…" : "No day-by-day team sheet rankings for this season. They're saved every day from Dec 7, 2026 on.");
+  }
+  var h = SHEETS_HIST, abbr = tpSelectedTeam, rows = (h.teams || {})[abbr];
+  var has = function(r) { return r && r.some(function(v) { return v != null; }); };
+  if (!rows || !rows.some(has)) return empty("No team sheet rankings saved for this team yet.");
+  var ci = {}; h.cols.forEach(function(c, i) { ci[c] = i; });
+  /* the team's days: from its first day with any rank */
+  var first = 0; while (first < rows.length && !has(rows[first])) first++;
+  var dates = h.dates.slice(first), R = rows.slice(first), n = dates.length;
+  var val = function(i, col) { var r = R[i]; return r && ci[col] != null ? r[ci[col]] : null; };
+  var shown = function(col) { return !TPM_HIDDEN[col] && ci[col] != null; };
+
+  noteEl.textContent = n > 1
+    ? "The seven team sheet rankings as they stood each morning, " + tpmDateLabel(dates[0]) + " – " + tpmDateLabel(dates[n - 1]) +
+      ". 1 is best. W and L mark the day a game first counts. Hover or tap a day for the numbers."
+    : "Rankings are saved every day; the lines start tomorrow.";
+
+  /* chips: NET (in both panels), then each panel's three */
+  var chip = function(col) {
+    return '<button class="tpm-chip' + (TPM_HIDDEN[col] ? ' off' : '') + '" data-col="' + col + '" aria-pressed="' + (!TPM_HIDDEN[col]) + '">' +
+      tpmSwatch(col) + TPM_NAMES[col] + '</button>';
+  };
+  var chips = chip("NET");
+  TPM_GROUPS.forEach(function(g) { chips += '<span class="tpm-grp">' + g.title + '</span>' + g.cols.map(chip).join(""); });
+  if (Object.keys(TPM_HIDDEN).some(function(k) { return TPM_HIDDEN[k]; })) chips += '<span class="tpm-reset" data-reset="1">Show all</span>';
+  var chipsEl = document.getElementById("tpMetricsChips");
+  chipsEl.innerHTML = chips;
+  chipsEl.onclick = function(e) {
+    var b = e.target.closest("[data-col],[data-reset]"); if (!b) return;
+    if (b.dataset.reset) TPM_HIDDEN = {}; else TPM_HIDDEN[b.dataset.col] = !TPM_HIDDEN[b.dataset.col];
+    try { localStorage.setItem("cbb_tpm_hidden", JSON.stringify(TPM_HIDDEN)); } catch (e2) {}
+    tpRenderMetrics();
+  };
+
+  /* one rank scale for both panels, from the metrics on show */
+  var vis = ["NET"].concat(TPM_GROUPS[0].cols, TPM_GROUPS[1].cols).filter(shown), all = [];
+  vis.forEach(function(c) { for (var i = 0; i < n; i++) { var v = val(i, c); if (v != null) all.push(v); } });
+  if (!all.length) all = [1, 10];
+  var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+  var pad = Math.max(2, (hi - lo) * 0.12);
+  var yLo = Math.max(1, Math.floor(lo - pad)), yHi = Math.ceil(hi + pad);
+  var step = [1, 2, 5, 10, 20, 25, 50, 100].filter(function(s) { return (yHi - yLo) / s <= 5; })[0] || 100;
+  yLo = Math.max(1, Math.floor(yLo / step) * step); yHi = Math.ceil(yHi / step) * step;   /* ends on grid lines */
+
+  /* games, each on the first day whose ranks include it (NET's games-through date) */
+  var games = (tpGames || []).filter(function(g) { return g.date && g.points != null; });
+  var dayBefore = function(d) { var p = d.split("-"), t = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) - 864e5); return t.toISOString().slice(0, 10); };
+  var thr = dates.map(function(d) { var t = (h.through || {})[d] || {}; return t.NET || dayBefore(d); });
+  var dayGames = dates.map(function(d, i) {
+    var from = i ? thr[i - 1] : dayBefore(thr[0]);
+    return games.filter(function(g) { return g.date > from && g.date <= thr[i]; });
+  });
+  var gameTxt = function(g) {
+    var opp = _logoMap[g.opp_team_abbr] || g.opp_team_displayName || g.opp_team_abbr;
+    return (g._won ? "W " : "L ") + Math.round(g.points) + "-" + Math.round(g.points_allowed) + " " + (g.homeAway === "away" ? "at " : "vs ") + opp;
+  };
+
+  var panelsEl = document.getElementById("tpMetricsPanels");
+  panelsEl.innerHTML = TPM_GROUPS.map(function(g, gi) {
+    return '<div class="tpm-panel" data-g="' + gi + '"><h4><b>' + g.title + '</b> · ' + g.sub + '</h4>' +
+      '<svg></svg><div class="pp-zone-tooltip"></div></div>';
+  }).join("");
+  var panels = panelsEl.querySelectorAll(".tpm-panel");
+  var esc = function(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+
+  TPM_GROUPS.forEach(function(g, gi) {
+    var panel = panels[gi], svg = panel.querySelector("svg");
+    var W = Math.max(280, Math.round(panel.clientWidth - 12) || 420), mobile = W < 420;
+    var H = mobile ? 240 : 320, mL = 30, mR = 88, mT = 10, mB = 36, pW = W - mL - mR, pH = H - mT - mB;
+    var sx = function(i) { return n > 1 ? mL + i / (n - 1) * pW : mL + pW / 2; };
+    var sy = function(v) { return mT + (v - yLo) / (yHi - yLo) * pH; };
+    var s = "";
+    /* grid + rank ticks */
+    for (var t = Math.ceil(yLo / step) * step; t <= yHi; t += step) {
+      if (t < 1) continue;
+      s += '<line x1="' + mL + '" x2="' + (mL + pW) + '" y1="' + sy(t) + '" y2="' + sy(t) + '" stroke="var(--border)" stroke-width="1" opacity=".6"/>' +
+        '<text x="' + (mL - 6) + '" y="' + (sy(t) + 4) + '" text-anchor="end" font-size="10.5" fill="var(--text-dim)">' + t + '</text>';
+    }
+    /* the scale starts at 1 when it reaches the top: label it */
+    if (yLo === 1 && step > 1) s += '<text x="' + (mL - 6) + '" y="' + (sy(yLo) + 4) + '" text-anchor="end" font-size="10.5" fill="var(--text-dim)">' + yLo + '</text>';
+    /* dates: ~5 labels, always the last */
+    var every = Math.max(1, Math.ceil(n / (mobile ? 4 : 6)));
+    for (var i = 0; i < n; i++) {
+      if (i % every && i !== n - 1) continue;
+      if (i !== n - 1 && n - 1 - i < every * 0.6) continue;
+      s += '<text x="' + sx(i) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10.5" fill="var(--text-dim)">' + tpmDateLabel(dates[i]) + '</text>';
+    }
+    /* game marks above the dates: W green, L red */
+    dayGames.forEach(function(gs, i) {
+      gs.forEach(function(gm, k) {
+        var x = sx(i) + (k - (gs.length - 1) / 2) * 12, y = mT + pH + 11;
+        s += '<text x="' + x + '" y="' + (y + 3.5) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + (gm._won ? 'var(--green)' : 'var(--red)') + '">' + (gm._won ? 'W' : 'L') + '</text>';
+      });
+    });
+    /* lines: NET first (under), then the panel's three */
+    var cols = ["NET"].concat(g.cols).filter(shown), ends = [];
+    cols.forEach(function(c) {
+      var seg = [], segs = [];
+      for (var i = 0; i < n; i++) { var v = val(i, c); if (v == null) { if (seg.length) segs.push(seg); seg = []; } else seg.push(sx(i).toFixed(1) + "," + sy(v).toFixed(1)); }
+      if (seg.length) segs.push(seg);
+      var net = c === "NET";
+      segs.forEach(function(sg) {
+        s += '<polyline points="' + sg.join(" ") + '" fill="none" stroke="' + tpmColor(c) + '" stroke-width="' + (net ? 1.75 : 2) + '"' +
+          (net ? ' stroke-dasharray="5 4"' : '') + ' stroke-linejoin="round" stroke-linecap="round"/>';
+      });
+      if (n <= 31) for (var i2 = 0; i2 < n - 1; i2++) { var v2 = val(i2, c); if (v2 != null) s += '<circle cx="' + sx(i2) + '" cy="' + sy(v2) + '" r="2.5" fill="' + tpmColor(c) + '"/>'; }
+      for (var j = n - 1; j >= 0; j--) { var vl = val(j, c); if (vl != null) { ends.push({ c: c, v: vl, x: sx(j), y: sy(vl) }); break; } }
+    });
+    ends.forEach(function(e) { s += '<circle cx="' + e.x + '" cy="' + e.y + '" r="4" fill="' + tpmColor(e.c) + '" stroke="var(--bg)" stroke-width="2"/>'; });
+    /* end labels, nudged apart */
+    ends.sort(function(a, b) { return a.y - b.y; });
+    var gap = 13;
+    ends.forEach(function(e, k) { e.ly = k ? Math.max(e.y, ends[k - 1].ly + gap) : e.y; });
+    for (var k = ends.length - 1; k >= 0; k--) { var maxY = k === ends.length - 1 ? mT + pH + 4 : ends[k + 1].ly - gap; if (ends[k].ly > maxY) ends[k].ly = maxY; }
+    var lx = mL + pW + 9;
+    ends.forEach(function(e) {
+      s += '<line x1="' + (lx - 1) + '" x2="' + (lx + 6) + '" y1="' + e.ly + '" y2="' + e.ly + '" stroke="' + tpmColor(e.c) + '" stroke-width="2.5" stroke-linecap="round"' + (e.c === "NET" ? ' opacity=".8"' : '') + '/>' +
+        '<text x="' + (lx + 10) + '" y="' + (e.ly + 4) + '" font-size="11" fill="var(--text)"><tspan fill="var(--text-dim)">' + TPM_NAMES[e.c] + '</tspan> <tspan font-weight="700">' + e.v + '</tspan></text>';
+    });
+    s += '<line class="tpm-x" x1="0" x2="0" y1="' + mT + '" y2="' + (mT + pH) + '" stroke="var(--text-dim)" stroke-width="1" opacity=".6" style="display:none"/>';
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.style.height = H + "px";
+    svg.innerHTML = s;
+    svg._tpm = { sx: sx, W: W, mL: mL, pW: pW, cols: cols };
+  });
+
+  /* hover / touch: one crosshair across both panels, the tooltip in the panel under the pointer */
+  var hide = function() {
+    panels.forEach(function(p) { p.querySelector(".tpm-x").style.display = "none"; p.querySelector(".pp-zone-tooltip").style.display = "none"; });
+  };
+  panels.forEach(function(panel) {
+    var svg = panel.querySelector("svg"), tip = panel.querySelector(".pp-zone-tooltip");
+    var move = function(e) {
+      var m = svg._tpm, rect = svg.getBoundingClientRect();
+      var x = (e.clientX - rect.left) / rect.width * m.W;
+      if (x < m.mL - 12 || x > m.mL + m.pW + 12) { hide(); return; }
+      var i = n > 1 ? Math.max(0, Math.min(n - 1, Math.round((x - m.mL) / m.pW * (n - 1)))) : 0;
+      panels.forEach(function(p) { var l = p.querySelector(".tpm-x"); l.setAttribute("x1", m.sx(i)); l.setAttribute("x2", m.sx(i)); l.style.display = ""; });
+      var html = '<div class="zt-name">' + tpmDateLabel(dates[i], true) + '</div>';
+      if (dayGames[i].length) html += '<div class="tpm-tt-g">' + dayGames[i].map(function(gm) { return esc(gameTxt(gm)); }).join("<br>") + '</div>';
+      m.cols.forEach(function(c) {
+        var v = val(i, c), pv = i ? val(i - 1, c) : null, d = v != null && pv != null ? pv - v : null;
+        var dh = d == null ? '' : d > 0 ? '<span style="color:var(--green)">▲' + d + '</span>' : d < 0 ? '<span style="color:var(--red)">▼' + (-d) + '</span>' : '<span style="color:var(--text-dim)">–</span>';
+        html += '<div class="tpm-tt-row">' + tpmSwatch(c) + '<span>' + TPM_NAMES[c] + '</span><span class="v">' + (v == null ? '–' : v) + '</span><span class="d">' + dh + '</span></div>';
+      });
+      tip.innerHTML = html; tip.style.display = "block";
+      var px = m.sx(i) / m.W * rect.width, pr = panel.getBoundingClientRect();
+      var left = px + (rect.left - pr.left) + 14;
+      if (left + tip.offsetWidth > pr.width - 4) left = px + (rect.left - pr.left) - tip.offsetWidth - 14;
+      tip.style.left = Math.max(4, left) + "px"; tip.style.top = "28px";
+    };
+    svg.addEventListener("pointermove", move);
+    svg.addEventListener("pointerdown", move);
+    svg.addEventListener("pointerleave", hide);
+  });
+}
+(function() {
+  var t = null;
+  window.addEventListener("resize", function() {
+    clearTimeout(t);
+    t = setTimeout(function() { var w = document.getElementById("tpMetricsWrap"); if (w && w.offsetParent) try { tpRenderMetrics(); } catch (e) {} }, 150);
+  });
+})();
 
 /* tpTrendsSelect change handler */
 var _tpTrendsSel = document.getElementById("tpTrendsSelect");
