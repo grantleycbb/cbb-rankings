@@ -192,6 +192,11 @@ header .page-badge {
 }
 .controls input[type="text"]::placeholder { color: var(--text-dim); }
 .controls .row-count { font-size: .75rem; color: var(--text-dim); }
+.controls select.conf-filter {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 10px; color: var(--text); font-size: .82rem; outline: none; cursor: pointer;
+}
+.controls select.conf-filter:focus { border-color: var(--accent); }
 
 /* ── Panel containers ── */
 .panel { display: none; padding: 20px 24px; }
@@ -481,6 +486,11 @@ tr:has(.gp-injury-cb:checked) .gp-player-name { text-decoration: line-through; c
 }
 .seed-odds-controls input::placeholder { color: var(--text-dim); }
 .seed-odds-controls .row-count { font-size: .75rem; color: var(--text-dim); }
+.seed-odds-controls select {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 10px; color: var(--text); font-size: .82rem; outline: none; cursor: pointer;
+}
+.seed-odds-controls select:focus { border-color: var(--accent); }
 /* Seed Odds comparison: teams added with Enter, shown as chips above the table */
 .so-pins { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -2px 0 10px; }
 .so-pin { display: inline-flex; align-items: center; gap: 5px; background: var(--surface); border: 1px solid var(--accent);
@@ -934,6 +944,7 @@ footer {
   .compare-toggle-group { margin-left: 0; }
   /* Seed odds + teamsheets search */
   .seed-odds-controls, .sheets-controls { flex-wrap: wrap; }
+  .seed-odds-controls .pre-toggle { white-space: nowrap; }   /* next to a conference dropdown: wrap as a whole */
   .seed-odds-controls input, .sheets-controls input { width: 100% !important; }
   /* Sticky first column on scrollable tables */
   .sticky-col {
@@ -1585,6 +1596,7 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
     </div>
     <div class="controls" id="teamControls">
       <input type="text" id="search" placeholder="Search teams...">
+      <select id="ratingsConf" class="conf-filter" title="Show one conference"><option value="">All conferences</option></select>
       <span class="row-count" id="rowCount"></span>
     </div>
     <div class="table-wrap" style="overflow-x:auto">
@@ -2046,6 +2058,7 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
                  title="Type a team, then pick it from the list (or press Enter) to add it to a comparison">
           <div class="compare-autocomplete so-ac" id="seedOddsAC"></div>
         </span>
+        <select id="seedOddsConf" title="Show one conference"><option value="">All conferences</option></select>
         <span class="row-count" id="seedOddsCount"></span>
       </div>
       <div class="so-pins" id="seedOddsPins" style="display:none"></div>
@@ -2066,6 +2079,7 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
     <p class="pre-note" id="preseasonNote"></p>
     <div class="seed-odds-controls">
       <input type="text" id="preseasonSearch" placeholder="Search teams or conferences...">
+      <select id="preseasonConf" title="Show one conference"><option value="">All conferences</option></select>
       <label class="pre-toggle"><input type="checkbox" id="preseasonHideLow"> Hide low-confidence teams</label>
       <span class="row-count" id="preseasonCount"></span>
     </div>
@@ -3340,6 +3354,9 @@ function render() {
     var vals = rows.map(function(r){ return r[c.key]; }).filter(function(v){ return v != null; });
     if (vals.length) heatBounds[c.key] = { min: Math.min.apply(null, vals), max: Math.max.apply(null, vals) };
   });
+  /* the conference filter, after the heat scale: colors still compare each team with the whole field */
+  var conf = confSelectSync(document.getElementById("ratingsConf"), DATA);
+  if (conf) rows = rows.filter(function(r){ return sheetsConfMatch(r.conference, conf); });
 
   var tbody = document.getElementById("tbody");
   var frags = [];
@@ -3485,7 +3502,12 @@ function renderSeedOdds() {
   /* the comparison: the added teams, plus the search's matches while typing */
   seedOddsPins = seedOddsPins.filter(function(a){ return rows.some(function(r){ return r.team_abbr === a; }); });
   var pinned = {}; seedOddsPins.forEach(function(a){ pinned[a] = 1; });
-  if (q || seedOddsPins.length) rows = rows.filter(function(r){ return pinned[r.team_abbr] || (q && matchesQ(r)); });
+  /* the conference filter (one conference, or the Power 6): narrows the table and the search's
+     matches; teams added to a comparison stay whatever their conference */
+  var conf = confSelectSync(document.getElementById("seedOddsConf"), rows);
+  var inConf = function(r){ return !conf || sheetsConfMatch(r.conference, conf); };
+  if (q || seedOddsPins.length) rows = rows.filter(function(r){ return pinned[r.team_abbr] || (q && matchesQ(r) && inConf(r)); });
+  else if (conf) rows = rows.filter(inConf);
   var pinsEl = document.getElementById("seedOddsPins");
   if (seedOddsPins.length) {
     var bySim = {}; Object.values(SIM).forEach(function(t){ bySim[t.team_abbr] = t; });
@@ -3647,6 +3669,18 @@ function sheetsThLabel(c, arrow) {
 /* the conference filter: one conference, or "P6" for the Power 6 */
 var POWER6 = { "ACC": 1, "Big East": 1, "Big 12": 1, "Big Ten": 1, "SEC": 1, "Pac-12": 1 };
 function sheetsConfMatch(c, sel) { return sel === "P6" ? !!POWER6[c] : c === sel; }
+/* fill a conference dropdown (All / Power 6 / each conference in rows), keeping the pick;
+   -> the picked value ("" for all) */
+function confSelectSync(sel, rows) {
+  var confs = Object.keys(rows.reduce(function(m, r){ if (r.conference) m[r.conference] = 1; return m; }, {})).sort();
+  if (sel.dataset.list !== confs.join("|")) {
+    var keep = sel.value;
+    sel.innerHTML = '<option value="">All conferences</option><option value="P6">Power 6</option>' + confs.map(function(c){ return '<option>' + c + '</option>'; }).join("");
+    sel.value = confs.indexOf(keep) >= 0 || keep === "P6" ? keep : "";
+    sel.dataset.list = confs.join("|");
+  }
+  return sel.value;
+}
 
 function renderTeamSheets() {
   if (!SHEETS_DATA.length) {
@@ -5654,7 +5688,9 @@ var CONF_DETAIL_RANK = [
   { key: "streak", label: "Streak", align: "center", sortKey: "streak_num", fmt: function(v){return v != null ? v : "\u2013";}, cls: function(v){ return v && v[0] === "W" ? "net-pos" : v && v[0] === "L" ? "net-neg" : ""; } },
   { key: "OffEff_srs", label: "Adj OE", fmt: function(v){return v != null ? v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 100 ? "eff-good" : v < 100 ? "eff-bad" : ""; }, heat: "high", rank: "rank_off", sectionStart: true, section: "Efficiency" },
   { key: "DefEff_srs", label: "Adj DE", fmt: function(v){return v != null ? v.toFixed(2) : "\u2013";}, cls: function(v){ return v < 100 ? "eff-good" : v > 100 ? "eff-bad" : ""; }, heat: "low", rank: "rank_def" },
-  { key: "net_srs", label: "Total AdjE", fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_net", sectionEnd: true },
+  { key: "net_srs", label: "Total AdjE", fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_net" },
+  /* pace, not quality: no good/bad colors (rank 1 = fastest) */
+  { key: "Tempo_srs", label: "Tempo", fmt: function(v){return v != null ? v.toFixed(1) : "–";}, rank: "rank_tempo", title: "Adjusted tempo: possessions per 40 minutes against an average opponent (rank 1 = fastest)", sectionEnd: true },
   { key: "sos", label: "SOS", fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_sos", sectionStart: true, section: "Resume" },
   { key: "nc_sos", label: "NC SOS", fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(2) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_nc_sos" },
   { key: "season_wab", label: "WAB", fmt: function(v){return v != null ? (v >= 0 ? "+" : "") + v.toFixed(1) : "\u2013";}, cls: function(v){ return v > 0 ? "net-pos" : v < 0 ? "net-neg" : ""; }, heat: "high", rank: "rank_wab" },
@@ -7408,6 +7444,7 @@ document.querySelectorAll(".feature-card[data-nav]").forEach(function(el) { el.a
 document.getElementById("search").addEventListener("input", render);
 document.getElementById("seedOddsSearch").addEventListener("input", function() { seedOddsAcIdx = 0; renderSeedOdds(); seedOddsRenderAC(); });
 document.getElementById("seedOddsSearch").addEventListener("focus", seedOddsRenderAC);
+document.getElementById("seedOddsConf").addEventListener("change", function() { renderSeedOdds(); });
 document.getElementById("seedOddsSearch").addEventListener("keydown", function(e) {
   var ac = document.getElementById("seedOddsAC"), items = ac.style.display === "block" ? ac.children : [];
   if (e.key === "Enter") { e.preventDefault(); if (items.length) seedOddsPin(items[seedOddsAcIdx].dataset.abbr); }
@@ -7427,6 +7464,8 @@ document.addEventListener("click", function(e) {
   if (!e.target.closest(".so-search-wrap")) document.getElementById("seedOddsAC").style.display = "none";
 });
 document.getElementById("preseasonSearch").addEventListener("input", renderPreseason);
+document.getElementById("preseasonConf").addEventListener("change", renderPreseason);
+document.getElementById("ratingsConf").addEventListener("change", render);
 document.getElementById("preseasonHideLow").addEventListener("change", renderPreseason);
 ["prePlayersSearch"].forEach(function(id){ document.getElementById(id).addEventListener("input", renderPrePlayers); });
 ["prePlayersConf", "prePlayersRole", "prePlayersMinShare", "prePlayersHideLow", "prePlayersSize"].forEach(function(id){
@@ -7519,8 +7558,10 @@ function renderPreseason() {
 
   var q = document.getElementById("preseasonSearch").value.toLowerCase();
   var hideLow = document.getElementById("preseasonHideLow").checked;
+  var conf = confSelectSync(document.getElementById("preseasonConf"), PRESEASON.teams);
   var rows = PRESEASON.teams.filter(function(t) {
     if (hideLow && (t.confidence === "low" || !t.rank)) return false;
+    if (conf && !sheetsConfMatch(t.conference, conf)) return false;
     if (!q) return true;
     return (t.team || "").toLowerCase().indexOf(q) >= 0 || (t.team_abbr || "").toLowerCase().indexOf(q) >= 0 ||
            (t.conference || "").toLowerCase().indexOf(q) >= 0;
