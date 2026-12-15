@@ -567,6 +567,46 @@ body.compare-dragging, body.compare-dragging * { cursor: grabbing !important; us
 }
 .compare-clear:hover { border-color: var(--red); color: var(--red); }
 .compare-toggle-group { display: flex; gap: 6px; margin-left: auto; }
+/* team page Shot Charts */
+.sc-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.sc-select { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: .8rem; max-width: 100%; }
+.sc-summary { font-size: .82rem; color: var(--text-dim); margin: 6px 0 8px; line-height: 1.5; }
+.sc-summary b { color: var(--text); }
+.sc-chart { max-width: 760px; }
+.sc-chart svg { width: 100%; height: auto; display: block; }
+.sc-msg { padding: 30px; text-align: center; color: var(--text-dim); font-size: .85rem; }
+.sc-line { fill: none; stroke: var(--text-dim); stroke-width: 1.4; opacity: .85; }
+.sc-line-3 { stroke-width: 1.9; }
+.sc-dash { stroke-dasharray: 4 4; stroke-width: 1.1; }
+.sc-div { fill: none; stroke: var(--text-dim); stroke-width: .9; stroke-dasharray: 3 3; opacity: .75; }
+.sc-made { fill: var(--text); stroke: var(--bg); stroke-width: .6; }
+.sc-miss { fill: none; stroke: var(--text-dim); stroke-width: 1.1; }
+.sc-lead { stroke: var(--text-dim); stroke-width: .8; }
+.sc-card { fill: var(--surface); stroke: var(--border); stroke-width: .8; opacity: .95; }
+.sc-card-name, .sc-card-pct, .sc-card-sub { text-anchor: middle; dominant-baseline: central; }
+.sc-card-name { fill: var(--text-dim); font-size: 9.5px; font-weight: 700; letter-spacing: .3px; }
+.sc-card-pct { fill: var(--text); font-size: 21px; font-weight: 700; }
+.sc-card-sub { fill: var(--text-dim); font-size: 10px; }
+.sc-legend { display: flex; flex-wrap: wrap; gap: 10px 28px; max-width: 760px; margin: 10px 0 14px; font-size: .76rem; color: var(--text-dim); }
+.sc-leg-block { max-width: 300px; }
+.sc-leg-h { font-weight: 700; color: var(--text); font-size: .72rem; letter-spacing: .3px; text-transform: uppercase; margin-bottom: 6px; }
+.sc-sws { display: flex; gap: 4px; }
+.sc-sw { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 44px; font-size: .7rem; }
+.sc-sw i { display: block; width: 44px; height: 14px; border-radius: 2px; border: 1px solid var(--border); }
+.sc-leg-note { margin-top: 6px; line-height: 1.4; }
+.sc-leg-shot { display: flex; align-items: center; gap: 4px; }
+.sc-leg-defs { line-height: 1.45; align-self: center; }
+.sc-table-wrap { overflow-x: auto; max-width: 760px; }
+.sc-table td, .sc-table th { text-align: center; }
+.sc-side { margin-top: 10px; }
+.sc-table .sc-hot { color: var(--red); }
+.sc-table .sc-cold { color: var(--accent); }
+@media (min-width: 1400px) {
+  .sc-layout { display: grid; grid-template-columns: minmax(0, 760px) minmax(340px, 440px); gap: 28px; align-items: start; }
+  .sc-side { margin-top: 0; }
+  .sc-side .sc-legend { flex-direction: column; gap: 14px; }
+  .sc-side .sc-leg-defs { align-self: auto; }
+}
 /* Tournament Outlook, two rows: the What-If cards | Path to the Field, then the games |
    the Rooting Guide (each right-hand box drops below on narrow screens). The seed chart
    runs full width under them. A slim copy of the cards (.tp-wi-float) is fixed to the
@@ -806,7 +846,7 @@ body.compare-dragging, body.compare-dragging * { cursor: grabbing !important; us
 
 /* ── Player Ratings panel ── */
 .player-panel .player-controls {
-  padding: 10px 0; display: flex; gap: 12px; align-items: center;
+  padding: 10px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; row-gap: 8px;
 }
 .player-panel .player-controls input {
   background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
@@ -1399,6 +1439,7 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
       <div class="nav-sub-item" data-page="tpTrends">Teamsheet Trends</div>
       <div class="nav-sub-item" data-page="tpRoster">Roster</div>
       <div class="nav-sub-item" data-page="tpGameLog">Full Game Log</div>
+      <div class="nav-sub-item" data-page="tpShots">Shot Charts</div>
       <div class="nav-sub-item" data-page="tpLineups">Lineup Ratings</div>
     </div>
 
@@ -1664,6 +1705,25 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
       <div style="overflow-x:auto"><table class="tp-table" id="tpGameLogTable"><thead></thead><tbody></tbody></table></div>
     </div>
 
+    <!-- Shot Charts sub-panel: every field-goal attempt from the team's box files -->
+    <div class="tp-sub" id="tpSubShots" style="display:none;">
+      <div class="sc-controls">
+        <div class="compare-toggle-group" style="margin-left:0;">
+          <button class="compare-toggle active" id="tpShotOff">Team Shots</button>
+          <button class="compare-toggle" id="tpShotDef" title="Opponents' shots against this team">Opponent Shots</button>
+        </div>
+        <select id="tpShotGames" class="sc-select" title="Which games"></select>
+      </div>
+      <div id="tpShotSummary" class="sc-summary"></div>
+      <div class="sc-layout">
+        <div id="tpShotChart" class="sc-chart"></div>
+        <div class="sc-side">
+          <div id="tpShotTableWrap" class="sc-table-wrap"></div>
+          <div id="tpShotLegend" class="sc-legend"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- Tournament Outlook sub-panel (page id tpResumeSim: kept, so old links work) -->
     <div class="tp-sub" id="tpSubResumeSim" style="display:none;">
       <div id="tpWhatifWrap" style="margin-bottom:12px;">
@@ -1783,14 +1843,27 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
       <select id="playerConfFilter" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.8rem;">
         <option value="">All Conferences</option>
       </select>
-      <label style="font-size:.8rem;color:var(--text-dim);display:flex;align-items:center;gap:4px;">Min Poss: <input type="number" id="playerMinPoss" value="800" min="0" step="50" style="width:70px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.8rem;"></label>
+      <select id="playerPosFilter" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.8rem;">
+        <option value="">All Positions</option>
+        <option value="G">Guards</option>
+        <option value="F">Forwards</option>
+        <option value="C">Centers</option>
+      </select>
+      <select id="playerClassFilter" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.8rem;">
+        <option value="">All Classes</option>
+        <option value="FR">Freshmen</option>
+        <option value="SO">Sophomores</option>
+        <option value="JR">Juniors</option>
+        <option value="SR">Seniors</option>
+      </select>
+      <label style="font-size:.8rem;color:var(--text-dim);display:flex;align-items:center;gap:4px;white-space:nowrap;">Min Poss: <input type="number" id="playerMinPoss" value="800" min="0" step="50" style="width:70px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.8rem;"></label>
       <select id="playerPageSize" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.8rem;">
         <option value="100">Top 100</option>
         <option value="250">Top 250</option>
         <option value="500">Top 500</option>
         <option value="1000">Top 1000</option>
       </select>
-      <span class="row-count" id="playerCount"></span>
+      <span class="row-count" id="playerCount" style="white-space:nowrap"></span>
       <span style="margin-left:auto;display:flex;gap:0;">
         <button class="compare-toggle active" id="playerBasicBtn">Basic</button>
         <button class="compare-toggle" id="playerAdvBtn">Advanced</button>
@@ -2549,7 +2622,7 @@ fetch("data/seed_history.json")  /* one table across every season, not per seaso
 /* Re-render the active page after async data arrives (fixes blank page on refresh) */
 function tryRenderActivePage() {
   if (!DATA.length) return;
-  var tp = ["tpOverview","tpRoster","tpGameLog","tpResumeSim","tpTrends","tpLineups"];
+  var tp = ["tpOverview","tpRoster","tpGameLog","tpShots","tpResumeSim","tpTrends","tpLineups"];
   if (tp.indexOf(activePage) >= 0 && tpSelectedTeam && Object.keys(GAMES_DATA).length) { tpRendered = false; renderTeamPage(); }
   if (activePage === "ppPage" && ppSelectedId) { renderPlayerPage(); }
   if (activePage === "boxScore" && bsCurrentGameId) { renderBoxScore(bsCurrentGameId); }
@@ -2723,12 +2796,32 @@ fetch(dataUrl("teamsheets.json"))
 /* players.json (~2 MB) and preseason.json (~1.4 MB) load only for the pages that use them
    (loadDataFor, from switchPage) -- and preseason.json for every page before opening night,
    when the whole site runs on it (after data.json: no team rated yet) */
+/* Positions show as G, F or C everywhere: rosters mix in a few PG / SG / SF / PF (and
+   ESPN's "NA"), in this season's files, the preseason file and past seasons alike. Applied
+   to each player file as it loads; anything else under a "pos" key is left alone. */
+var POS_GFC = { G: "G", PG: "G", SG: "G", F: "F", SF: "F", PF: "F", C: "C", NA: "", "N/A": "" };
+var POS_NAME_GFC = { "Point Guard": "Guard", "Shooting Guard": "Guard", "Small Forward": "Forward", "Power Forward": "Forward" };
+function posGFC(v) { var k = String(v).trim().toUpperCase(); return POS_GFC.hasOwnProperty(k) ? POS_GFC[k] : v; }
+function normPositions(x, depth) {
+  depth = depth || 0;
+  if (!x || typeof x !== "object" || depth > 6) return x;
+  if (Array.isArray(x)) { for (var i = 0; i < x.length; i++) normPositions(x[i], depth + 1); return x; }
+  for (var k in x) {
+    if (!x.hasOwnProperty(k)) continue;
+    var v = x[k];
+    if (typeof v === "string") {
+      if (k === "pos" || k === "position_abbr") x[k] = posGFC(v);
+      else if (k === "position") x[k] = POS_NAME_GFC[v] || (v.length <= 3 ? posGFC(v) : v);
+    } else if (v && typeof v === "object") normPositions(v, depth + 1);
+  }
+  return x;
+}
 function loadPlayers() {
   if (loadPlayers.started) return;
   loadPlayers.started = true;
   fetch(dataUrl("players.json"))
     .then(function(r){ return r.json(); })
-    .then(function(d){ PLAYERS_DATA = d; PLAYERS_LOADED = true; if (activePage === "players") renderPlayers(); tryRenderDashboard(); tryRenderActivePage(); })
+    .then(function(d){ PLAYERS_DATA = normPositions(d); PLAYERS_LOADED = true; if (activePage === "players") renderPlayers(); tryRenderDashboard(); tryRenderActivePage(); })
     .catch(function(){ PLAYERS_LOADED = true; tryRenderDashboard(); });
 }
 function loadDataFor(page) {
@@ -6008,11 +6101,14 @@ function renderConfTourney(conf) {
 /* ================================================================
    PLAYER RATINGS
    ================================================================ */
+/* class year: sorts Fr -> So -> Jr -> Sr (-> Gr), not alphabetically */
+var PLAYER_CLASS_ORDER = { FR: 1, SO: 2, JR: 3, SR: 4, GR: 5 };
 var PLAYER_COLS_COMMON = [
   { key: "_rank", label: "#", align: "center" },
   { key: "name", label: "Player", align: "left" },
   { key: "team", label: "Team", align: "left" },
   { key: "pos", label: "Pos", align: "center" },
+  { key: "exp", label: "Class", align: "center", fmt: function(v){return v?String(v).toUpperCase():"\u2013";}, rankVal: function(p){return PLAYER_CLASS_ORDER[String(p.exp||"").toUpperCase()] || null;} },
   { key: "total_poss", label: "Poss", align: "center", fmt: function(v){return v!=null?v:"\u2013";}, sort: true, subRank: true },
   { key: "rapm", label: "RAPM", align: "center", fmt: function(v){return v!=null?v.toFixed(2):"\u2013";}, sort: true, heat: true },
   { key: "orapm", label: "ORAPM", align: "center", fmt: function(v){return v!=null?v.toFixed(2):"\u2013";}, sort: true, heat: true, subRank: true },
@@ -6099,6 +6195,10 @@ function renderPlayers() {
   if (q) rows = rows.filter(function(r){ return (r.name && r.name.toLowerCase().indexOf(q) >= 0) || (r.team && r.team.toLowerCase().indexOf(q) >= 0) || (r.pos && r.pos.toLowerCase().indexOf(q) >= 0) || (r._conf && r._conf.toLowerCase().indexOf(q) >= 0); });
   if (teamFilter) rows = rows.filter(function(r){ return r.team === teamFilter; });
   if (confFilter) rows = rows.filter(function(r){ return r._conf === confFilter; });
+  var posFilter = document.getElementById("playerPosFilter").value;
+  var classFilter = document.getElementById("playerClassFilter").value;
+  if (posFilter) rows = rows.filter(function(r){ return r.pos === posFilter; });
+  if (classFilter) rows = rows.filter(function(r){ return String(r.exp || "").toUpperCase() === classFilter; });
   /* find active sort column definition (needed for rankVal / minAtt) */
   var sortColDef = null;
   var COLS_ALL = getPlayerCols();
@@ -6154,7 +6254,7 @@ function renderPlayers() {
     var arrow = c.key === playerSortCol ? (playerSortAsc ? " \u25B2" : " \u25BC") : "";
     th.textContent = c.label + arrow; th.style.textAlign = c.align || "center";
     if (c.key === "name") th.classList.add("sticky-col");
-    if (c.key !== "_rank") { th.addEventListener("click", (function(col) { return function() { if(playerSortCol===col.key)playerSortAsc=!playerSortAsc; else{playerSortCol=col.key;playerSortAsc=col.key==="name"||col.key==="team"||col.key==="pos";} playerCurrentPage=1; renderPlayers(); }; })(c)); }
+    if (c.key !== "_rank") { th.addEventListener("click", (function(col) { return function() { if(playerSortCol===col.key)playerSortAsc=!playerSortAsc; else{playerSortCol=col.key;playerSortAsc=col.key==="name"||col.key==="team"||col.key==="pos"||col.key==="exp";} playerCurrentPage=1; renderPlayers(); }; })(c)); }
     thead.appendChild(th);
   });
 
@@ -7143,6 +7243,7 @@ var PAGE_TITLES = {
   tpOverview: "Team Page — Overview", tpRoster: "Team Page — Roster",
   tpGameLog: "Team Page — Full Game Log", tpResumeSim: "Team Page — Tournament Outlook",
   tpTrends: "Team Page — Teamsheet Trends",
+  tpShots: "Team Page — Shot Charts",
   tpLineups: "Team Page — Lineup Ratings",
   ppPage: "Player Page",
   timeoutAnalysis: "Timeout Analysis",
@@ -7161,6 +7262,8 @@ function switchPage(page) {
   /* the Resume Simulator plays out remaining games -- nothing to simulate
      for a finished season (anything before the current one) */
   if (page === "tpResumeSim" && Number(getSeason()) < DEFAULT_SEASON) page = "tpOverview";
+  /* shot locations start in 2026-27: no Shot Charts (and no season picker there) before that */
+  if (page === "tpShots" && Number(getSeason()) < 2027) page = "tpOverview";
   if (activePage === page) return;
   if (typeof gtag === "function") gtag('event', 'tab_click', { event_category: 'navigation', event_label: page, page: 'rankings' });
   activePage = page;
@@ -7171,7 +7274,7 @@ function switchPage(page) {
   }
   saveState();
   /* Keep URL hash in sync so refresh restores the correct page */
-  var tp = ["tpOverview","tpRoster","tpGameLog","tpResumeSim","tpTrends","tpLineups"];
+  var tp = ["tpOverview","tpRoster","tpGameLog","tpShots","tpResumeSim","tpTrends","tpLineups"];
   if (tp.indexOf(page) >= 0 && tpSelectedTeam) {
     history.replaceState(null, "", "#" + page + "&team=" + encodeURIComponent(tpSelectedTeam));
   } else if (page === "ppPage" && ppSelectedId) {
@@ -7245,10 +7348,10 @@ function switchPage(page) {
   else if (page.indexOf("tp") === 0) {
     document.getElementById("panelTeamPage").classList.add("active");
     document.querySelectorAll(".tp-sub").forEach(function(el){ el.style.display = "none"; });
-    var subMap = { tpOverview:"tpSubOverview", tpRoster:"tpSubRoster", tpGameLog:"tpSubGameLog", tpResumeSim:"tpSubResumeSim", tpTrends:"tpSubTrends", tpLineups:"tpSubLineups" };
+    var subMap = { tpOverview:"tpSubOverview", tpRoster:"tpSubRoster", tpGameLog:"tpSubGameLog", tpResumeSim:"tpSubResumeSim", tpTrends:"tpSubTrends", tpShots:"tpSubShots", tpLineups:"tpSubLineups" };
     if (subMap[page]) document.getElementById(subMap[page]).style.display = "block";
     /* Tournament Outlook and Teamsheet Trends are current-season only: no season picker there */
-    document.getElementById("tpSeasonWrap").style.display = page === "tpResumeSim" || page === "tpTrends" ? "none" : "";
+    document.getElementById("tpSeasonWrap").style.display = page === "tpResumeSim" || page === "tpTrends" || page === "tpShots" ? "none" : "";
     tpActiveSub = page;
     renderTeamPage();
   }
@@ -7280,6 +7383,10 @@ if (Number(getSeason()) < DEFAULT_SEASON) {
   if (_rsNav) _rsNav.style.display = "none";
   var _tsNav = document.querySelector('.nav-sub-item[data-page="tpTrends"]');   /* daily history starts in 2026-27 */
   if (_tsNav) _tsNav.style.display = "none";
+}
+if (Number(getSeason()) < 2027) {
+  var _scNav = document.querySelector('.nav-sub-item[data-page="tpShots"]');   /* shot locations start in 2026-27 */
+  if (_scNav) _scNav.style.display = "none";
 }
 
 /* Sidebar click handlers */
@@ -7336,6 +7443,8 @@ document.getElementById("playerPageSize").addEventListener("change", function(){
 document.getElementById("playerMinPoss").addEventListener("change", function(){ this._userSet = true; playerCurrentPage=1; renderPlayers(); });
 document.getElementById("playerTeamFilter").addEventListener("change", function(){ playerCurrentPage=1; renderPlayers(); });
 document.getElementById("playerConfFilter").addEventListener("change", function(){ playerCurrentPage=1; renderPlayers(); });
+document.getElementById("playerPosFilter").addEventListener("change", function(){ playerCurrentPage=1; renderPlayers(); });
+document.getElementById("playerClassFilter").addEventListener("change", function(){ playerCurrentPage=1; renderPlayers(); });
 
 /* ===== PRESEASON PROJECTIONS =====
    docs/data/<season>/preseason.json, built by build_preseason_json.py.
@@ -7349,7 +7458,7 @@ function loadPreseason() {   /* see loadDataFor */
   fetch(dataUrl("preseason.json"))
     .then(function(r){ if (!r.ok) throw new Error(); return r.json(); })
     .then(function(d){
-      PRESEASON = d;
+      PRESEASON = normPositions(d);
       PRESEASON.byAbbr = {};
       d.teams.forEach(function(t){ PRESEASON.byAbbr[t.team_abbr] = t; });
       if (activePage === "preseason") renderPreseason();
@@ -7824,6 +7933,7 @@ function renderTeamPage() {
   else if (tpActiveSub === "tpGameLog") tpRenderGameLog();
   else if (tpActiveSub === "tpResumeSim") tpRenderResumeSim(wins, losses);
   else if (tpActiveSub === "tpTrends") tpRenderMetrics();
+  else if (tpActiveSub === "tpShots") tpRenderShots();
   else if (tpActiveSub === "tpLineups") tpRenderLineups();
 }
 
@@ -10645,6 +10755,341 @@ function tpRenderMetrics() {
 var _tpTrendsSel = document.getElementById("tpTrendsSelect");
 if (_tpTrendsSel) _tpTrendsSel.addEventListener("change", function() { tpDrawTeamTrends(); });
 
+/* ---- Shot Charts ----
+   Every field-goal attempt in the team's box files (box/<game>.json, side "shots"):
+   ((x * 48 + y) * 3 + kind) * 2 + made, x 0-50 across the court, y 0-47 up from the
+   baseline (feet), kind 0 three / 1 close two / 2 far two (build_box_scores.shot_code).
+   D-I zone averages: shot_zones.json. Zones match the shot chart graphics: close twos =
+   layups, dunks, tip-ins and twos under 5 ft; corner 3s up to 10 ft off the baseline;
+   top 3s within 22.5 degrees of straight on. */
+var TP_SHOT = { cache: {}, zones: {}, side: "off", filter: "all", team: "" };
+var SC = { BX: 25, BY: 5.25, ARC: 22.146, CORNER_X: 21.667, CORNER_Y: 10, TOP_DEG: 22.5,
+           OUTER: 30, TOP: 36.5, MIN_N: 30, FULL: 10,
+           X0: -10, X1: 60, Y0: -7.8, Y1: 43.8, K: 10,
+           CW: 9, CUP: 2, CDN: 4.9 };
+SC.BREAK_Y = SC.BY + Math.sqrt(SC.ARC * SC.ARC - SC.CORNER_X * SC.CORNER_X);
+var SC_HOT = "#e5484d", SC_COLD = "#338ced";   /* zone shading: shooters above / below D-I from that zone */
+var SC_ZONE_ORDER = ["close", "far", "cornerL", "wingL", "top", "wingR", "cornerR"];
+var SC_ZONE_NAME = { close: "Close twos", far: "Far twos", cornerL: "Corner 3 (left)", cornerR: "Corner 3 (right)",
+                     wingL: "Wing 3 (left)", wingR: "Wing 3 (right)", top: "Top 3" };
+var SC_CARD_NAME = { close: "CLOSE TWOS", far: "FAR TWOS", cornerL: "CORNER 3", cornerR: "CORNER 3",
+                     wingL: "WING 3", wingR: "WING 3", top: "TOP 3" };
+
+function scDecode(c) {
+  var cell = Math.floor(c / 6);
+  return { x: Math.floor(cell / 48), y: cell % 48, kind: Math.floor(c / 2) % 3, made: c % 2 };
+}
+function scZone(s) {
+  if (s.kind) return s.kind === 1 ? "close" : "far";
+  if (s.y <= SC.CORNER_Y) return s.x < SC.BX ? "cornerL" : "cornerR";
+  var a = Math.atan2(s.x - SC.BX, s.y - SC.BY) * 180 / Math.PI;
+  return Math.abs(a) <= SC.TOP_DEG ? "top" : (a < 0 ? "wingL" : "wingR");
+}
+function scPool(z) { return z.replace(/[LR]$/, ""); }
+
+function tpRenderShots() {
+  var team = tpSelectedTeam;
+  if (!team) return;
+  var season = getSeason(), key = season + "|" + team;
+  if (TP_SHOT.team !== key) { TP_SHOT.team = key; TP_SHOT.filter = "all"; }
+  tpShotWire();
+  var c = TP_SHOT.cache[key];
+  if (c && c.ready) { tpDrawShots(c); return; }
+  var chart = document.getElementById("tpShotChart");
+  chart.innerHTML = '<div class="sc-msg">Loading shot charts…</div>';
+  document.getElementById("tpShotSummary").textContent = "";
+  document.getElementById("tpShotLegend").innerHTML = "";
+  document.getElementById("tpShotTableWrap").innerHTML = "";
+  document.getElementById("tpShotGames").innerHTML = "";
+  if (c && c.loading) return;
+  if (Number(season) < 2027) {   /* box files carry shot locations from 2026-27 on */
+    TP_SHOT.cache[key] = { ready: true, games: [] };
+    tpDrawShots(TP_SHOT.cache[key]);
+    return;
+  }
+  c = TP_SHOT.cache[key] = { loading: true, games: [] };
+  var zonesP = TP_SHOT.zones[season] || (TP_SHOT.zones[season] = fetch(dataUrl("shot_zones.json"))
+    .then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }));
+  var games = tpGames.filter(function(g) { return g.game_id != null; });
+  Promise.all([zonesP].concat(games.map(function(g) {
+    return fetch(dataUrl("box/" + g.game_id + ".json"))
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .catch(function() { return null; })
+      .then(function(b) { return { g: g, box: b }; });
+  }))).then(function(res) {
+    c.zones = res[0] && res[0].zones ? res[0].zones : null;
+    c.games = res.slice(1).map(function(o) {
+      var b = o.box;
+      if (!b || !b.home || !b.away) return null;
+      var us = b.home.abbr === team ? b.home : b.away.abbr === team ? b.away : null;
+      if (!us || !us.shots) return null;
+      var them = us === b.home ? b.away : b.home;
+      return { g: o.g, off: us.shots, def: them.shots || [] };
+    }).filter(Boolean).sort(function(a, b) { return String(a.g.date).localeCompare(String(b.g.date)); });
+    c.loading = false; c.ready = true;
+    if (tpSelectedTeam === team && getSeason() === season && tpActiveSub === "tpShots") tpDrawShots(c);
+  });
+}
+
+function tpShotWire() {
+  var off = document.getElementById("tpShotOff"), def = document.getElementById("tpShotDef");
+  off.classList.toggle("active", TP_SHOT.side === "off");
+  def.classList.toggle("active", TP_SHOT.side === "def");
+  if (off._wired) return;
+  off._wired = true;
+  function setSide(s) {
+    TP_SHOT.side = s;
+    off.classList.toggle("active", s === "off"); def.classList.toggle("active", s === "def");
+    var c = TP_SHOT.cache[TP_SHOT.team];
+    if (c && c.ready) tpDrawShots(c);
+  }
+  off.addEventListener("click", function() { setSide("off"); });
+  def.addEventListener("click", function() { setSide("def"); });
+  document.getElementById("tpShotGames").addEventListener("change", function() {
+    TP_SHOT.filter = this.value;
+    var c = TP_SHOT.cache[TP_SHOT.team];
+    if (c && c.ready) tpDrawShots(c);
+  });
+}
+
+function scGameLabel(g) {
+  var d = new Date(g.date + "T12:00:00");
+  var opp = (typeof _logoMap !== "undefined" && _logoMap[g.opp_team_abbr]) || g.opp_team_displayName || g.opp_team_abbr;
+  var where = g.homeAway === "away" ? "at " : "vs ";
+  var res = g.points != null && g.points_allowed != null ? " (" + (g._won ? "W " : "L ") + g.points + "-" + g.points_allowed + ")" : "";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + " · " + where + opp + res;
+}
+
+function scFilterGames(games, f) {
+  if (f === "last5") return games.slice(-5);
+  if (f === "last10") return games.slice(-10);
+  if (f === "conf") return games.filter(function(o) { return o.g.conferenceGame; });
+  if (f === "nonconf") return games.filter(function(o) { return !o.g.conferenceGame; });
+  if (f === "home") return games.filter(function(o) { return o.g.homeAway === "home"; });
+  if (f === "road") return games.filter(function(o) { return o.g.homeAway !== "home"; });
+  if (f.indexOf("g:") === 0) return games.filter(function(o) { return String(o.g.game_id) === f.slice(2); });
+  return games;
+}
+
+function tpDrawShots(c) {
+  var chart = document.getElementById("tpShotChart");
+  var sel = document.getElementById("tpShotGames");
+  var team = tpSelectedTeam, def = TP_SHOT.side === "def";
+  if (!c.games.length) {
+    sel.innerHTML = "";
+    chart.innerHTML = '<div class="sc-msg">' + (Number(getSeason()) < 2027
+      ? "Shot charts start with the 2026-27 season."
+      : "No shot locations for this team yet.") + "</div>";
+    document.getElementById("tpShotSummary").textContent = "";
+    document.getElementById("tpShotLegend").innerHTML = "";
+    document.getElementById("tpShotTableWrap").innerHTML = "";
+    return;
+  }
+  /* game picker */
+  var anyConf = c.games.some(function(o) { return o.g.conferenceGame; });
+  var opts = [["all", "All games"], ["last5", "Last 5 games"], ["last10", "Last 10 games"]];
+  if (anyConf) opts.push(["conf", "Conference games"], ["nonconf", "Non-conference games"]);
+  opts.push(["home", "Home games"], ["road", "Road & neutral games"]);
+  var h = opts.map(function(o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("");
+  h += '<optgroup label="Single game">' + c.games.slice().reverse().map(function(o) {
+    return '<option value="g:' + o.g.game_id + '">' + scGameLabel(o.g) + "</option>";
+  }).join("") + "</optgroup>";
+  sel.innerHTML = h;
+  if (!sel.querySelector('option[value="' + TP_SHOT.filter + '"]')) TP_SHOT.filter = "all";
+  sel.value = TP_SHOT.filter;
+
+  var games = scFilterGames(c.games, TP_SHOT.filter);
+  var shots = [];
+  games.forEach(function(o) {
+    (def ? o.def : o.off).forEach(function(code) {
+      var s = scDecode(code); s.zone = scZone(s); s.g = o.g; shots.push(s);
+    });
+  });
+
+  /* zone stats + D-I */
+  var z = {};
+  SC_ZONE_ORDER.forEach(function(k) { z[k] = { n: 0, m: 0 }; });
+  var m3 = 0, nThree = 0, nClose = 0, nFar = 0;
+  shots.forEach(function(s) {
+    z[s.zone].n++; z[s.zone].m += s.made;
+    if (s.kind === 0) { nThree++; m3 += s.made; } else if (s.kind === 1) nClose++; else nFar++;
+  });
+  var di = {}, diEfg = null;
+  if (c.zones) {
+    var ta = 0, tm = 0, t3 = 0;
+    for (var k in c.zones) {
+      di[k] = 100 * c.zones[k][1] / c.zones[k][0];
+      ta += c.zones[k][0]; tm += c.zones[k][1];
+      if (k === "corner" || k === "wing" || k === "top") t3 += c.zones[k][1];
+    }
+    diEfg = 100 * (tm + 0.5 * t3) / ta;
+  }
+  var N = shots.length, M = shots.reduce(function(a, s) { return a + s.made; }, 0);
+  var efg = N ? 100 * (M + 0.5 * m3) / N : null;
+  var who = def ? "Opponents: " : "";
+  var nG = games.length;
+  document.getElementById("tpShotSummary").innerHTML = N
+    ? who + "<b>" + N + "</b> field-goal attempts in " + nG + (nG === 1 ? " game" : " games") + " · " +
+      (100 * nThree / N).toFixed(0) + "% threes · " + (100 * nClose / N).toFixed(0) + "% close twos · " +
+      (100 * nFar / N).toFixed(0) + "% far twos · eFG <b>" + efg.toFixed(1) + "%</b>" +
+      (diEfg != null ? " (D-I " + diEfg.toFixed(1) + "%)" : "")
+    : "";
+  if (!N) {
+    chart.innerHTML = '<div class="sc-msg">No shot locations for ' + (nG === 1 ? "this game." : "these games.") + "</div>";
+    document.getElementById("tpShotLegend").innerHTML = "";
+    document.getElementById("tpShotTableWrap").innerHTML = "";
+    return;
+  }
+
+  /* ---- SVG ---- */
+  var K = SC.K, W = (SC.X1 - SC.X0) * K, H = (SC.Y1 - SC.Y0) * K;
+  function P(x) { return ((x - SC.X0) * K).toFixed(1); }
+  function Q(y) { return ((SC.Y1 - y) * K).toFixed(1); }
+  function pt(r, a) { var t = a * Math.PI / 180; return [SC.BX + r * Math.sin(t), SC.BY + r * Math.cos(t)]; }
+  function sector(a1, a2, r1, r2) {
+    var o1 = pt(r2, a1), o2 = pt(r2, a2), i2 = pt(r1, a2), i1 = pt(r1, a1);
+    return "M" + P(o1[0]) + "," + Q(o1[1]) + " A" + r2 * K + "," + r2 * K + " 0 0 1 " + P(o2[0]) + "," + Q(o2[1]) +
+           " L" + P(i2[0]) + "," + Q(i2[1]) + " A" + r1 * K + "," + r1 * K + " 0 0 0 " + P(i1[0]) + "," + Q(i1[1]) + " Z";
+  }
+  var lx = SC.BX - SC.CORNER_X, rx = SC.BX + SC.CORNER_X;
+  var three = "M" + P(lx) + "," + Q(0) + " L" + P(lx) + "," + Q(SC.BREAK_Y) + " A" + SC.ARC * K + "," + SC.ARC * K +
+              " 0 0 1 " + P(rx) + "," + Q(SC.BREAK_Y) + " L" + P(rx) + "," + Q(0);
+  var closeCircle = "M" + P(SC.BX - 5) + "," + Q(SC.BY) + " a50,50 0 1 0 100,0 a50,50 0 1 0 -100,0 Z";
+  var shapes = {
+    close: closeCircle,
+    far: three + " Z " + closeCircle,
+    cornerL: "M" + P(0) + "," + Q(0) + " H" + P(lx) + " V" + Q(SC.CORNER_Y) + " H" + P(0) + " Z",
+    cornerR: "M" + P(rx) + "," + Q(0) + " H" + P(50) + " V" + Q(SC.CORNER_Y) + " H" + P(rx) + " Z",
+    wingL: sector(-115, -SC.TOP_DEG, SC.ARC, SC.OUTER),
+    top: sector(-SC.TOP_DEG, SC.TOP_DEG, SC.ARC, SC.OUTER),
+    wingR: sector(SC.TOP_DEG, 115, SC.ARC, SC.OUTER)
+  };
+  function pctTxt(v) { return v.toFixed(1) + "%"; }
+  var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Shot chart">' +
+    '<defs><clipPath id="scClipUp"><rect x="' + P(0) + '" y="' + Q(SC.TOP) + '" width="' + 50 * K + '" height="' +
+    (SC.TOP - SC.CORNER_Y) * K + '"/></clipPath></defs>';
+  /* zone shading (unshaded under MIN_N attempts) */
+  SC_ZONE_ORDER.forEach(function(k) {
+    var r = z[k], pool = scPool(k), fill = "none", op = 0;
+    if (r.n >= SC.MIN_N && di[pool] != null) {
+      var d = (100 * r.m / r.n - di[pool]) / SC.FULL;
+      d = Math.max(-1, Math.min(1, d));
+      fill = d >= 0 ? SC_HOT : SC_COLD;
+      op = 0.08 + 0.44 * Math.abs(d);
+    }
+    var tip = SC_ZONE_NAME[k] + ": " + r.m + " of " + r.n + (r.n ? " (" + pctTxt(100 * r.m / r.n) + ")" : "") +
+              (di[pool] != null ? " · D-I " + pctTxt(di[pool]) : "");
+    svg += '<path d="' + shapes[k] + '" fill="' + fill + '" fill-opacity="' + op.toFixed(3) + '"' +
+           (k === "far" ? ' fill-rule="evenodd"' : "") +
+           (k.indexOf("wing") === 0 || k === "top" ? ' clip-path="url(#scClipUp)"' : "") +
+           ' pointer-events="all"><title>' + tip + "</title></path>";
+  });
+  /* court */
+  svg += '<path class="sc-line" d="M' + P(0) + "," + Q(SC.TOP) + " V" + Q(0) + " H" + P(50) + " V" + Q(SC.TOP) + '"/>';
+  svg += '<rect class="sc-line" x="' + P(19) + '" y="' + Q(19) + '" width="120" height="' + 19 * K + '"/>';
+  svg += '<path class="sc-line" d="M' + P(19) + "," + Q(19) + " A60,60 0 0 1 " + P(31) + "," + Q(19) + '"/>';
+  svg += '<path class="sc-line sc-dash" d="M' + P(19) + "," + Q(19) + " A60,60 0 0 0 " + P(31) + "," + Q(19) + '"/>';
+  svg += '<path class="sc-line" d="M' + P(21) + "," + Q(SC.BY) + " A40,40 0 0 1 " + P(29) + "," + Q(SC.BY) + '"/>';
+  svg += '<path class="sc-line" d="M' + P(22) + "," + Q(4) + " H" + P(28) + '"/>';
+  svg += '<circle class="sc-line" cx="' + P(SC.BX) + '" cy="' + Q(SC.BY) + '" r="7.5"/>';
+  svg += '<path class="sc-line sc-line-3" d="' + three + '"/>';
+  /* zone dividers */
+  [-1, 1].forEach(function(sg) {
+    var a = pt(SC.ARC, sg * SC.TOP_DEG), b = pt(SC.OUTER, sg * SC.TOP_DEG);
+    svg += '<path class="sc-div" d="M' + P(a[0]) + "," + Q(a[1]) + " L" + P(b[0]) + "," + Q(b[1]) + '"/>';
+  });
+  svg += '<path class="sc-div" d="M' + P(0) + "," + Q(SC.CORNER_Y) + " H" + P(lx) + " M" + P(rx) + "," + Q(SC.CORNER_Y) + " H" + P(50) + '"/>';
+  var oa = pt(SC.OUTER, -115), ob = pt(SC.OUTER, 115);
+  svg += '<path class="sc-div" clip-path="url(#scClipUp)" d="M' + P(oa[0]) + "," + Q(oa[1]) + " A" + SC.OUTER * K + "," +
+         SC.OUTER * K + " 0 1 1 " + P(ob[0]) + "," + Q(ob[1]) + '"/>';
+
+  /* shots: integer-foot locations, jittered a little to show the pile-ups */
+  var seed = 7;
+  function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+  var dots = "", jx = [], jy = [];
+  var KIND = ["three", "close two", "far two"];
+  shots.forEach(function(s) {
+    var x = s.x + (rnd() - 0.5) * 0.9, y = Math.max(0.3, s.y + (rnd() - 0.5) * 0.9);
+    if (y > SC.TOP) return;
+    jx.push(x); jy.push(y);
+    if (!s.g._scLabel) s.g._scLabel = scGameLabel(s.g);
+    var tip = "<title>" + s.g._scLabel + " · " + (s.made ? "made " : "missed ") + KIND[s.kind] + "</title>";
+    if (s.made) dots += '<circle class="sc-made" cx="' + P(x) + '" cy="' + Q(y) + '" r="2.3">' + tip + "</circle>";
+    else {
+      var px = +P(x), py = +Q(y);
+      dots += '<path class="sc-miss" d="M' + (px - 2.1) + "," + (py - 2.1) + "l4.2,4.2m0,-4.2l-4.2,4.2" + '">' + tip + "</path>";
+    }
+  });
+  svg += "<g>" + dots + "</g>";
+
+  /* zone cards; far twos goes where it covers the fewest shots, off the lane */
+  var cards = { close: [25, -0.4 - SC.CUP], top: [25, SC.TOP + 0.3 + SC.CDN],
+                wingL: [-5, 26], wingR: [55, 26], cornerL: [-5, 6], cornerR: [55, 6] };
+  var best = null;
+  function inArc(px, py) { return Math.hypot(px - SC.BX, py - SC.BY) < SC.ARC - 0.8 && Math.abs(px - SC.BX) < SC.CORNER_X - 0.8; }
+  for (var cx = 6; cx <= 44; cx += 0.5) {
+    if (!(cx + SC.CW / 2 < 18.4 || cx - SC.CW / 2 > 31.6)) continue;
+    for (var cy = 6.5; cy <= 26; cy += 0.5) {
+      if (!(inArc(cx - SC.CW / 2, cy - SC.CDN) && inArc(cx + SC.CW / 2, cy - SC.CDN) &&
+            inArc(cx - SC.CW / 2, cy + SC.CUP) && inArc(cx + SC.CW / 2, cy + SC.CUP))) continue;
+      var cov = 0;
+      for (var i = 0; i < jx.length; i++)
+        if (Math.abs(jx[i] - cx) < SC.CW / 2 + 0.5 && jy[i] > cy - SC.CDN - 0.5 && jy[i] < cy + SC.CUP + 0.5) cov++;
+      var score = [cov, Math.hypot(cx - 25, cy - 19)];
+      if (!best || score[0] < best[0] || (score[0] === best[0] && score[1] < best[1])) best = [score[0], score[1], cx, cy];
+    }
+  }
+  cards.far = best ? [best[2], best[3]] : [25, 20.8];
+  [["cornerL", 1.7], ["cornerR", 48.3], ["wingL", 2.5], ["wingR", 47.5]].forEach(function(l) {
+    var cc = cards[l[0]], ex = cc[0] + (l[1] < 25 ? SC.CW / 2 : -SC.CW / 2);
+    svg += '<path class="sc-lead" d="M' + P(ex) + "," + Q(cc[1] - 1.45) + " H" + P(l[1]) + '"/>';
+  });
+  SC_ZONE_ORDER.forEach(function(k) {
+    var r = z[k], cc = cards[k], pool = scPool(k);
+    var pct = r.n ? (100 * r.m / r.n).toFixed(0) + "%" + (r.n < SC.MIN_N ? "*" : "") : "–";
+    svg += '<rect class="sc-card" x="' + P(cc[0] - SC.CW / 2) + '" y="' + Q(cc[1] + SC.CUP) + '" width="' + SC.CW * K +
+           '" height="' + (SC.CUP + SC.CDN) * K + '" rx="3"/>';
+    svg += '<text class="sc-card-name" x="' + P(cc[0]) + '" y="' + Q(cc[1] + 0.85) + '">' + SC_CARD_NAME[k] + "</text>";
+    svg += '<text class="sc-card-pct" x="' + P(cc[0]) + '" y="' + Q(cc[1] - 1.15) + '">' + pct + "</text>";
+    svg += '<text class="sc-card-sub" x="' + P(cc[0]) + '" y="' + Q(cc[1] - 3.45) + '">' + r.m + "/" + r.n +
+           (di[pool] != null ? "  ·  D-I " + di[pool].toFixed(0) + "%" : "") + "</text>";
+  });
+  svg += "</svg>";
+  chart.innerHTML = svg;
+
+  /* legend */
+  var SW_LBL = { "-10": "cold", "0": "even", "10": "hot" };
+  var sw = [-10, -5, 0, 5, 10].map(function(v) {
+    var d = v / SC.FULL, col = d >= 0 ? SC_HOT : SC_COLD, op = 0.08 + 0.44 * Math.abs(d);
+    return '<span class="sc-sw"><i style="background:' + col + ";opacity:" + op.toFixed(2) + '"></i>' +
+           (SW_LBL[String(v)] || "&nbsp;") + "</span>";
+  }).join("");
+  var shortName = (typeof _logoMap !== "undefined" && _logoMap[team]) || team;
+  document.getElementById("tpShotLegend").innerHTML =
+    '<div class="sc-leg-block"><div class="sc-leg-h">' + (def ? "Opponent FG% vs D-I in that zone" : "FG% vs D-I in that zone") +
+      '</div><div class="sc-sws">' + sw + "</div>" +
+      '<div class="sc-leg-note">Red: ' + (def ? shortName + "\u2019s opponents" : shortName) +
+      " shooting above the D-I average from that zone, blue: below it. Full color at 10 points.</div></div>" +
+    '<div class="sc-leg-block"><div class="sc-leg-h">Each shot</div><div class="sc-leg-shot"><svg width="12" height="12"><circle class="sc-made" cx="6" cy="6" r="4"/></svg> made' +
+      ' <svg width="12" height="12" style="margin-left:10px"><path class="sc-miss" d="M2,2l8,8m0,-8l-8,8"/></svg> missed</div></div>' +
+    '<div class="sc-leg-block sc-leg-defs">Close twos = layups, dunks, tip-ins and any two under 5 ft; far twos = all other twos. ' +
+      "Corner 3s = threes up to 10 ft off the baseline. * Under " + SC.MIN_N + " shots: left unshaded.</div>";
+
+  /* zone table */
+  var rows = SC_ZONE_ORDER.map(function(k) {
+    var r = z[k], pool = scPool(k), pct = r.n ? 100 * r.m / r.n : null;
+    var diff = pct != null && di[pool] != null ? pct - di[pool] : null;
+    var good = diff == null ? "" : diff > 0 ? "sc-hot" : diff < 0 ? "sc-cold" : "";
+    return "<tr><td style='text-align:left'>" + SC_ZONE_NAME[k] + "</td><td>" + r.m + "-" + r.n + "</td><td>" +
+           (100 * r.n / N).toFixed(1) + "%</td><td>" + (pct != null ? pct.toFixed(1) + "%" : "–") + "</td><td>" +
+           (di[pool] != null ? di[pool].toFixed(1) + "%" : "–") + '</td><td class="' + good + '">' +
+           (diff != null ? (diff > 0 ? "+" : "") + diff.toFixed(1) : "–") + "</td></tr>";
+  }).join("");
+  document.getElementById("tpShotTableWrap").innerHTML =
+    '<table class="tp-table sc-table"><thead><tr><th style="text-align:left">Zone</th><th>FGM-FGA</th><th>Share</th><th>FG%</th><th>D-I FG%</th><th>Diff</th></tr></thead><tbody>' +
+    rows + "</tbody></table>";
+}
+
 /* ---- Lineup Ratings ---- */
 function tpRenderLineups() {
   var team = tpSelectedTeam;
@@ -11495,6 +11940,11 @@ function ppRenderHistory(playerId, hist, el) {
   });
 }
 
+function ppRapmFor(playerId) {
+  var p = (PLAYERS_DATA || []).filter(function(x){ return String(x.id) === String(playerId); })[0];
+  if (!p || p.rapm == null) return null;
+  return { RAPM: p.rapm, ORAPM: p.orapm, DRAPM: p.drapm, rank: p.rapm_rank, total_poss: p.total_poss };
+}
 function loadPlayerPage(playerId) {
   var heroEl = document.getElementById("ppHeroSection");
   heroEl.innerHTML = '<p style="color:var(--text-dim)">Loading player data\u2026</p>';
@@ -11505,11 +11955,13 @@ function loadPlayerPage(playerId) {
   fetch(dataUrl("player_data/" + playerId + ".json"))
   .then(function(r) { if (!r.ok) throw new Error("Player not found"); return r.json(); })
   .then(function(data) {
-    ppData = data;
+    ppData = data = normPositions(data);
     var info = data.info;
     var season = data.season || {};
     var adv = data.advanced || {};
-    var rapm = data.rapm;
+    /* RAPM comes from players.json (re-fit daily) so finished players' files don't change;
+       older seasons' player files still carry their own copy. */
+    var rapm = ppRapmFor(playerId) || data.rapm;
 
     /* Update header labels */
     document.getElementById("ppPlayerLabel").textContent = info.player_name;
@@ -12752,16 +13204,29 @@ function bsBuild(data, container) {
   /* ── Quick Stats Row: WAB, Tempo, Efficiency ── */
   html += '<div class="bs-quick-stats">';
   function qsStat(label, val, cls) { return '<div class="bs-qs"><span class="bs-qs-label">'+label+'</span><span class="bs-qs-val '+(cls||"")+'">'+val+'</span></div>'; }
-  var hWab = h.wab != null ? (h.wab >= 0 ? "+" : "") + h.wab.toFixed(3) : "\u2013";
-  var aWab = a.wab != null ? (a.wab >= 0 ? "+" : "") + a.wab.toFixed(3) : "\u2013";
-  html += qsStat(h.abbr + " WAB", hWab, h.wab > 0 ? "net-pos" : h.wab < 0 ? "net-neg" : "");
-  html += qsStat(a.abbr + " WAB", aWab, a.wab > 0 ? "net-pos" : a.wab < 0 ? "net-neg" : "");
+  /* WAB and adjusted efficiencies move with today's ratings: read them from the
+     games data (games.min.json, loaded for every page) so a finished game's box
+     score file never has to change. Older box files carry their own copy. */
+  function bsGameRow(abbr) {
+    var L = GAMES_DATA[abbr] || [];
+    for (var i = 0; i < L.length; i++) if (String(L[i].game_id) === String(data.game_id)) return L[i];
+    return null;
+  }
+  var hg = bsGameRow(h.abbr), ag = bsGameRow(a.abbr);
+  function pick(g, key, fallback) { return g && g[key] != null ? g[key] : fallback; }
+  var hW = pick(hg, "wab", h.wab), aW = pick(ag, "wab", a.wab);
+  var hOE = pick(hg, "OffEff_game_adj", h.adj_oe), hDE = pick(hg, "DefEff_game_adj", h.adj_de);
+  var aOE = pick(ag, "OffEff_game_adj", a.adj_oe), aDE = pick(ag, "DefEff_game_adj", a.adj_de);
+  var hWab = hW != null ? (hW >= 0 ? "+" : "") + hW.toFixed(3) : "\u2013";
+  var aWab = aW != null ? (aW >= 0 ? "+" : "") + aW.toFixed(3) : "\u2013";
+  html += qsStat(h.abbr + " WAB", hWab, hW > 0 ? "net-pos" : hW < 0 ? "net-neg" : "");
+  html += qsStat(a.abbr + " WAB", aWab, aW > 0 ? "net-pos" : aW < 0 ? "net-neg" : "");
   if (data.tempo) html += qsStat("Pace", data.tempo.toFixed(1));
   if (data.poss) html += qsStat("Possessions", data.poss.toFixed(0));
-  if (h.adj_oe != null) html += qsStat(h.abbr + " Adj OE", h.adj_oe.toFixed(1));
-  if (h.adj_de != null) html += qsStat(h.abbr + " Adj DE", h.adj_de.toFixed(1));
-  if (a.adj_oe != null) html += qsStat(a.abbr + " Adj OE", a.adj_oe.toFixed(1));
-  if (a.adj_de != null) html += qsStat(a.abbr + " Adj DE", a.adj_de.toFixed(1));
+  if (hOE != null) html += qsStat(h.abbr + " Adj OE", hOE.toFixed(1));
+  if (hDE != null) html += qsStat(h.abbr + " Adj DE", hDE.toFixed(1));
+  if (aOE != null) html += qsStat(a.abbr + " Adj OE", aOE.toFixed(1));
+  if (aDE != null) html += qsStat(a.abbr + " Adj DE", aDE.toFixed(1));
   html += '</div>';
 
   /* ── Win Probability Chart ── (only with real play-by-play: a handful of
@@ -13026,14 +13491,55 @@ function bsDrawWpChart(data) {
 
   /* Plot WP line */
   var maxT = data.wp[0].t || 2400;
-  var pts = data.wp.map(function(d) {
-    var xFrac = 1 - (d.t / maxT);
-    return {
-      x: PAD.left + xFrac * plotW,
-      y: PAD.top + plotH - (d.wp / 100 * plotH),
-      d: d
-    };
+  /* Box scores built with free-throw trips (a "to the line" point per trip, Dec
+     2026 on) keep every point: same-clock swings there are real (three shots at
+     0.3 seconds). Older ones only have scoring plays, whose same-clock free
+     throws stack into vertical spikes: those plays become one point -- the state
+     after the last of them. ptOf: data.wp index -> point index (big-swing markers). */
+  var ftAware = data.wp.some(function(d) { return / to the line/.test(d.text || ""); });
+  var pts = [], ptOf = {};
+  data.wp.forEach(function(d, i) {
+    var last = pts[pts.length - 1];
+    if (!ftAware && last && last.d.t === d.t && d.text !== "Final" && last.d.text !== "Game Start") {
+      last.texts = last.texts.concat(d.text ? [d.text] : []);
+      /* scores only go up: the fuller one is the state after the group
+         (ESPN can list an and-one's free throw before the basket) */
+      if (d.hs + d.as >= last.d.hs + last.d.as) {
+        last.d = d;
+        last.y = PAD.top + plotH - (d.wp / 100 * plotH);
+      }
+    } else {
+      pts.push({
+        x: PAD.left + (1 - d.t / maxT) * plotW,
+        y: PAD.top + plotH - (d.wp / 100 * plotH),
+        d: d, texts: d.text ? [d.text] : []
+      });
+    }
+    ptOf[i] = pts.length - 1;
   });
+  /* Monotone cubic (Fritsch-Carlson) through the points: smooth, never overshoots */
+  function wpSmoothPath(P) {
+    var n = P.length;
+    if (n < 3) return P.map(function(p, i) { return (i ? "L" : "M") + p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" ");
+    var dx = [], s = [], m = [];
+    for (var i = 0; i < n - 1; i++) { dx[i] = P[i + 1].x - P[i].x; s[i] = dx[i] > 0 ? (P[i + 1].y - P[i].y) / dx[i] : 0; }
+    m[0] = s[0]; m[n - 1] = s[n - 2];
+    for (i = 1; i < n - 1; i++) m[i] = (s[i - 1] * s[i] <= 0) ? 0 : (s[i - 1] + s[i]) / 2;
+    for (i = 0; i < n - 1; i++) {
+      if (s[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+      var a = m[i] / s[i], b = m[i + 1] / s[i], h = a * a + b * b;
+      if (h > 9) { var k = 3 / Math.sqrt(h); m[i] = k * a * s[i]; m[i + 1] = k * b * s[i]; }
+    }
+    var d = "M" + P[0].x.toFixed(1) + "," + P[0].y.toFixed(1);
+    for (i = 0; i < n - 1; i++) {
+      var h3 = dx[i] / 3;
+      d += " C" + (P[i].x + h3).toFixed(1) + "," + (P[i].y + m[i] * h3).toFixed(1) + " "
+         + (P[i + 1].x - h3).toFixed(1) + "," + (P[i + 1].y - m[i + 1] * h3).toFixed(1) + " "
+         + P[i + 1].x.toFixed(1) + "," + P[i + 1].y.toFixed(1);
+    }
+    return d;
+  }
+  var smoothD = wpSmoothPath(pts);
 
   /* Fill area: green above 50%, red below */
   var gradId = "wpGrad_" + data.game_id;
@@ -13052,17 +13558,15 @@ function bsDrawWpChart(data) {
   svg.appendChild(defs);
 
   /* Fill polygon */
-  var fillPts = pts.map(function(p) { return p.x + "," + p.y; }).join(" ");
-  fillPts += " " + pts[pts.length-1].x + "," + midY + " " + pts[0].x + "," + midY;
-  var fillPoly = document.createElementNS(ns, "polygon");
-  fillPoly.setAttribute("points", fillPts);
+  var fillPoly = document.createElementNS(ns, "path");
+  fillPoly.setAttribute("d", smoothD + " L" + pts[pts.length-1].x.toFixed(1) + "," + midY + " L" + pts[0].x.toFixed(1) + "," + midY + " Z");
   fillPoly.setAttribute("fill", "url(#" + gradId + ")");
   svg.appendChild(fillPoly);
 
   /* Line path */
-  var pathD = pts.map(function(p, i) { return (i === 0 ? "M" : "L") + p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" ");
   var path = document.createElementNS(ns, "path");
-  path.setAttribute("d", pathD);
+  path.setAttribute("d", smoothD);
+  path.setAttribute("stroke-linejoin", "round");
   path.setAttribute("stroke", accentColor); path.setAttribute("stroke-width", "2");
   path.setAttribute("fill", "none");
   svg.appendChild(path);
@@ -13070,8 +13574,8 @@ function bsDrawWpChart(data) {
   /* Big swing markers */
   if (data.big_swings) {
     data.big_swings.forEach(function(sw) {
-      if (sw.idx < pts.length) {
-        var p = pts[sw.idx];
+      if (ptOf[sw.idx] != null) {
+        var p = pts[ptOf[sw.idx]];
         var circle = document.createElementNS(ns, "circle");
         circle.setAttribute("cx", p.x); circle.setAttribute("cy", p.y);
         circle.setAttribute("r", "4"); circle.setAttribute("fill", accentColor);
@@ -13080,6 +13584,13 @@ function bsDrawWpChart(data) {
       }
     });
   }
+
+  /* hovered point */
+  var hoverDot = document.createElementNS(ns, "circle");
+  hoverDot.setAttribute("r", "4"); hoverDot.setAttribute("fill", "none");
+  hoverDot.setAttribute("stroke", accentColor); hoverDot.setAttribute("stroke-width", "2");
+  hoverDot.style.display = "none"; hoverDot.style.pointerEvents = "none";
+  svg.appendChild(hoverDot);
 
   container.innerHTML = "";
   container.appendChild(svg);
@@ -13095,20 +13606,32 @@ function bsDrawWpChart(data) {
     var mouseX = e.clientX - cr.left;
     var vbW = parseFloat(svg.getAttribute("viewBox").split(" ")[2]) || W;
     var svgX = mouseX * vbW / cr.width;
+    var svgY = (e.clientY - cr.top) * H / (svg.getBoundingClientRect().height || H);
 
-    /* Find nearest point */
-    var best = null, bestDist = Infinity;
-    for (var i = 0; i < pts.length; i++) {
-      var dist = Math.abs(pts[i].x - svgX);
-      if (dist < bestDist) { bestDist = dist; best = pts[i]; }
+    /* Nearest point in time; among points at (about) that moment -- a
+       free-throw trip shares one clock -- the one nearest the pointer's height */
+    var minDx = Infinity, i;
+    for (i = 0; i < pts.length; i++) minDx = Math.min(minDx, Math.abs(pts[i].x - svgX));
+    if (minDx > plotW * 0.05) { tooltip.style.display = "none"; hoverDot.style.display = "none"; return; }
+    var best = null, bestDy = Infinity;
+    for (i = 0; i < pts.length; i++) {
+      if (Math.abs(pts[i].x - svgX) > minDx + 3) continue;
+      var dy = Math.abs(pts[i].y - svgY);
+      if (dy < bestDy) { bestDy = dy; best = pts[i]; }
     }
-    if (!best || bestDist > plotW * 0.05) { tooltip.style.display = "none"; return; }
     var d = best.d;
+    hoverDot.setAttribute("cx", best.x); hoverDot.setAttribute("cy", best.y); hoverDot.style.display = "";
     var periodStr = d.p <= 2 ? (d.p === 1 ? "1st Half" : "2nd Half") : "OT" + (d.p - 2 > 1 ? d.p - 2 : "");
+    /* game clock: t is seconds left in the whole game (overtime included) */
+    var sLeft = d.p <= 2 ? d.t - (d.p === 1 ? 1200 + nOt * 300 : nOt * 300) : d.t - Math.max(nOt - (d.p - 2), 0) * 300;
+    sLeft = Math.max(0, Math.round(sLeft));
+    var clockStr = Math.floor(sLeft / 60) + ":" + (sLeft % 60 < 10 ? "0" : "") + (sLeft % 60);
+    var whenStr = d.text === "Game Start" ? "Tip-off" : d.text === "Final" ? "Final" : periodStr + " · " + clockStr;
     var tt = '<b>' + data.home.abbr + ' ' + d.hs + ' - ' + data.away.abbr + ' ' + d.as + '</b><br>';
-    tt += periodStr + '<br>';
+    tt += whenStr + '<br>';
     tt += data.home.abbr + ' Win Prob: ' + d.wp.toFixed(1) + '%';
-    if (d.text && d.text !== "Game Start" && d.text !== "Final") tt += '<br><span style="color:var(--text-dim);font-size:.72rem">' + d.text + '</span>';
+    var tts = best.texts.filter(function(x) { return x !== "Game Start" && x !== "Final"; });
+    if (tts.length) tt += '<br><span style="color:var(--text-dim);font-size:.72rem">' + tts.join('<br>') + '</span>';
     tooltip.innerHTML = tt;
     tooltip.style.display = "block";
     var ttLeft = mouseX + 12;
@@ -13116,7 +13639,7 @@ function bsDrawWpChart(data) {
     tooltip.style.left = ttLeft + "px";
     tooltip.style.top = (e.clientY - cr.top - 40) + "px";
   });
-  container.addEventListener("mouseleave", function() { tooltip.style.display = "none"; });
+  container.addEventListener("mouseleave", function() { tooltip.style.display = "none"; hoverDot.style.display = "none"; });
 }
 
 /* Shot chart drawing — inferno density heat map only */
@@ -13965,7 +14488,7 @@ if (_ppTrendsSel) _ppTrendsSel.addEventListener("change", function() { ppDrawTre
   }
   var teamPages = ["rank","advOff","advDef"];
   var brackPages = ["sheets","quad","compare","brack","customize","bubble","seedOdds","confBids","seedHistory"];
-  var tpPages = ["tpOverview","tpRoster","tpGameLog","tpResumeSim","tpTrends","tpLineups"];
+  var tpPages = ["tpOverview","tpRoster","tpGameLog","tpShots","tpResumeSim","tpTrends","tpLineups"];
   var ppPages = ["players","ppPage","prePlayers"];
   var gamePages = ["gameResults","boxScore","gamePreview","predTracker"];
   if (teamPages.indexOf(activePage) >= 0) { document.getElementById("subTeamRatings").classList.add("open"); document.getElementById("expandTeam").classList.add("open"); }
