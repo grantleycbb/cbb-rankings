@@ -873,11 +873,11 @@
 <rect x="788.0" y="1128.5" width="189.0" height="124.0" rx="0" fill="none" stroke="#2a3340" stroke-width="1.2"/>
 <rect x="989.0" y="1128.5" width="189.0" height="24.0" rx="0" fill="#e9edf3"/>
 <text x="1083.5" y="1145.5" font-size="11.5" font-weight="800" fill="#16202e" text-anchor="middle" letter-spacing="0.8">NEXT FOUR OUT</text>
-<image href="logos/VCU.png" x="996.0" y="1156.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
-<text x="1019.0" y="1169.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">VCU</text>
+<image href="logos/North%20Carolina.png" x="996.0" y="1156.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
+<text x="1019.0" y="1169.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">North Carolina</text>
 <rect x="989.0" y="1177.5" width="189.0" height="25.0" rx="0" fill="#f5f7fa"/>
-<image href="logos/North%20Carolina.png" x="996.0" y="1181.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
-<text x="1019.0" y="1194.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">North Carolina</text>
+<image href="logos/VCU.png" x="996.0" y="1181.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
+<text x="1019.0" y="1194.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">VCU</text>
 <image href="logos/Ohio%20St..png" x="996.0" y="1206.5" width="17" height="17" preserveAspectRatio="xMidYMid meet"/>
 <text x="1019.0" y="1219.5" font-size="12.5" font-weight="600" fill="#16202e" text-anchor="start">Ohio St.</text>
 <rect x="989.0" y="1227.5" width="189.0" height="25.0" rx="0" fill="#f5f7fa"/>
