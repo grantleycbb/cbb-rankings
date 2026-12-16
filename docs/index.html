@@ -2635,6 +2635,10 @@ var SIM = {};
 var GAMES_DATA = {};
 var NET_RANKS = {};
 var SHEETS_DATA = [];
+/* Team Metrics and DIY Bracketology start with 2024-25: earlier seasons show "not available"
+   (their team sheets, where a file exists, still feed the other pages) */
+var SHEETS_FIRST_SEASON = 2025;
+function sheetsOffSeason() { return Number(getSeason()) < SHEETS_FIRST_SEASON; }
 var SHEETS_LOADED = false;
 /* teamsheet_history.json: one row of team sheet ranks per team per day (Team Metrics date
    picker). Loaded the first time Team Metrics is shown; null = not asked for yet. */
@@ -2683,6 +2687,7 @@ fetch(dataUrl("data.json"))
   .then(function(d){
     DATA = d;
     DATA_LOADED = true;
+    linkActualSeeds();
     if (!d.some(function(t){ return t.net_srs != null; })) loadPreseason();   /* before opening night: the whole site runs on it */
     if (["rank","quad","advOff","advDef","bubble"].indexOf(activePage) >= 0) {
       buildHeader(); render();
@@ -2822,6 +2827,7 @@ fetch(dataUrl("teamsheets.json"))
         return obj;
       });
     }
+    linkActualSeeds();
     SHEETS_LOADED = true;
     tryRenderActivePage();
   })
@@ -3703,8 +3709,8 @@ function confSelectSync(sel, rows) {
 }
 
 function renderTeamSheets() {
-  if (!SHEETS_DATA.length) {
-    if (SHEETS_LOADED) {
+  if (!SHEETS_DATA.length || sheetsOffSeason()) {
+    if (SHEETS_LOADED || sheetsOffSeason()) {
       /* no team sheet for this season: NCAA team-sheet metrics are only
          published once games are played, and weren't archived before 2023-24 */
       document.getElementById("sheetsSectionRow").innerHTML = "";
@@ -3757,6 +3763,7 @@ function sheetsEnrich() {
     var d = dataLookup[s.team_abbr] || {};
     s.record = d.record || null;
     s.season_wab = d.season_wab != null ? d.season_wab : null;
+    if (USE_ACTUAL_SEED) s._actSeedSort = actualSeedSort(s.actual_seed);
     if (haveNet) Object.assign(s, netQuadRecords(s.team_abbr));
   });
 }
@@ -4596,7 +4603,8 @@ function custCompute() {
              net: net != null ? net : 9999,
              mine: (t.bracket === "auto" || t.bracket === "at-large") ? (Number(t.proj_seed) || null) : null,
              mineIn: t.bracket === "auto" || t.bracket === "at-large", mineAq: t.bracket === "auto",
-             inelig: !!t.ncaa_ineligible };
+             inelig: !!t.ncaa_ineligible,
+             actual: USE_ACTUAL_SEED ? (s.actual_seed !== undefined ? s.actual_seed : t.actual_seed) : undefined };
   });
   rows.sort(function(a, b) {
     if (a.score == null || b.score == null) return a.score == null ? (b.score == null ? a.net - b.net : 1) : -1;
@@ -4642,6 +4650,11 @@ function custRenderResults() {
   var outEl = document.getElementById("custOut");
   if (!outEl || !DATA.length) return;
   var tblWrap = document.getElementById("custMetricsWrap");
+  if (sheetsOffSeason()) {
+    tblWrap.style.display = "none";
+    outEl.innerHTML = '<p class="pre-note">DIY Bracketology isn\u2019t available for this season (it starts in 2024-25).</p>';
+    return;
+  }
   if (isPreseason() || !SHEETS_DATA.length) {
     tblWrap.style.display = "none";
     if (SHEETS_LOADED || isPreseason())
@@ -4665,6 +4678,15 @@ function custRenderResults() {
   };
   var avgCell = function(r) { return '<span class="bracket-stat">' + (r.score != null ? r.score.toFixed(1) : "\u2013") + '</span>'; };
   var hdr = '<span><span>AVG</span></span>';
+  /* past seasons with the real bracket: the actual seed after AVG, green where it matches (want = this spot's seed / F4O / N4O) */
+  if (USE_ACTUAL_SEED) {
+    hdr = '<span><span>AVG</span><span title="' + ACTUAL_SEED_TITLE + '">ACTUAL</span></span>';
+    var avgOnly = avgCell;
+    avgCell = function(r, want) {
+      var v = r.actual, w = want != null ? want : r.line, hit = v != null && String(v) === String(w);
+      return avgOnly(r) + '<span class="bracket-stat' + (hit ? ' cust-up' : '') + '"' + (hit ? ' title="Matches the actual seed"' : '') + '>' + (v != null ? v : "\u2013") + '</span>';
+    };
+  }
   function teamRow(r) {
     var pi = r.opp ? ' <span class="pi-badge" title="' + fmt.playinName + ' vs ' + teamName(r.opp).replace(/"/g, "&quot;") + '">PI</span>' : '';
     return '<div class="bracket-row"><span class="bracket-seed">' + (r.idx + 1) + '</span><span class="bracket-team">' + teamLink(r) + pi +
@@ -4692,16 +4714,23 @@ function custRenderResults() {
   }).join("") + '</div>' : "";
   /* first / next four out */
   var first4 = C.out.slice(0, 4), next4 = C.out.slice(4, 8);
-  var box = function(title, cls, list) {
+  var box = function(title, cls, list, want) {
     return '<div class="bubble-box"><div class="bubble-header ' + cls + '"><span>' + title + '</span>' + hdr + '</div>' +
-           list.map(function(r) { return '<div class="bracket-row"><span class="bracket-team">' + teamLink(r) + '</span>' + avgCell(r) + '</div>'; }).join("") + '</div>';
+           list.map(function(r) { return '<div class="bracket-row"><span class="bracket-team">' + teamLink(r) + '</span>' + avgCell(r, want) + '</div>'; }).join("") + '</div>';
   };
-  var bubble = '<div class="bubble-section">' + box("First Four Out", "first-out", first4) + box("Next Four Out", "next-out", next4) + '</div>';
+  var bubble = '<div class="bubble-section">' + box("First Four Out", "first-out", first4, "F4O") + box("Next Four Out", "next-out", next4, "N4O") + '</div>';
   var shown = C.field.concat(first4, next4);
   var anyInelig = shown.some(function(r) { return r.inelig; });
   var foot = anyInelig ? '<p class="pre-note" style="margin-top:10px">* Not eligible for the NCAA tournament this season (moving up to Division I, or barred from the postseason). ' +
     'It still counts here; the committee would skip it.</p>' : "";
-  outEl.innerHTML = grid + playin + bubble + foot;
+  var matchNote = "";
+  if (USE_ACTUAL_SEED) {
+    var inField = C.field.filter(function(r) { return typeof r.actual === "number"; }).length;
+    var onLine = C.field.filter(function(r) { return r.actual === r.line; }).length;
+    matchNote = '<p class="cust-summary">vs. the actual ' + seasonLabel(getSeason()) + ' bracket: <b>' + inField + ' of ' + C.field.length +
+      '</b> of your teams made the field, <b>' + onLine + '</b> on their actual seed line (green in ACTUAL).</p>';
+  }
+  outEl.innerHTML = matchNote + grid + playin + bubble + foot;
   /* for Save as image: the shape bracketDraw reads (team_abbr, team_displayName, bracket) */
   var shape = function(r) {
     return { team_abbr: r.abbr, team_displayName: r.t.team_displayName, bracket: r.bid, mark: r.inelig ? "*" : "", score: r.score };
@@ -4752,7 +4781,8 @@ function custRenderTable(C) {
   var rows = SHEETS_DATA.map(function(s) {
     var i = info[s.team_abbr] || {};
     return Object.assign({}, s, { _custRank: i.rank != null ? i.rank : null, _custAvg: i.avg != null ? i.avg : null,
-                                  _custSeed: i.seed != null ? i.seed : null, _custSeedSort: i.seedSort != null ? i.seedSort : null });
+                                  _custSeed: i.seed != null ? i.seed : null, _custSeedSort: i.seedSort != null ? i.seedSort : null,
+                                  _actSeedSort: USE_ACTUAL_SEED ? actualSeedSort(s.actual_seed) : null });
   });
   wrap.style.display = "";
   sheetsFillTable({ section: "custMetricsSection", header: "custMetricsHeader", tbody: "custMetricsTbody" }, rows, {
@@ -5854,6 +5884,41 @@ var CONF_DETAIL_ADV_DEF = [
     var l = c.label.replace(/^Opp /, "");
     if (sh[l]) c.short = sh[l]; else if (l !== c.label) c.short = l;
   });
+})();
+/* Past seasons whose teamsheets.json carries the real bracket ("seed": 1-16, F4O / N4O):
+   the seed columns (rankings, quadrants, conference pages, Team Metrics) show the actual NCAA
+   tournament seed instead of our Selection Sunday projection, and DIY Bracketology gets an
+   Actual column to match against. My Bracket and the bubble page keep the projection. */
+var ACTUAL_SEED_SEASONS = { "2025": 1, "2026": 1 };
+var USE_ACTUAL_SEED = !!ACTUAL_SEED_SEASONS[String(getSeason())];
+var ACTUAL_SEED_TITLE = "Actual NCAA tournament seed (F4O / N4O: first / next four out)";
+function actualSeedVal(v) { if (v == null || v === "") return null; return /^\d+$/.test(String(v)) ? +v : String(v); }
+/* sorts seeds 1-16, then F4O, N4O; teams without one last */
+function actualSeedSort(v) { return v == null ? null : typeof v === "number" ? v : v === "F4O" ? 17 : v === "N4O" ? 18 : 19; }
+function linkActualSeeds() {
+  if (!USE_ACTUAL_SEED || !DATA.length || !SHEETS_DATA.length) return;
+  var m = {};
+  SHEETS_DATA.forEach(function(x) { x.actual_seed = actualSeedVal(x.seed); m[x.team_abbr] = x.actual_seed; });
+  DATA.forEach(function(t) { t.actual_seed = m.hasOwnProperty(t.team_abbr) ? m[t.team_abbr] : null; t.actual_seed_sort = actualSeedSort(t.actual_seed); });
+}
+if (USE_ACTUAL_SEED) (function() {
+  [RANK_COLS, QUAD_COLS, CONF_DETAIL_RANK, CONF_DETAIL_QUAD].forEach(function(cols) {
+    cols.forEach(function(c) {
+      if (c.key === "proj_seed") { c.key = "actual_seed"; c.sortKey = "actual_seed_sort"; c.label = "Seed"; c.short = "Seed"; c.title = ACTUAL_SEED_TITLE; }
+    });
+  });
+  SHEETS_LEAD.forEach(function(c) {
+    if (c.key === "proj_seed") {
+      c.key = "actual_seed"; c.sortKey = "_actSeedSort"; c.label = "Seed"; c.title = ACTUAL_SEED_TITLE;
+      c.cell = function(r) { return '<td class="m-hide" style="text-align:center">' + (r.actual_seed != null ? r.actual_seed : "\u2013") + '</td>'; };
+    }
+    if (c.key === "team_displayName") c.cell = function(r) { return sheetsTeamCell(r, r.actual_seed); };
+  });
+  /* DIY Bracketology's table: the actual seed next to Your Avg, green where your seed list matches it */
+  CUST_LEAD.push({ key: "_actSeedSort", label: "Actual Seed", short: "Act", title: ACTUAL_SEED_TITLE,
+    cell: function(r) {
+      var v = r.actual_seed, hit = v != null && r._custSeed != null && String(v) === String(r._custSeed);
+      return '<td style="text-align:center' + (hit ? ';color:var(--green);font-weight:700' : '') + '"' + (hit ? ' title="Matches your seed list"' : '') + '>' + (v != null ? v : "\u2013") + '</td>'; } });
 })();
 function getConfDetailCols() {
   if (confDetailTab === "quad") return CONF_DETAIL_QUAD;
