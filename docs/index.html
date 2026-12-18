@@ -595,8 +595,9 @@ body.compare-dragging, body.compare-dragging * { cursor: grabbing !important; us
 .sc-line-3 { stroke-width: 1.9; }
 .sc-dash { stroke-dasharray: 4 4; stroke-width: 1.1; }
 .sc-div { fill: none; stroke: var(--text-dim); stroke-width: .9; stroke-dasharray: 3 3; opacity: .75; }
-.sc-made { fill: var(--text); stroke: var(--bg); stroke-width: .6; }
-.sc-miss { fill: none; stroke: var(--text-dim); stroke-width: 1.1; }
+.sc-made { fill: var(--green); stroke: var(--bg); stroke-width: .7; }
+.sc-miss { fill: none; stroke: var(--red); stroke-width: 1.5; stroke-linecap: round; }
+.sc-miss-bg { fill: none; stroke: var(--bg); stroke-width: 2.9; stroke-linecap: round; opacity: .8; pointer-events: none; }
 .sc-lead { stroke: var(--text-dim); stroke-width: .8; }
 .sc-card { fill: var(--surface); stroke: var(--border); stroke-width: .8; opacity: .95; }
 .sc-card-name, .sc-card-pct, .sc-card-sub { text-anchor: middle; dominant-baseline: central; }
@@ -1159,16 +1160,6 @@ footer {
   margin-bottom: 20px;
   align-items: center;
 }
-.pp-court-wrap {
-  position: relative;
-  width: 440px;
-  max-width: 100%;
-  aspect-ratio: 500 / 470;
-  border-radius: 12px;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-.pp-court-wrap svg { width: 100%; height: 100%; display: block; }
 .pp-zone-tooltip {
   display: none;
   position: absolute;
@@ -1247,28 +1238,6 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
 .pp-stat-row .sr-label { color: var(--text-dim); }
 .pp-stat-row .sr-val { font-weight: 600; color: var(--text); }
 
-.pp-dist-panel {
-  flex: 0 0 220px;
-  min-width: 200px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.pp-freq-bar-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-  font-size: .78rem;
-}
-.pp-freq-label { width: 52px; text-align: right; color: var(--text-dim); white-space: nowrap; font-size: .72rem; }
-.pp-freq-bar-bg { flex: 1; height: 16px; background: rgba(255,255,255,.06); border-radius: 4px; overflow: hidden; }
-.pp-freq-bar-fill { height: 100%; border-radius: 4px; min-width: 2px; }
-.pp-freq-val { min-width: 115px; font-weight: 600; white-space: nowrap; font-size: .78rem; }
 
 /* PP Splits table */
 .pp-splits-table {
@@ -1352,12 +1321,39 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
 #pp-panel-gamelog th { text-align: center; padding: 6px 5px; border-bottom: 2px solid var(--border); font-size: .72rem; white-space: nowrap; }
 #pp-panel-gamelog td { text-align: center; padding: 5px 5px; border-bottom: 1px solid var(--border); font-size: .76rem; white-space: nowrap; }
 
+.pp-opp-short { display: none; }
+/* PP desktop layout: Game Log, then the stats, on the left; the Shot Chart beside them;
+   Trends and earlier seasons full width below. Narrower screens keep the page order. */
+/* smaller desktops (one column): the same order -- Game Log, Shot Chart, stats, Trends */
+@media (min-width: 1100px) and (max-width: 1439.98px) {
+  #panelPlayerPage.active { display: flex; flex-direction: column; }
+  #ppSelector { order: 0; } #ppHeroSection { order: 1; } #pp-panel-gamelog { order: 2; } #ppShotCard { order: 3; }
+  #panelPlayerPage > .pp-main-row { order: 4; } #panelPlayerPage > .pp-trends-card { order: 5; } #pp-panel-history { order: 6; }
+}
+@media (min-width: 1440px) {
+  #panelPlayerPage.active { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); column-gap: 18px;
+    grid-template-areas: "sel sel" "hero hero" "log shot" "stats shot" ". shot" "trends trends" "hist hist";
+    grid-template-rows: auto auto auto auto 1fr auto auto; align-items: start; }
+  #ppSelector { grid-area: sel; }
+  #ppHeroSection { grid-area: hero; }
+  #pp-panel-gamelog { grid-area: log; }
+  #panelPlayerPage > .pp-main-row { grid-area: stats; }
+  #ppShotCard { grid-area: shot; }
+  #panelPlayerPage > .pp-trends-card { grid-area: trends; }
+  #pp-panel-history { grid-area: hist; }
+  #ppShotCard .sc-layout { display: block; }
+  #pp-panel-gamelog .pp-opp-full { display: none; }
+  #pp-panel-gamelog .pp-opp-short { display: inline; }
+  #pp-panel-gamelog th, #pp-panel-gamelog td { padding-left: 3px; padding-right: 3px; }
+  #ppShotCard .sc-side { margin-top: 10px; }
+  #ppShotCard .sc-side .sc-legend { flex-direction: row; gap: 10px 28px; }
+  #ppShotCard .sc-chart, #ppShotCard .sc-table-wrap, #ppShotCard .sc-legend { max-width: none; }
+}
+
 /* PP responsive */
 @media (max-width: 1100px) {
   .pp-main-row { flex-direction: column; }
-  .pp-court-wrap { width: 100%; }
   .pp-stats-panel { min-width: 100%; }
-  .pp-dist-panel { max-width: 100%; min-width: 100%; flex-basis: auto; }
 }
 
 /* ── Box Score Styles ── */
@@ -1914,14 +1910,25 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
     <!-- Hero section -->
     <div class="pp-hero" id="ppHeroSection"></div>
 
-    <!-- Row 1: advanced stats + heat map + shot distribution -->
+    <!-- Row 1: advanced stats -->
     <div class="pp-main-row">
       <div class="pp-stats-panel" id="ppAdvGrid"></div>
-      <div class="pp-court-wrap" id="ppCourtWrap">
-        <svg id="ppCourtSVG" viewBox="0 0 500 470" preserveAspectRatio="xMidYMid meet"></svg>
-        <div class="pp-zone-tooltip" id="ppZoneTooltip"></div>
+    </div>
+
+    <!-- Shot Chart: the team page's Shot Charts, for this player's attempts (shot_codes) -->
+    <div class="pp-card" id="ppShotCard">
+      <div class="pp-card-header">
+        <span class="pp-card-label">Shot Chart</span>
+        <select id="ppShotGames" class="sc-select" title="Which games"></select>
       </div>
-      <div class="pp-dist-panel" id="ppFreqBars"></div>
+      <div id="ppShotSummary" class="sc-summary"></div>
+      <div class="sc-layout">
+        <div id="ppShotChart" class="sc-chart"></div>
+        <div class="sc-side">
+          <div id="ppShotTableWrap" class="sc-table-wrap"></div>
+          <div id="ppShotLegend" class="sc-legend"></div>
+        </div>
+      </div>
     </div>
 
     <!-- Trends (full width) -->
@@ -11073,18 +11080,20 @@ function scFilterGames(games, f) {
   return games;
 }
 
-function tpDrawShots(c) {
-  var chart = document.getElementById("tpShotChart");
-  var sel = document.getElementById("tpShotGames");
-  var team = tpSelectedTeam, def = TP_SHOT.side === "def";
+/* One shot chart: the team page's (v = tpDrawShots' settings) or a player's (ppDrawShotChart).
+   v: chart / sel / summary / legend / table elements, st (holds .filter), def (opponents' shots),
+   name (for the legend), minN (fewest attempts a zone needs to be shaded), label(g) for the
+   game picker and the dots' tooltips, clip (an id of its own for the clip path), none (no-games text). */
+function scDrawShots(c, v) {
+  var chart = v.chart, sel = v.sel, def = v.def, MIN_N = v.minN;
   if (!c.games.length) {
     sel.innerHTML = "";
     chart.innerHTML = '<div class="sc-msg">' + (Number(getSeason()) < 2027
       ? "Shot charts start with the 2026-27 season."
-      : "No shot locations for this team yet.") + "</div>";
-    document.getElementById("tpShotSummary").textContent = "";
-    document.getElementById("tpShotLegend").innerHTML = "";
-    document.getElementById("tpShotTableWrap").innerHTML = "";
+      : v.none) + "</div>";
+    v.summary.textContent = "";
+    v.legend.innerHTML = "";
+    v.table.innerHTML = "";
     return;
   }
   /* game picker */
@@ -11094,13 +11103,13 @@ function tpDrawShots(c) {
   opts.push(["home", "Home games"], ["road", "Road & neutral games"]);
   var h = opts.map(function(o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("");
   h += '<optgroup label="Single game">' + c.games.slice().reverse().map(function(o) {
-    return '<option value="g:' + o.g.game_id + '">' + scGameLabel(o.g) + "</option>";
+    return '<option value="g:' + o.g.game_id + '">' + v.label(o.g) + "</option>";
   }).join("") + "</optgroup>";
   sel.innerHTML = h;
-  if (!sel.querySelector('option[value="' + TP_SHOT.filter + '"]')) TP_SHOT.filter = "all";
-  sel.value = TP_SHOT.filter;
+  if (!sel.querySelector('option[value="' + v.st.filter + '"]')) v.st.filter = "all";
+  sel.value = v.st.filter;
 
-  var games = scFilterGames(c.games, TP_SHOT.filter);
+  var games = scFilterGames(c.games, v.st.filter);
   var shots = [];
   games.forEach(function(o) {
     (def ? o.def : o.off).forEach(function(code) {
@@ -11130,7 +11139,7 @@ function tpDrawShots(c) {
   var efg = N ? 100 * (M + 0.5 * m3) / N : null;
   var who = def ? "Opponents: " : "";
   var nG = games.length;
-  document.getElementById("tpShotSummary").innerHTML = N
+  v.summary.innerHTML = N
     ? who + "<b>" + N + "</b> field-goal attempts in " + nG + (nG === 1 ? " game" : " games") + " · " +
       (100 * nThree / N).toFixed(0) + "% threes · " + (100 * nClose / N).toFixed(0) + "% close twos · " +
       (100 * nFar / N).toFixed(0) + "% far twos · eFG <b>" + efg.toFixed(1) + "%</b>" +
@@ -11138,8 +11147,8 @@ function tpDrawShots(c) {
     : "";
   if (!N) {
     chart.innerHTML = '<div class="sc-msg">No shot locations for ' + (nG === 1 ? "this game." : "these games.") + "</div>";
-    document.getElementById("tpShotLegend").innerHTML = "";
-    document.getElementById("tpShotTableWrap").innerHTML = "";
+    v.legend.innerHTML = "";
+    v.table.innerHTML = "";
     return;
   }
 
@@ -11168,12 +11177,12 @@ function tpDrawShots(c) {
   };
   function pctTxt(v) { return v.toFixed(1) + "%"; }
   var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Shot chart">' +
-    '<defs><clipPath id="scClipUp"><rect x="' + P(0) + '" y="' + Q(SC.TOP) + '" width="' + 50 * K + '" height="' +
+    '<defs><clipPath id="' + v.clip + '"><rect x="' + P(0) + '" y="' + Q(SC.TOP) + '" width="' + 50 * K + '" height="' +
     (SC.TOP - SC.CORNER_Y) * K + '"/></clipPath></defs>';
   /* zone shading (unshaded under MIN_N attempts) */
   SC_ZONE_ORDER.forEach(function(k) {
     var r = z[k], pool = scPool(k), fill = "none", op = 0;
-    if (r.n >= SC.MIN_N && di[pool] != null) {
+    if (r.n >= MIN_N && di[pool] != null) {
       var d = (100 * r.m / r.n - di[pool]) / SC.FULL;
       d = Math.max(-1, Math.min(1, d));
       fill = d >= 0 ? SC_HOT : SC_COLD;
@@ -11183,7 +11192,7 @@ function tpDrawShots(c) {
               (di[pool] != null ? " · D-I " + pctTxt(di[pool]) : "");
     svg += '<path d="' + shapes[k] + '" fill="' + fill + '" fill-opacity="' + op.toFixed(3) + '"' +
            (k === "far" ? ' fill-rule="evenodd"' : "") +
-           (k.indexOf("wing") === 0 || k === "top" ? ' clip-path="url(#scClipUp)"' : "") +
+           (k.indexOf("wing") === 0 || k === "top" ? ' clip-path="url(#' + v.clip + ')"' : "") +
            ' pointer-events="all"><title>' + tip + "</title></path>";
   });
   /* court */
@@ -11202,7 +11211,7 @@ function tpDrawShots(c) {
   });
   svg += '<path class="sc-div" d="M' + P(0) + "," + Q(SC.CORNER_Y) + " H" + P(lx) + " M" + P(rx) + "," + Q(SC.CORNER_Y) + " H" + P(50) + '"/>';
   var oa = pt(SC.OUTER, -115), ob = pt(SC.OUTER, 115);
-  svg += '<path class="sc-div" clip-path="url(#scClipUp)" d="M' + P(oa[0]) + "," + Q(oa[1]) + " A" + SC.OUTER * K + "," +
+  svg += '<path class="sc-div" clip-path="url(#' + v.clip + ')" d="M' + P(oa[0]) + "," + Q(oa[1]) + " A" + SC.OUTER * K + "," +
          SC.OUTER * K + " 0 1 1 " + P(ob[0]) + "," + Q(ob[1]) + '"/>';
 
   /* shots: integer-foot locations, jittered a little to show the pile-ups */
@@ -11214,12 +11223,13 @@ function tpDrawShots(c) {
     var x = s.x + (rnd() - 0.5) * 0.9, y = Math.max(0.3, s.y + (rnd() - 0.5) * 0.9);
     if (y > SC.TOP) return;
     jx.push(x); jy.push(y);
-    if (!s.g._scLabel) s.g._scLabel = scGameLabel(s.g);
+    if (!s.g._scLabel) s.g._scLabel = v.label(s.g);
     var tip = "<title>" + s.g._scLabel + " · " + (s.made ? "made " : "missed ") + KIND[s.kind] + "</title>";
-    if (s.made) dots += '<circle class="sc-made" cx="' + P(x) + '" cy="' + Q(y) + '" r="2.3">' + tip + "</circle>";
+    if (s.made) dots += '<circle class="sc-made" cx="' + P(x) + '" cy="' + Q(y) + '" r="3.1">' + tip + "</circle>";
     else {
       var px = +P(x), py = +Q(y);
-      dots += '<path class="sc-miss" d="M' + (px - 2.1) + "," + (py - 2.1) + "l4.2,4.2m0,-4.2l-4.2,4.2" + '">' + tip + "</path>";
+      var xd = "M" + (px - 2.8) + "," + (py - 2.8) + "l5.6,5.6m0,-5.6l-5.6,5.6";   /* dark outline, so it shows on red zones */
+      dots += '<path class="sc-miss-bg" d="' + xd + '"/><path class="sc-miss" d="' + xd + '">' + tip + "</path>";
     }
   });
   svg += "<g>" + dots + "</g>";
@@ -11248,7 +11258,7 @@ function tpDrawShots(c) {
   });
   SC_ZONE_ORDER.forEach(function(k) {
     var r = z[k], cc = cards[k], pool = scPool(k);
-    var pct = r.n ? (100 * r.m / r.n).toFixed(0) + "%" + (r.n < SC.MIN_N ? "*" : "") : "–";
+    var pct = r.n ? (100 * r.m / r.n).toFixed(0) + "%" + (r.n < MIN_N ? "*" : "") : "–";
     svg += '<rect class="sc-card" x="' + P(cc[0] - SC.CW / 2) + '" y="' + Q(cc[1] + SC.CUP) + '" width="' + SC.CW * K +
            '" height="' + (SC.CUP + SC.CDN) * K + '" rx="3"/>';
     svg += '<text class="sc-card-name" x="' + P(cc[0]) + '" y="' + Q(cc[1] + 0.85) + '">' + SC_CARD_NAME[k] + "</text>";
@@ -11266,8 +11276,8 @@ function tpDrawShots(c) {
     return '<span class="sc-sw"><i style="background:' + col + ";opacity:" + op.toFixed(2) + '"></i>' +
            (SW_LBL[String(v)] || "&nbsp;") + "</span>";
   }).join("");
-  var shortName = (typeof _logoMap !== "undefined" && _logoMap[team]) || team;
-  document.getElementById("tpShotLegend").innerHTML =
+  var shortName = v.name;
+  v.legend.innerHTML =
     '<div class="sc-leg-block"><div class="sc-leg-h">' + (def ? "Opponent FG% vs D-I in that zone" : "FG% vs D-I in that zone") +
       '</div><div class="sc-sws">' + sw + "</div>" +
       '<div class="sc-leg-note">Red: ' + (def ? shortName + "\u2019s opponents" : shortName) +
@@ -11275,7 +11285,7 @@ function tpDrawShots(c) {
     '<div class="sc-leg-block"><div class="sc-leg-h">Each shot</div><div class="sc-leg-shot"><svg width="12" height="12"><circle class="sc-made" cx="6" cy="6" r="4"/></svg> made' +
       ' <svg width="12" height="12" style="margin-left:10px"><path class="sc-miss" d="M2,2l8,8m0,-8l-8,8"/></svg> missed</div></div>' +
     '<div class="sc-leg-block sc-leg-defs">Close twos = layups, dunks, tip-ins and any two under 5 ft; far twos = all other twos. ' +
-      "Corner 3s = threes up to 10 ft off the baseline. * Under " + SC.MIN_N + " shots: left unshaded.</div>";
+      "Corner 3s = threes up to 10 ft off the baseline. * Under " + MIN_N + " shots: left unshaded.</div>";
 
   /* zone table */
   var rows = SC_ZONE_ORDER.map(function(k) {
@@ -11287,9 +11297,20 @@ function tpDrawShots(c) {
            (di[pool] != null ? di[pool].toFixed(1) + "%" : "–") + '</td><td class="' + good + '">' +
            (diff != null ? (diff > 0 ? "+" : "") + diff.toFixed(1) : "–") + "</td></tr>";
   }).join("");
-  document.getElementById("tpShotTableWrap").innerHTML =
+  v.table.innerHTML =
     '<table class="tp-table sc-table"><thead><tr><th style="text-align:left">Zone</th><th>FGM-FGA</th><th>Share</th><th>FG%</th><th>D-I FG%</th><th>Diff</th></tr></thead><tbody>' +
     rows + "</tbody></table>";
+}
+
+function tpDrawShots(c) {
+  var team = tpSelectedTeam;
+  scDrawShots(c, {
+    chart: document.getElementById("tpShotChart"), sel: document.getElementById("tpShotGames"),
+    summary: document.getElementById("tpShotSummary"), legend: document.getElementById("tpShotLegend"),
+    table: document.getElementById("tpShotTableWrap"), st: TP_SHOT, def: TP_SHOT.side === "def",
+    name: (typeof _logoMap !== "undefined" && _logoMap[team]) || team, minN: SC.MIN_N,
+    label: scGameLabel, clip: "scClipTeam", none: "No shot locations for this team yet."
+  });
 }
 
 /* ---- Lineup Ratings ---- */
@@ -11634,8 +11655,7 @@ function tpRenderSimChart() {
 /* ===== PLAYER PAGE ===== */
 var ppSelectedId = "5041935";
 var ppData = null;
-var ppShotData = [];
-var ppShotZones = {};
+var PP_SHOT = { filter: "all", pid: "", c: null };
 var ppLogData = [];
 var ppLogView = "basic";
 
@@ -11798,13 +11818,23 @@ function ppRenderGameLog() {
   /* Helper: build clickable date link */
   function ppDateLink(date) {
     if (!date) return '';
-    return '<a href="#" onclick="goToGameResults(\'' + date + '\');return false;" style="color:var(--accent);text-decoration:none">' + date + '</a>';
+    return '<a href="#" onclick="goToGameResults(\'' + date + '\');return false;" style="color:var(--accent);text-decoration:none">' + ppDateTxt(date) + '</a>';
+  }
+  /* "Dec 15" where the log shares the row with the Shot Chart (desktop), else 2026-12-15 */
+  function ppDateTxt(date) {
+    var d = new Date(date + "T12:00:00");
+    if (isNaN(d)) return date;
+    return '<span class="pp-opp-full">' + date + '</span><span class="pp-opp-short">' +
+           d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + '</span>';
   }
   /* Helper: build clickable opponent link */
   function ppOppLink(g) {
     var prefix = g.loc === 'away' ? '@ ' : g.loc === 'neutral' ? 'vs ' : '';
-    var name = g.opp || '';
     var abbr = g.opp_abbr || '';
+    var full = g.opp || '', short = (abbr && typeof _logoMap !== "undefined" && _logoMap[abbr]) || full;
+    /* the short school name where the log shares the row with the Shot Chart (desktop) */
+    var name = short === full ? full
+      : '<span class="pp-opp-full">' + full + '</span><span class="pp-opp-short">' + short + '</span>';
     if (abbr) {
       return '<a href="#" onclick="goToTeamPage(\'' + abbr.replace(/'/g, "\\'") + '\');return false;" style="color:var(--accent);text-decoration:none">' + prefix + name + '</a>';
     }
@@ -12152,7 +12182,9 @@ function loadPlayerPage(playerId) {
   heroEl.innerHTML = '<p style="color:var(--text-dim)">Loading player data\u2026</p>';
   document.getElementById("ppAdvGrid").innerHTML = "";
   document.getElementById("ppLogBody").innerHTML = "";
-  document.getElementById("ppFreqBars").innerHTML = "";
+  ["ppShotChart", "ppShotSummary", "ppShotTableWrap", "ppShotLegend", "ppShotGames"].forEach(function(id) {
+    document.getElementById(id).innerHTML = "";
+  });
 
   fetch(dataUrl("player_data/" + playerId + ".json"))
   .then(function(r) { if (!r.ok) throw new Error("Player not found"); return r.json(); })
@@ -12387,13 +12419,10 @@ function loadPlayerPage(playerId) {
     });
     ppRenderGameLog();
 
-    /* Shot Chart data */
-    ppShotData = data.shots || [];
-    ppShotZones = data.shot_zones || {};
+    /* Shot Chart: this season's attempts by game (shot_codes, from 2026-27) */
+    ppShotLoad(data);
 
     /* All sections visible — draw everything */
-    ppDrawShotChart();
-    ppRenderFreqBars();
     ppDrawTrends();
 
   }).catch(function(e) {
@@ -13844,314 +13873,55 @@ function bsDrawWpChart(data) {
   container.addEventListener("mouseleave", function() { tooltip.style.display = "none"; hoverDot.style.display = "none"; });
 }
 
-/* Shot chart drawing — inferno density heat map only */
-
-function ppDrawShotChart() {
-  var svg = document.getElementById("ppCourtSVG");
-  if (!svg) return;
-  svg.innerHTML = '';
-
-  var W = 500, H = 470;
-  var sx = W / 50, sy = H / 47;
-  var ns = "http://www.w3.org/2000/svg";
-  function svgEl(tag) { return document.createElementNS(ns, tag); }
-  function cx(v) { return v * sx; }
-  function cy(v) { return H - v * sy; }
-
-  /* ── NCAA Court Geometry ── */
-  var hoopX = 25, hoopY = 5.25;
-  var hoopR = 0.75;
-  var bbY = 4, bbHalf = 3;
-  var paintHalf = 6;
-  var paintH = 18.833333;
-  var ftCircleR = 6;
-  var threeArcR = 22.145833333;
-  var cornerDist = 3.34;
-  var cornerH = 11.20;
-  var restrictedR = 4;
-
-  var basketX = cx(hoopX), basketY = cy(hoopY);
-  var paintL = cx(hoopX - paintHalf), paintR = cx(hoopX + paintHalf);
-  var paintTop = cy(paintH);
-  var threeRpx = threeArcR * sx;
-  var cornerLX = cx(cornerDist), cornerRX = cx(50 - cornerDist);
-  var cornerLineTop = cy(cornerH);
-
-  /* Dark background */
-  var bg = svgEl("rect");
-  bg.setAttribute("width", W); bg.setAttribute("height", H);
-  bg.setAttribute("fill", "#0d1117");
-  svg.appendChild(bg);
-
-  /* ── Gaussian KDE density ── */
-  var shots = (ppShotData || []).filter(function(s) { return s[3] !== 1; }); /* exclude FTs */
-  var gridStep = 6;
-  var cols = Math.ceil(W / gridStep), rows = Math.ceil(H / gridStep);
-  var density = new Float64Array(cols * rows);
-  var bandwidth = 20;
-  var bw2 = bandwidth * bandwidth;
-
-  shots.forEach(function(s) {
-    var px = cx(s[0]), py = cy(s[1]); /* shot y is baseline-relative real feet, same as the court geometry above -- no offset needed */
-    var c0 = Math.max(0, Math.floor((px - bandwidth * 2.5) / gridStep));
-    var c1 = Math.min(cols - 1, Math.ceil((px + bandwidth * 2.5) / gridStep));
-    var r0 = Math.max(0, Math.floor((py - bandwidth * 2.5) / gridStep));
-    var r1 = Math.min(rows - 1, Math.ceil((py + bandwidth * 2.5) / gridStep));
-    for (var r = r0; r <= r1; r++) {
-      var gy = r * gridStep + gridStep / 2;
-      var dy2 = (gy - py) * (gy - py);
-      for (var c = c0; c <= c1; c++) {
-        var gx = c * gridStep + gridStep / 2;
-        var dx = gx - px;
-        var dist2 = dx * dx + dy2;
-        if (dist2 < bw2 * 6.25) {
-          density[r * cols + c] += Math.exp(-dist2 / (2 * bw2));
-        }
-      }
-    }
+/* Shot Chart (player page): the team page's Shot Charts (scDrawShots) for one player's
+   field-goal attempts -- shot_codes {game_id: [codes]} from build_player_data.py, the same
+   encoding and zones as the box files'. Every game in the game log is in the picker, shots or not. */
+var PP_SHOT_MIN_N = 10;   /* a player's zones shade from 10 attempts (the team page: 30) */
+function ppShotLoad(data) {
+  var pid = data.info && data.info.player_id, season = getSeason();
+  if (PP_SHOT.pid !== season + "|" + pid) { PP_SHOT.pid = season + "|" + pid; PP_SHOT.filter = "all"; }
+  var codes = data.shot_codes || null;
+  var c = PP_SHOT.c = { ready: true, games: [], zones: null };
+  if (codes) {
+    c.games = (data.game_log || []).filter(function(g) { return g.game_id != null; }).map(function(g) {
+      return { g: { game_id: g.game_id, date: g.date, opp_team_abbr: g.opp_abbr, opp_team_displayName: g.opp,
+                    homeAway: g.loc, line: g }, off: codes[String(g.game_id)] || [] };
+    }).sort(function(a, b) { return String(a.g.date).localeCompare(String(b.g.date)); });
+  }
+  var sel = document.getElementById("ppShotGames");
+  if (!sel._wired) {
+    sel._wired = true;
+    sel.addEventListener("change", function() { PP_SHOT.filter = this.value; ppDrawShotChart(); });
+  }
+  if (!c.games.length) { ppDrawShotChart(); return; }
+  document.getElementById("ppShotChart").innerHTML = '<div class="sc-msg">Loading shot chart…</div>';
+  var zonesP = TP_SHOT.zones[season] || (TP_SHOT.zones[season] = fetch(dataUrl("shot_zones.json"))
+    .then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }));
+  zonesP.then(function(z) {
+    if (PP_SHOT.c !== c) return;
+    c.zones = z && z.zones ? z.zones : null;
+    ppDrawShotChart();
   });
-
-  var maxDensity = 0;
-  for (var i = 0; i < density.length; i++) {
-    if (density[i] > maxDensity) maxDensity = density[i];
-  }
-
-  /* Inferno colormap */
-  function infernoColor(t) {
-    var stops = [
-      [0.0,   0,   0,   4],
-      [0.13, 40,  11,  84],
-      [0.25, 101,  0, 107],
-      [0.38, 159, 42,  99],
-      [0.50, 203, 71,  71],
-      [0.63, 237,105,  37],
-      [0.75, 252,155,   3],
-      [0.88, 245,210,  32],
-      [1.0,  252,255, 164]
-    ];
-    if (t <= 0) return stops[0];
-    if (t >= 1) return stops[stops.length - 1];
-    for (var i = 1; i < stops.length; i++) {
-      if (t <= stops[i][0]) {
-        var t0 = stops[i-1][0], t1 = stops[i][0];
-        var f = (t - t0) / (t1 - t0);
-        return [0,
-          Math.round(stops[i-1][1] + f * (stops[i][1] - stops[i-1][1])),
-          Math.round(stops[i-1][2] + f * (stops[i][2] - stops[i-1][2])),
-          Math.round(stops[i-1][3] + f * (stops[i][3] - stops[i-1][3]))
-        ];
-      }
-    }
-    return stops[stops.length - 1];
-  }
-
-  /* Render density cells */
-  if (maxDensity > 0) {
-    var threshold = maxDensity * 0.018;
-    for (var r = 0; r < rows; r++) {
-      for (var c = 0; c < cols; c++) {
-        var v = density[r * cols + c];
-        if (v < threshold) continue;
-        var t = Math.pow(v / maxDensity, 0.55);
-        var col = infernoColor(t);
-        var alpha = 0.12 + 0.85 * t;
-        var rect = svgEl("rect");
-        rect.setAttribute("x", c * gridStep);
-        rect.setAttribute("y", r * gridStep);
-        rect.setAttribute("width", gridStep + 1);
-        rect.setAttribute("height", gridStep + 1);
-        rect.setAttribute("fill", "rgb(" + col[1] + "," + col[2] + "," + col[3] + ")");
-        rect.setAttribute("opacity", alpha.toFixed(2));
-        svg.appendChild(rect);
-      }
-    }
-  }
-
-  /* ── Draw court lines (bright, on top of heat map) ── */
-  var lc = "rgba(255,255,255,0.45)";
-  var lcBright = "rgba(255,255,255,0.6)";
-
-  function arcPath(r, endX, endY, largeArc, sweepFlag) {
-    return " A" + r + "," + r + " 0 " + largeArc + "," + sweepFlag + " " + endX + "," + endY;
-  }
-
-  /* Baseline */
-  var bl = svgEl("line");
-  bl.setAttribute("x1", 0); bl.setAttribute("y1", H);
-  bl.setAttribute("x2", W); bl.setAttribute("y2", H);
-  bl.setAttribute("stroke", lc); bl.setAttribute("stroke-width", "1.5");
-  svg.appendChild(bl);
-
-  /* Paint */
-  var pr = svgEl("rect");
-  pr.setAttribute("x", paintL); pr.setAttribute("y", paintTop);
-  pr.setAttribute("width", paintR - paintL); pr.setAttribute("height", H - paintTop);
-  pr.setAttribute("fill", "none"); pr.setAttribute("stroke", lc); pr.setAttribute("stroke-width", "1.2");
-  svg.appendChild(pr);
-
-  /* FT circle top half */
-  var ftR = ftCircleR * sx;
-  var ftArc = svgEl("path");
-  ftArc.setAttribute("d", "M" + (basketX - ftR) + "," + paintTop + arcPath(ftR, basketX + ftR, paintTop, 0, 0));
-  ftArc.setAttribute("fill", "none"); ftArc.setAttribute("stroke", lc); ftArc.setAttribute("stroke-width", "1.2");
-  svg.appendChild(ftArc);
-  /* FT circle bottom half dashed */
-  var ftBot = svgEl("path");
-  ftBot.setAttribute("d", "M" + (basketX - ftR) + "," + paintTop + arcPath(ftR, basketX + ftR, paintTop, 0, 1));
-  ftBot.setAttribute("fill", "none"); ftBot.setAttribute("stroke", lc); ftBot.setAttribute("stroke-width", "0.8");
-  ftBot.setAttribute("stroke-dasharray", "4,4");
-  svg.appendChild(ftBot);
-
-  /* Backboard */
-  var bb = svgEl("line");
-  bb.setAttribute("x1", cx(hoopX - bbHalf)); bb.setAttribute("y1", cy(bbY));
-  bb.setAttribute("x2", cx(hoopX + bbHalf)); bb.setAttribute("y2", cy(bbY));
-  bb.setAttribute("stroke", lcBright); bb.setAttribute("stroke-width", "2");
-  svg.appendChild(bb);
-
-  /* Hoop */
-  var hoop = svgEl("circle");
-  hoop.setAttribute("cx", basketX); hoop.setAttribute("cy", basketY);
-  hoop.setAttribute("r", hoopR * sx);
-  hoop.setAttribute("fill", "none"); hoop.setAttribute("stroke", lcBright); hoop.setAttribute("stroke-width", "1.5");
-  svg.appendChild(hoop);
-
-  /* Restricted area arc */
-  var raR = restrictedR * sx;
-  var raArc = svgEl("path");
-  raArc.setAttribute("d", "M" + (basketX - raR) + "," + H + arcPath(raR, basketX + raR, H, 0, 0));
-  raArc.setAttribute("fill", "none"); raArc.setAttribute("stroke", lc); raArc.setAttribute("stroke-width", "1.2");
-  svg.appendChild(raArc);
-
-  /* 3-point corner lines */
-  var c3l = svgEl("line");
-  c3l.setAttribute("x1", cornerLX); c3l.setAttribute("y1", H);
-  c3l.setAttribute("x2", cornerLX); c3l.setAttribute("y2", cornerLineTop);
-  c3l.setAttribute("stroke", lc); c3l.setAttribute("stroke-width", "1.2");
-  svg.appendChild(c3l);
-  var c3r = svgEl("line");
-  c3r.setAttribute("x1", cornerRX); c3r.setAttribute("y1", H);
-  c3r.setAttribute("x2", cornerRX); c3r.setAttribute("y2", cornerLineTop);
-  c3r.setAttribute("stroke", lc); c3r.setAttribute("stroke-width", "1.2");
-  svg.appendChild(c3r);
-
-  /* 3-point arc */
-  var tpArc = svgEl("path");
-  tpArc.setAttribute("d", "M" + cornerLX + "," + cornerLineTop +
-    " A" + threeRpx + "," + threeRpx + " 0 0,1 " + cornerRX + "," + cornerLineTop);
-  tpArc.setAttribute("fill", "none"); tpArc.setAttribute("stroke", lc); tpArc.setAttribute("stroke-width", "1.2");
-  svg.appendChild(tpArc);
-
-  /* Legend bar */
-  var lgW = 100, lgH = 8, lgX = W - lgW - 12, lgY = 12;
-  var defs = svgEl("defs");
-  var grad = svgEl("linearGradient");
-  grad.setAttribute("id", "infernoGrad");
-  [0, 0.25, 0.5, 0.75, 1.0].forEach(function(s) {
-    var col = infernoColor(Math.pow(s, 0.55));
-    var st = svgEl("stop");
-    st.setAttribute("offset", (s * 100) + "%");
-    st.setAttribute("stop-color", "rgb(" + col[1] + "," + col[2] + "," + col[3] + ")");
-    grad.appendChild(st);
-  });
-  defs.appendChild(grad);
-  svg.appendChild(defs);
-  var lgRect = svgEl("rect");
-  lgRect.setAttribute("x", lgX); lgRect.setAttribute("y", lgY);
-  lgRect.setAttribute("width", lgW); lgRect.setAttribute("height", lgH);
-  lgRect.setAttribute("rx", 3); lgRect.setAttribute("fill", "url(#infernoGrad)");
-  svg.appendChild(lgRect);
-  var lgLow = svgEl("text");
-  lgLow.setAttribute("x", lgX); lgLow.setAttribute("y", lgY + lgH + 11);
-  lgLow.setAttribute("fill", "rgba(255,255,255,0.4)"); lgLow.setAttribute("font-size", "8");
-  lgLow.textContent = "Low";
-  svg.appendChild(lgLow);
-  var lgHi = svgEl("text");
-  lgHi.setAttribute("x", lgX + lgW); lgHi.setAttribute("y", lgY + lgH + 11);
-  lgHi.setAttribute("fill", "rgba(255,255,255,0.4)"); lgHi.setAttribute("font-size", "8");
-  lgHi.setAttribute("text-anchor", "end");
-  lgHi.textContent = "High";
-  svg.appendChild(lgHi);
-  var lgMid = svgEl("text");
-  lgMid.setAttribute("x", lgX + lgW / 2); lgMid.setAttribute("y", lgY + lgH + 11);
-  lgMid.setAttribute("fill", "rgba(255,255,255,0.4)"); lgMid.setAttribute("font-size", "8");
-  lgMid.setAttribute("text-anchor", "middle");
-  lgMid.textContent = "Density";
-  svg.appendChild(lgMid);
-
-  /* FG summary */
-  var totalMade = shots.filter(function(s) { return s[2]; }).length;
-  var pct = shots.length > 0 ? (totalMade / shots.length * 100).toFixed(1) : '0.0';
-  var summary = svgEl("text");
-  summary.setAttribute("x", 12); summary.setAttribute("y", 20);
-  summary.setAttribute("fill", "rgba(255,255,255,0.5)"); summary.setAttribute("font-size", "11");
-  summary.setAttribute("font-family", "inherit");
-  summary.textContent = totalMade + '/' + shots.length + ' FG (' + pct + '%)';
-  svg.appendChild(summary);
 }
-
-/* ═══ Frequency Distribution Bars ═══ */
-function ppRenderFreqBars() {
-  var el = document.getElementById("ppFreqBars");
-  if (!el) return;
-  var allShots = ppShotData || [];
-  if (!allShots.length) { el.innerHTML = '<p style="color:var(--text-dim);font-size:.82em">No shot data</p>'; return; }
-
-  /* Filter to field-goal attempts only (exclude FTs where val=1) */
-  var shots = allShots.filter(function(s) { return s[3] !== 1; });
-  if (!shots.length) { el.innerHTML = '<p style="color:var(--text-dim);font-size:.82em">No shot data</p>'; return; }
-
-  var hoopX = 25, hoopY = 5.25; /* real rim position, baseline-relative -- shot y is already in that convention */
-  var distBins = [
-    { label: "0-3 ft",   min: 0,  max: 3 },
-    { label: "3-10 ft",  min: 3,  max: 10 },
-    { label: "10-16 ft", min: 10, max: 16 },
-    { label: "16-3PT",   min: 16, max: 22 },
-    { label: "3PT",      min: 22, max: 50 }
-  ];
-  distBins.forEach(function(b) { b.count = 0; b.made = 0; });
-
-  shots.forEach(function(s) {
-    if (s[3] === 3) {
-      /* Use val field for reliable 3PT classification */
-      distBins[4].count++;
-      if (s[2]) distBins[4].made++;
-    } else {
-      var dx = s[0] - hoopX, dy = s[1] - hoopY;
-      var dist = Math.sqrt(dx * dx + dy * dy);
-      for (var i = 0; i < 4; i++) {
-        if (dist >= distBins[i].min && dist < distBins[i].max) {
-          distBins[i].count++;
-          if (s[2]) distBins[i].made++;
-          break;
-        }
-      }
-    }
+function ppShotGameLabel(g) {
+  var d = new Date(g.date + "T12:00:00");
+  var opp = (typeof _logoMap !== "undefined" && _logoMap[g.opp_team_abbr]) || g.opp_team_displayName || g.opp_team_abbr;
+  var l = g.line || {};
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + " · " + (g.homeAway === "away" ? "at " : "vs ") + opp +
+         (l.FGA != null ? " (" + (l.PTS || 0) + " pts, " + (l.FGM || 0) + "-" + l.FGA + " FG)" : "");
+}
+function ppDrawShotChart() {
+  var c = PP_SHOT.c;
+  if (!c || !document.getElementById("ppShotChart")) return;
+  var info = (ppData && ppData.info) || {};
+  var nm = String(info.player_name || "This player");
+  scDrawShots(c, {
+    chart: document.getElementById("ppShotChart"), sel: document.getElementById("ppShotGames"),
+    summary: document.getElementById("ppShotSummary"), legend: document.getElementById("ppShotLegend"),
+    table: document.getElementById("ppShotTableWrap"), st: PP_SHOT, def: false,
+    name: nm, minN: PP_SHOT_MIN_N,
+    label: ppShotGameLabel, clip: "scClipPlayer", none: "No shot locations for this player yet."
   });
-
-  var maxCount = 0;
-  distBins.forEach(function(b) { if (b.count > maxCount) maxCount = b.count; });
-
-  var totalMade = shots.filter(function(s) { return s[2]; }).length;
-  var pct = shots.length > 0 ? (totalMade / shots.length * 100).toFixed(1) : '0.0';
-
-  var html = '<div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-dim);font-weight:700;margin-bottom:10px">Shot Distribution</div>';
-  html += '<div style="font-size:.82rem;margin-bottom:12px;color:var(--text)">' + totalMade + '/' + shots.length + ' FG (' + pct + '%)</div>';
-
-  distBins.forEach(function(b) {
-    var freqPct = shots.length > 0 ? (b.count / shots.length * 100).toFixed(1) : '0.0';
-    var fgPct = b.count > 0 ? (b.made / b.count * 100).toFixed(1) : '\u2013';
-    var barW = maxCount > 0 ? (b.count / maxCount * 100).toFixed(0) : 0;
-    var barColor = b.count > 0 && (b.made / b.count >= 0.45) ? 'var(--green)' :
-                   b.count > 0 && (b.made / b.count >= 0.33) ? 'var(--accent)' : 'var(--red)';
-    html += '<div class="pp-freq-bar-row">' +
-      '<span class="pp-freq-label">' + b.label + '</span>' +
-      '<div class="pp-freq-bar-bg"><div class="pp-freq-bar-fill" style="width:' + barW + '%;background:' + barColor + '"></div></div>' +
-      '<span class="pp-freq-val">' + freqPct + '% <span style="color:var(--text-dim);font-size:.8em">(' + fgPct + '% FG)</span></span>' +
-    '</div>';
-  });
-
-  el.innerHTML = html;
 }
 
 /* Trends chart drawing */
