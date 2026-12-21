@@ -505,6 +505,13 @@ tr:has(.gp-injury-cb:checked) .gp-player-name { text-decoration: line-through; c
 .so-pin button:hover, .so-pins-clear:hover { color: var(--text); }
 .so-pins-clear { text-decoration: underline; font-size: .75rem; }
 #seedOddsTbody tr.so-pinned td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+/* Bubble filter: a range of at-large odds */
+.so-bubble-range { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; color: var(--text-dim); white-space: nowrap; }
+.seed-odds-controls .so-bubble-range input { width: 58px !important; padding: 4px 6px; text-align: center; }
+.seed-odds-controls .pre-toggle input { width: auto !important; }
+/* seed distribution cells: the most likely seed is outlined; zeros fade out */
+#seedOddsTbody td.so-mode { font-weight: 700; box-shadow: inset 0 0 0 2px currentColor; }
+#seedOddsTbody td.so-zero { color: var(--text-dim); opacity: .45; }
 .so-search-wrap { position: relative; display: inline-block; }
 .so-ac { width: 340px; }
 .so-ac div.so-ac-on { background: var(--sidebar-hover); }
@@ -2091,6 +2098,10 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
           <div class="compare-autocomplete so-ac" id="seedOddsAC"></div>
         </span>
         <select id="seedOddsConf" title="Show one conference"><option value="">All conferences</option></select>
+        <label class="pre-toggle so-bubble" title="Only teams whose at-large odds are in the range you set"><input type="checkbox" id="seedOddsBubble"> Bubble teams</label>
+        <span class="so-bubble-range" id="seedOddsBubbleRange" style="display:none">at-large
+          <input type="number" id="seedOddsBubLo" min="0" max="100" step="5" value="10" title="Lowest at-large %">
+          to <input type="number" id="seedOddsBubHi" min="0" max="100" step="5" value="90" title="Highest at-large %">%</span>
         <span class="row-count" id="seedOddsCount"></span>
       </div>
       <div class="so-pins" id="seedOddsPins" style="display:none"></div>
@@ -2361,6 +2372,8 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
     }
     /* Re-render player page shot chart if visible */
     try { ppDrawShotChart(); } catch(e){}
+    /* Seed Odds cells carry theme colors inline */
+    if (typeof activePage !== "undefined" && activePage === "seedOdds") try { renderSeedOdds(); } catch(e){}
   });
 })();
 
@@ -2499,6 +2512,7 @@ var sortAsc = false;
 var seedOddsSortCol = "make_pct";
 var seedOddsPins = [];   /* team_abbrs added to the comparison (Enter in the search box) */
 var seedOddsSortAsc = false;
+var seedOddsBubble = false, seedOddsBubLo = 10, seedOddsBubHi = 90;   /* the Bubble filter: at-large odds range */
 
 var sheetsSortCol = "NET";
 var sheetsSortAsc = true;
@@ -2525,6 +2539,9 @@ try {
   if (s.sortAsc != null) sortAsc = s.sortAsc;
   if (s.seedOddsSortCol) seedOddsSortCol = s.seedOddsSortCol;
   if (s.seedOddsSortAsc != null) seedOddsSortAsc = s.seedOddsSortAsc;
+  if (s.seedOddsBubble != null) seedOddsBubble = s.seedOddsBubble;
+  if (s.seedOddsBubLo != null) seedOddsBubLo = s.seedOddsBubLo;
+  if (s.seedOddsBubHi != null) seedOddsBubHi = s.seedOddsBubHi;
   if (s.sheetsSortCol) sheetsSortCol = s.sheetsSortCol;
   if (s.sheetsSortAsc != null) sheetsSortAsc = s.sheetsSortAsc;
 } catch(e) {}
@@ -2534,6 +2551,7 @@ function saveState() {
     localStorage.setItem("cbb_state", JSON.stringify({
       activePage: activePage, activeTab: activeTab, sortCol: sortCol, sortAsc: sortAsc,
       seedOddsSortCol: seedOddsSortCol, seedOddsSortAsc: seedOddsSortAsc,
+      seedOddsBubble: seedOddsBubble, seedOddsBubLo: seedOddsBubLo, seedOddsBubHi: seedOddsBubHi,
       sheetsSortCol: sheetsSortCol, sheetsSortAsc: sheetsSortAsc
     }));
   } catch(e) {}
@@ -3480,19 +3498,38 @@ SEED_ODDS_COLS.forEach(function(c) {
   c.short = m ? m[1] + m[2] : { "At-large%": "AL%", "Overall%": "In%", "Median Seed": "Med", "Avg Seed if In": "Avg" }[c.label];
 });
 
-function seedHeat(v) {
-  if (v == null || v <= 0) return "";
-  var t = Math.min(v / 80, 1);
-  var r = Math.round(13 + (88 - 13) * t);
-  var g = Math.round(27 + (166 - 27) * t);
-  var b = Math.round(42 + (255 - 42) * t);
-  return "rgba(" + r + "," + g + "," + b + "," + (0.1 + 0.35 * t).toFixed(2) + ")";
+/* Seed Odds colors: one hue per meaning (seed lines blue, in-the-field green, miss red),
+   light to deep, with matching text. A seed cell's shade blends two things: the team's own
+   distribution (its likeliest seed line is always strong, so the shape of every row reads, even
+   a bubble team's spread of 3-8% cells) and how big the chance is next to the biggest anywhere
+   in the table (so a near-certain 1 seed is darker than a coin flip). */
+var SO_PAL = {
+  light: { seed: ["#f1f6fc", "#d3e4f6", "#9dc6ec", "#5a9fdf", "#2468bd", "#0d3b7a"],
+           inn:  ["#f3faf5", "#dcf2e2", "#bde6c9", "#97d6aa", "#74c48d"],
+           out:  ["#fcf2f1", "#f7d2ce", "#efa49c", "#e0675d", "#bd362d", "#86201a"] },
+  dark:  { seed: ["#13233a", "#163a63", "#1b5594", "#2a75c6", "#4f9ae8", "#93c7ff"],
+           inn:  ["#13241a", "#163a26", "#1b5233", "#226b41", "#2b8650"],
+           out:  ["#2a1616", "#46201f", "#692826", "#913431", "#c24842", "#f2847d"] }
+};
+function soMix(c1, c2, f) {
+  var a = parseInt(c1.slice(1), 16), b = parseInt(c2.slice(1), 16);
+  var r = Math.round((a >> 16) + ((b >> 16) - (a >> 16)) * f), g = Math.round(((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * f),
+      bl = Math.round((a & 255) + ((b & 255) - (a & 255)) * f);
+  return "rgb(" + r + "," + g + "," + bl + ")";
 }
-function outHeat(v) {
+/* the cell style for value v (0-100) on a palette, scaled to maxV with curve gamma */
+function soHeat(v, kind, maxV, gamma, tOverride) {
   if (v == null || v <= 0) return "";
-  var t = Math.min(v / 80, 1);
-  return "rgba(248,81,73," + (0.05 + 0.30 * t).toFixed(2) + ")";
+  var light = document.documentElement.getAttribute("data-theme") === "light";
+  var pal = SO_PAL[light ? "light" : "dark"][kind];
+  var t = tOverride != null ? tOverride : Math.min(1, Math.pow(v / maxV, gamma || 1));
+  var x = t * (pal.length - 1), i = Math.min(Math.floor(x), pal.length - 2);
+  var bg = soMix(pal[i], pal[i + 1], x - i);
+  var fg = kind === "inn" ? "" : light ? (t > 0.55 ? "#ffffff" : "") : (t > 0.85 ? "#0d1117" : "");
+  return ";background:" + bg + (fg ? ";color:" + fg : "");
 }
+var SO_SEED_KEYS = ["seed_1_pct", "seed_2_pct", "seed_3_pct", "seed_4_pct", "seed_5_pct", "seed_6_pct", "seed_7_pct",
+  "seed_8_pct", "seed_9_pct", "seed_10_pct", "seed_11_pct", "seed_12_pct", "seed_13_plus"];
 
 function renderSeedOdds() {
   if (!Object.keys(SIM).length) {
@@ -3545,8 +3582,18 @@ function renderSeedOdds() {
      matches; teams added to a comparison stay whatever their conference */
   var conf = confSelectSync(document.getElementById("seedOddsConf"), rows);
   var inConf = function(r){ return !conf || sheetsConfMatch(r.conference, conf); };
-  if (q || seedOddsPins.length) rows = rows.filter(function(r){ return pinned[r.team_abbr] || (q && matchesQ(r) && inConf(r)); });
-  else if (conf) rows = rows.filter(inConf);
+  /* the bubble: teams whose at-large odds fall in the chosen range */
+  var bLo = Math.min(seedOddsBubLo, seedOddsBubHi), bHi = Math.max(seedOddsBubLo, seedOddsBubHi);
+  var inBubble = function(r){ return !seedOddsBubble || (r.make_pct != null && r.make_pct >= bLo && r.make_pct <= bHi); };
+  document.getElementById("seedOddsBubble").checked = seedOddsBubble;
+  document.getElementById("seedOddsBubbleRange").style.display = seedOddsBubble ? "" : "none";
+  document.getElementById("seedOddsBubLo").value = seedOddsBubLo;
+  document.getElementById("seedOddsBubHi").value = seedOddsBubHi;
+  /* every seed cell scales to the biggest seed chance in the whole table (so filters don't recolor it) */
+  var soMaxSeed = 1;
+  rows.forEach(function(r){ SO_SEED_KEYS.forEach(function(k){ if (r[k] > soMaxSeed) soMaxSeed = r[k]; }); });
+  if (q || seedOddsPins.length) rows = rows.filter(function(r){ return pinned[r.team_abbr] || (q && matchesQ(r) && inConf(r) && inBubble(r)); });
+  else rows = rows.filter(function(r){ return inConf(r) && inBubble(r); });
   var pinsEl = document.getElementById("seedOddsPins");
   if (seedOddsPins.length) {
     var bySim = {}; Object.values(SIM).forEach(function(t){ bySim[t.team_abbr] = t; });
@@ -3579,6 +3626,9 @@ function renderSeedOdds() {
   var tbody = document.getElementById("seedOddsTbody");
   var frags = [];
   rows.forEach(function(r, i) {
+    /* the most likely seed line (when the team is in the field more often than not) */
+    var modeKey = null, modeV = 0, rowMax = 0;
+    SO_SEED_KEYS.forEach(function(k){ if ((r[k] || 0) > rowMax) { rowMax = r[k]; if ((r.out_pct || 0) < 50) { modeV = r[k]; modeKey = k; } } });
     var cells = SEED_ODDS_COLS.map(function(c) {
       var display, style = "text-align:" + (c.align || "center");
       if (c.key === "_rank") { display = r._place; }
@@ -3590,23 +3640,27 @@ function renderSeedOdds() {
         var clink = r.conference ? '<a href="javascript:void(0)" onclick="goToConfDetail(\'' + r.conference.replace(/'/g, "\\'") + '\')">' + r.conference + '</a>' : "\u2013";
         return '<td class="conf-cell m-hide" style="text-align:left">' + clink + '</td>';
       } else {
-        var v = r[c.key];
+        var v = r[c.key], cls = "";
         display = c.fmt ? c.fmt(v) : (v != null ? v : "\u2013");
-        if (typeof v === "number" && v > 0 && c.key !== "make_pct" && c.key !== "any_pct" && c.key !== "median_seed" && c.key !== "avg_seed_if_in") {
-          var bg = c.key === "out_pct" ? outHeat(v) : seedHeat(v);
-          if (bg) style += ";background:" + bg;
-        }
-        if ((c.key === "make_pct" || c.key === "any_pct") && v != null) {
-          var bg2 = seedHeat(v);
-          if (bg2) style += ";background:" + bg2;
+        if (SO_SEED_KEYS.indexOf(c.key) >= 0) {
+          if (typeof v === "number" && v > 0)
+            style += soHeat(v, "seed", 0, 0, Math.min(1, 0.4 * Math.pow(v / soMaxSeed, 0.5) + 0.6 * Math.pow(v / rowMax, 0.9)));
+          else if (v === 0) cls = "so-zero";
+          if (c.key === modeKey) cls = "so-mode";
+        } else if (c.key === "out_pct") {
+          if (typeof v === "number" && v > 0) style += soHeat(v, "out", 100, 0.7);
+          else if (v === 0) cls = "so-zero";
+        } else if ((c.key === "make_pct" || c.key === "any_pct") && v != null) {
+          style += soHeat(v, "inn", 100, 1);
         }
       }
-      return '<td style="' + style + '">' + display + '</td>';
+      return '<td' + (cls ? ' class="' + cls + '"' : '') + ' style="' + style + '">' + display + '</td>';
     }).join("");
     frags.push('<tr' + (pinned[r.team_abbr] && q ? ' class="so-pinned"' : '') + '>' + cells + "</tr>");
   });
   tbody.innerHTML = frags.join("");
-  document.getElementById("seedOddsCount").textContent = rows.length + " teams";
+  document.getElementById("seedOddsCount").textContent = rows.length + " teams" +
+    (seedOddsBubble && !q && !seedOddsPins.length ? " with " + bLo + "\u2013" + bHi + "% at-large odds" : "");
 }
 var SEED_ODDS_ALL = [];   /* the whole table as last sorted (the teams the search can add) */
 var seedOddsAcIdx = 0;    /* the highlighted suggestion (arrow keys; Enter adds it) */
@@ -7640,6 +7694,15 @@ document.getElementById("search").addEventListener("input", render);
 document.getElementById("seedOddsSearch").addEventListener("input", function() { seedOddsAcIdx = 0; renderSeedOdds(); seedOddsRenderAC(); });
 document.getElementById("seedOddsSearch").addEventListener("focus", seedOddsRenderAC);
 document.getElementById("seedOddsConf").addEventListener("change", function() { renderSeedOdds(); });
+document.getElementById("seedOddsBubble").addEventListener("change", function() { seedOddsBubble = this.checked; saveState(); renderSeedOdds(); });
+["seedOddsBubLo", "seedOddsBubHi"].forEach(function(id) {
+  document.getElementById(id).addEventListener("change", function() {
+    var v = Math.max(0, Math.min(100, parseFloat(this.value)));
+    if (isNaN(v)) v = id === "seedOddsBubLo" ? 10 : 90;
+    if (id === "seedOddsBubLo") seedOddsBubLo = v; else seedOddsBubHi = v;
+    saveState(); renderSeedOdds();
+  });
+});
 document.getElementById("seedOddsSearch").addEventListener("keydown", function(e) {
   var ac = document.getElementById("seedOddsAC"), items = ac.style.display === "block" ? ac.children : [];
   if (e.key === "Enter") { e.preventDefault(); if (items.length) seedOddsPin(items[seedOddsAcIdx].dataset.abbr); }
