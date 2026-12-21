@@ -2,8 +2,8 @@
  "sources": {
   "espn": {
    "through": "2026-12-20",
-   "at": "2026-12-21T10:34Z",
-   "espn_updated": "2026-12-21T09:07Z"
+   "at": "2026-12-21T22:12Z",
+   "espn_updated": "2026-12-21T21:02Z"
   },
   "ratings": {
    "through": "2026-12-20",
@@ -33,5 +33,5 @@
    "paste": "82ba2acfb77ea128"
   }
  },
- "updated": "2026-12-21T16:13Z"
+ "updated": "2026-12-21T22:12Z"
 }
