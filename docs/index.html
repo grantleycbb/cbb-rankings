@@ -1687,11 +1687,6 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
           <div class="pp-zone-tooltip" id="tpAdvTrendsTooltip"></div>
         </div>
       </div>
-      <!-- WAB Chart -->
-      <div style="margin:0 auto 20px;position:relative;">
-        <canvas id="tpWabCanvas" style="width:100%;height:340px;"></canvas>
-        <div class="chart-tooltip" id="tpWabTooltip" style="display:none;position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px;font-size:.78rem;pointer-events:none;z-index:10;"></div>
-      </div>
       <!-- AdjE vs Expected Chart -->
       <div style="margin:0 auto;position:relative;">
         <canvas id="tpAdjeCanvas" style="width:100%;height:340px;"></canvas>
@@ -1789,6 +1784,16 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
         <p class="pre-note" id="tpMetricsNote" style="margin:0 0 10px"></p>
         <div class="tpm-chips" id="tpMetricsChips"></div>
         <div class="tpm-panels" id="tpMetricsPanels"></div>
+      </div>
+      <!-- Wins Above Bubble: game by game, then the rest of the schedule projected -->
+      <div id="tpWabWrap" style="margin:26px 0 0;position:relative;">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px;">
+          <div style="font-weight:700;font-size:.95rem;">Wins Above Bubble, game by game <span id="tpWabHeadVal" style="font-weight:400;color:var(--text-dim)"></span></div>
+          <div class="tpw-legend" id="tpWabLegend" style="display:flex;gap:14px;flex-wrap:wrap;font-size:.75rem;color:var(--text-dim);"></div>
+        </div>
+        <canvas id="tpWabCanvas" style="width:100%;height:360px;"></canvas>
+        <div class="chart-tooltip" id="tpWabTooltip" style="display:none;position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px;font-size:.78rem;pointer-events:none;z-index:10;"></div>
+        <p class="pre-note" id="tpWabNote" style="margin:6px 0 0"></p>
       </div>
     </div>
 
@@ -2350,7 +2355,8 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
     }
     /* Re-render team page charts if visible */
     if (typeof tpActiveSub !== "undefined") {
-      if (tpActiveSub === "tpOverview") try { tpDrawTeamTrends(); tpRenderWabChart(); tpRenderAdjEChart(); } catch(e){}
+      if (tpActiveSub === "tpOverview") try { tpDrawTeamTrends(); tpRenderAdjEChart(); } catch(e){}
+      if (tpActiveSub === "tpTrends") try { tpRenderWabChart(); } catch(e){}
       if (tpActiveSub === "tpResumeSim") try { tpRenderSimChart(); } catch(e){}
     }
     /* Re-render player page shot chart if visible */
@@ -2707,7 +2713,7 @@ fetch(dataUrl("data.json"))
 
 fetch(dataUrl("sim_results.json"))
   .then(function(r){ return r.json(); })
-  .then(function(d){ SIM = {}; d.forEach(function(t){ t.seed_13_plus = (t.seed_13_pct||0)+(t.seed_14_pct||0)+(t.seed_15_pct||0)+(t.seed_16_pct||0); SIM[t.team_abbr] = t; }); tpOutlookUpdateBtn(); tryRenderDashboard(); if (activePage === "bubble") renderBubbleGames(); })
+  .then(function(d){ SIM = {}; d.forEach(function(t){ t.seed_13_plus = (t.seed_13_pct||0)+(t.seed_14_pct||0)+(t.seed_15_pct||0)+(t.seed_16_pct||0); SIM[t.team_abbr] = t; }); tpOutlookUpdateBtn(); tryRenderDashboard(); if (activePage === "bubble") renderBubbleGames(); if (activePage === "brack") try { renderBracket(); } catch (e) {} })
   .catch(function(){});
 
 /* games.min.json: games.json column-oriented ({cols, teams: {abbr: [[...]]}},
@@ -4172,7 +4178,8 @@ function bracketView(mode) {
   return DATA.map(function(t) {
     if (mode === "today" && t.today_bracket !== undefined)
       return Object.assign({}, t, { bracket: t.today_bracket, proj_seed: t.today_proj_seed, playin: t.today_playin,
-                                    playin_opp: t.today_playin_opp, slct: t.today_slct, rank_slct: t.today_rank_slct });
+                                    playin_opp: t.today_playin_opp, slct: t.today_slct, rank_slct: t.today_rank_slct,
+                                    out_rank: null });
     return Object.assign({}, t, { rank_seed: t.proj_rank_seed != null ? t.proj_rank_seed : t.rank_seed,
                                   seed: t.proj_seed_score != null ? t.proj_seed_score : t.seed });
   });
@@ -4354,8 +4361,10 @@ function renderBracket() {
   ].map(function(b) {
     return '<div class="bubble-box"><div class="bubble-header playin"><span>' + b.label + '</span></div>' + b.games.map(gameRow).join("") + '</div>';
   }).join("") : "";
-  var first4 = SRC.filter(function(r){ return r.bracket === "first_four_out"; }).sort(function(a, b){ return (b.slct || 0) - (a.slct || 0); });
-  var next4 = SRC.filter(function(r){ return r.bracket === "next_four_out"; }).sort(function(a, b){ return (b.slct || 0) - (a.slct || 0); });
+  /* closest to getting in first: by at-large odds (out_rank, simulate.py), else the selection score */
+  var outOrder = function(a, b){ return (a.out_rank || 99) - (b.out_rank || 99) || (b.slct || 0) - (a.slct || 0); };
+  var first4 = SRC.filter(function(r){ return r.bracket === "first_four_out"; }).sort(outOrder);
+  var next4 = SRC.filter(function(r){ return r.bracket === "next_four_out"; }).sort(outOrder);
   function bubbleRow(t) {
     var shortName = _logoMap[t.team_abbr] || t.team_displayName;
     var link = '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + t.team_abbr.replace(/'/g, "\\'") + '\')">'+ppLogoImg(t.team_abbr,18)+' ' + shortName + '</a>';
@@ -4365,8 +4374,18 @@ function renderBracket() {
     { teams: first4, label: "First Four Out", cls: "first-out" },
     { teams: next4, label: "Next Four Out", cls: "next-out" }
   ];
+  /* picked by at-large odds (simulate.py four_out_by_odds): show those, not SLCT / SEED */
+  var byOdds = !pre && first4.concat(next4).some(function(t){ return t.out_rank != null && SIM[t.team_abbr]; });
+  var oddsHdr = '<span><span title="At-large odds from the season simulation -- the order the First / Next Four Out are picked in">AT-LARGE</span></span>';
+  var oddsRow = function(t) {
+    var shortName = _logoMap[t.team_abbr] || t.team_displayName, x = SIM[t.team_abbr];
+    var link = '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + t.team_abbr.replace(/'/g, "\\'") + '\')">'+ppLogoImg(t.team_abbr,18)+' ' + shortName + '</a>';
+    return '<div class="bracket-row"><span class="bracket-team">' + link + '</span><span class="bracket-stat">' +
+           (x && x.make_pct != null ? x.make_pct.toFixed(1) + "%" : "\u2013") + '</span></div>';
+  };
   document.getElementById("bubbleSection").innerHTML = bubbles.map(function(b) {
-    return '<div class="bubble-box"><div class="bubble-header ' + b.cls + '"><span>' + b.label + '</span>' + hdr + '</div>' + b.teams.map(function(t){ return bubbleRow(t); }).join("") + '</div>';
+    return '<div class="bubble-box"><div class="bubble-header ' + b.cls + '"><span>' + b.label + '</span>' + (byOdds ? oddsHdr : hdr) + '</div>' +
+           b.teams.map(function(t){ return byOdds ? oddsRow(t) : bubbleRow(t); }).join("") + '</div>';
   }).join("");
   BRACKET_LAST = { byLine: byLine, first4: first4, next4: next4, piOpp: piOpp,
                    label: pre ? "Preseason projection" : !hasTwo ? "Bracket" : bracketMode === "proj" ? "Projected Selection Sunday" : "If the season ended today" };
@@ -7004,6 +7023,12 @@ function renderWelcomeDashboard() {
   }
 
   /* ── 6. Top 16 Seeds (right sidebar) ── */
+  /* odds from the season simulation (sim_results.json; "–" until it loads) */
+  var dashPct = function(v) { return v == null ? '\u2013' : v >= 99.95 ? '>99.9%' : v > 0 && v < 0.05 ? '<0.1%' : v.toFixed(1) + '%'; };
+  var dashTop4 = function(abbr) {
+    var x = SIM[abbr];
+    return x ? (x.seed_1_pct || 0) + (x.seed_2_pct || 0) + (x.seed_3_pct || 0) + (x.seed_4_pct || 0) : null;
+  };
   var top16El = document.getElementById("dashTop16");
   var dashTeamLink = function(abbr, name) {
     return dashLogo(abbr) + '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + abbr.replace(/'/g, "\\'") + '\')" style="color:var(--accent);text-decoration:none;font-size:.76rem">' + name + '</a>';
@@ -7026,13 +7051,14 @@ function renderWelcomeDashboard() {
        "if the season ended today" -- the fallback for seasons without a projection */
     var top16 = bracketView("proj").sort(function(a, b) { return (a.rank_seed || 999) - (b.rank_seed || 999); }).slice(0, 16);
     var h16 = '<h3>&#127936; Projected Top 16 Seeds</h3>';
-    h16 += '<table><thead><tr><th class="dash-rank">#</th><th>Team</th><th style="text-align:center">Seed</th><th style="text-align:center">SLCT</th></tr></thead><tbody>';
+    h16 += '<table><thead><tr><th class="dash-rank">#</th><th>Team</th><th style="text-align:center">Seed</th>' +
+           '<th style="text-align:center" title="Chance of a 1-4 seed, from the season simulation">Top 4</th></tr></thead><tbody>';
     top16.forEach(function(t, i) {
       h16 += '<tr>';
       h16 += '<td class="dash-rank">' + (i + 1) + '</td>';
       h16 += '<td style="white-space:nowrap">' + dashLogo(t.team_abbr) + '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + t.team_abbr.replace(/'/g, "\\'") + '\')" style="color:var(--accent);text-decoration:none;font-size:.76rem">' + t.team_displayName + '</a></td>';
       h16 += '<td style="text-align:center">' + (t.proj_seed || '\u2013') + '</td>';
-      h16 += '<td style="text-align:center">' + (t.slct != null ? t.slct.toFixed(3) : '\u2013') + '</td>';
+      h16 += '<td style="text-align:center">' + dashPct(dashTop4(t.team_abbr)) + '</td>';
       h16 += '</tr>';
     });
     h16 += '</tbody></table>';
@@ -7059,23 +7085,24 @@ function renderWelcomeDashboard() {
       .sort(function(a, b) { return (b.rank_slct || 0) - (a.rank_slct || 0); });
     var last4In = atLarge.slice(0, 4);
     var first4Out = DATA.filter(function(t) { return t.bracket === "first_four_out"; })
-      .sort(function(a, b) { return (a.rank_slct || 999) - (b.rank_slct || 999); });
+      .sort(function(a, b) { return (a.out_rank || 99) - (b.out_rank || 99) || (a.rank_slct || 999) - (b.rank_slct || 999); });
     var hb = '<h3>&#128680; Bubble Watch</h3>';
     hb += '<table>';
-    hb += '<tr><td colspan="3" class="dash-bubble-label dash-bubble-in">Last Four In</td></tr>';
+    var oddsLbl = '<td class="dash-bubble-label" style="text-align:center;font-weight:500" title="At-large odds from the season simulation">At-large</td>';
+    hb += '<tr><td colspan="2" class="dash-bubble-label dash-bubble-in">Last Four In</td>' + oddsLbl + '</tr>';
     last4In.forEach(function(t) {
       hb += '<tr>';
       hb += '<td style="white-space:nowrap">' + dashLogo(t.team_abbr) + '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + t.team_abbr.replace(/'/g, "\\'") + '\')" style="color:var(--accent);text-decoration:none;font-size:.76rem">' + t.team_displayName + '</a></td>';
       hb += '<td style="text-align:center;font-size:.72rem;color:var(--text-dim)">' + (t.record || '') + '</td>';
-      hb += '<td style="text-align:center">' + (t.slct != null ? t.slct.toFixed(3) : '\u2013') + '</td>';
+      hb += '<td style="text-align:center">' + dashPct(SIM[t.team_abbr] ? SIM[t.team_abbr].make_pct : null) + '</td>';
       hb += '</tr>';
     });
-    hb += '<tr><td colspan="3" class="dash-bubble-label dash-bubble-out">First Four Out</td></tr>';
+    hb += '<tr><td colspan="2" class="dash-bubble-label dash-bubble-out">First Four Out</td>' + oddsLbl + '</tr>';
     first4Out.forEach(function(t) {
       hb += '<tr>';
       hb += '<td style="white-space:nowrap">' + dashLogo(t.team_abbr) + '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + t.team_abbr.replace(/'/g, "\\'") + '\')" style="color:var(--accent);text-decoration:none;font-size:.76rem">' + t.team_displayName + '</a></td>';
       hb += '<td style="text-align:center;font-size:.72rem;color:var(--text-dim)">' + (t.record || '') + '</td>';
-      hb += '<td style="text-align:center">' + (t.slct != null ? t.slct.toFixed(3) : '\u2013') + '</td>';
+      hb += '<td style="text-align:center">' + dashPct(SIM[t.team_abbr] ? SIM[t.team_abbr].make_pct : null) + '</td>';
       hb += '</tr>';
     });
     hb += '</table>';
@@ -8900,7 +8927,7 @@ function tpRenderOverview(wins, losses) {
   document.getElementById("tpAdvStatsBox").innerHTML = advHTML;
 
   /* Render charts (delayed for DOM layout) */
-  setTimeout(function(){ tpDrawTeamTrends(); tpRenderWabChart(); tpRenderAdjEChart(); }, 50);
+  setTimeout(function(){ tpDrawTeamTrends(); tpRenderAdjEChart(); }, 50);
 }
 
 /* ---- Roster ---- */
@@ -9218,10 +9245,18 @@ function tpSyncFloat() {
     }, 150);
   });
 })();
-/* WAB for one game: build_site.py's formula (logistic K 0.17, home 3.0 per 100
-   possessions), which reproduces the NCAA's official WAB -- not the game-prediction
-   model, on purpose (see build_site.py). */
-function tpComputeWabForGame(oppSrs, homeAway, bubbleEM) {
+/* WAB for one game. With oppAbbr and the NCAA-style values in data.json (ncaa_wab.py:
+   wab_v, the opponent's strength relative to the bubble team in logits where its NET is
+   expected to settle by Selection Sunday, and wab_h, the home edge), the NCAA's own
+   formula: P(bubble team wins) = 1 / (1 + e^(v - h * site)). Otherwise build_site.py's
+   older formula (logistic K 0.17, home 3.0 per 100 possessions) on my own ratings. */
+function tpComputeWabForGame(oppSrs, homeAway, bubbleEM, oppAbbr) {
+  var t = oppAbbr ? tpAllTeams[oppAbbr] : null;
+  if (t && t.wab_v != null && t.wab_h != null) {
+    var site = homeAway==="home" ? 1 : homeAway==="away" ? -1 : 0;
+    var pb = 1.0 / (1.0 + Math.exp(t.wab_v - t.wab_h * site));
+    return { wabWin: 1.0 - pb, wabLoss: 0.0 - pb };
+  }
   var K=0.17, HOME_ADV=3.0, AVG_POSS=68.9;
   var locAdj = homeAway==="home" ? HOME_ADV : homeAway==="away" ? -HOME_ADV : 0;
   var dBubble = bubbleEM - oppSrs + locAdj;
@@ -9367,7 +9402,7 @@ function tpRenderResumeSim(wins, losses) {
     /* WAB */
     var wabWin="\u2013", wabLoss="\u2013", wabWinCls="", wabLossCls="";
     if (oppSrs!=null) {
-      var wab = tpComputeWabForGame(oppSrs, g.homeAway, bubbleEM);
+      var wab = tpComputeWabForGame(oppSrs, g.homeAway, bubbleEM, g.opp_abbr);
       wabWin = (wab.wabWin>=0?"+":"")+wab.wabWin.toFixed(2);
       wabLoss = (wab.wabLoss>=0?"+":"−")+Math.abs(wab.wabLoss).toFixed(2);
       wabWinCls = wab.wabWin>0?"net-pos":wab.wabWin<0?"net-neg":"";
@@ -9773,7 +9808,7 @@ function tpRenderCtRows() {
                 }).join("") + '</select>';
       var home = o.where === "A" ? o.abbr : tpSelectedTeam, away = o.where === "A" ? tpSelectedTeam : o.abbr;
       var pred = modelPredictionText(home, away, o.where === "N", tpSelectedTeam, school, oppName);
-      var wab = on != null ? tpComputeWabForGame(on, o.ha, bubbleEM) : null;
+      var wab = on != null ? tpComputeWabForGame(on, o.ha, bubbleEM, o.abbr) : null;
       cells += '<td style="text-align:left">' + sel + '</td><td>' + rank + '</td><td class="' + (quad ? "quad-" + quad : "") + '">' + (quad ? "Q" + quad : "–") + '</td>' +
                '<td style="text-align:left">' + (pred ? pred.text : "–") + '</td>' +
                '<td style="white-space:nowrap">' + (wab ? '<span class="net-pos">+' + wab.wabWin.toFixed(2) + '</span> ' + dim("/") +
@@ -9893,11 +9928,15 @@ function tpFieldStatus(abbr, makeNow, makeNew, anyNow, anyNew) {
   if (!slots) return null;
   var label = { "at-large": "in", first_four_out: "F4O", next_four_out: "N4O" }[me.bracket] || "OUT";
   if (makeNew === makeNow) return label;
-  var b0 = 1 + pool.filter(function(t){ return t.rank_slct < me.rank_slct; }).length;
+  var mk = function(t){ var x = SIM[t.team_abbr]; return x ? (x.make_pct || 0) : 0; };
+  /* today's place: in the field by the selection score; outside it by at-large odds, the
+     order the First / Next Four Out are picked in (simulate.py four_out_by_odds) */
+  var b0 = me.bracket === "at-large"
+    ? 1 + pool.filter(function(t){ return t.bracket === "at-large" && t.rank_slct < me.rank_slct; }).length
+    : slots + 1 + pool.filter(function(t){ return t.bracket !== "at-large" && mk(t) > makeNow; }).length;
   /* kept inside today's label's range (a team the loss cap leaves out, etc.) */
   var rng = { "in": [1, slots], F4O: [slots + 1, slots + 4], N4O: [slots + 5, slots + 8], OUT: [slots + 9, 1e9] }[label];
   b0 = Math.min(Math.max(b0, rng[0]), rng[1]);
-  var mk = function(t){ var x = SIM[t.team_abbr]; return x ? (x.make_pct || 0) : 0; };
   var r0 = pool.filter(function(t){ return mk(t) > makeNow; }).length;
   var r1 = pool.filter(function(t){ return mk(t) > makeNew; }).length;
   var b = b0 + (r1 - r0);
@@ -9922,7 +9961,7 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
     ctW = ct.w; ctL = ct.lost ? 1 : 0;
     for (var ck = 0; ck < ctW + ctL; ck++) {
       var co = tpCtOpp(ct, ck), con = co ? tpNet(co.abbr) : null;
-      if (con != null) { var cw = tpComputeWabForGame(con, co.ha, bubbleEM); ctWab += ck < ctW ? cw.wabWin : cw.wabLoss; }
+      if (con != null) { var cw = tpComputeWabForGame(con, co.ha, bubbleEM, co.abbr); ctWab += ck < ctW ? cw.wabWin : cw.wabLoss; }
     }
   }
   var ctPicked = ctW + ctL > 0;
@@ -9933,11 +9972,11 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
     if (tpWhatifSelections[i]==="win") {
       selectedWins++;
       var on=tpNet(g.opp_abbr);
-      if (on!=null) { deltaWab += tpComputeWabForGame(on,g.homeAway,bubbleEM).wabWin; }
+      if (on!=null) { deltaWab += tpComputeWabForGame(on,g.homeAway,bubbleEM,g.opp_abbr).wabWin; }
     } else if (tpWhatifSelections[i]==="loss") {
       selectedLosses++;
       var on=tpNet(g.opp_abbr);
-      if (on!=null) { deltaWab += tpComputeWabForGame(on,g.homeAway,bubbleEM).wabLoss; }
+      if (on!=null) { deltaWab += tpComputeWabForGame(on,g.homeAway,bubbleEM,g.opp_abbr).wabLoss; }
     }
   });
   var totalGames = futureGames.length;
@@ -9945,7 +9984,10 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
   var projWins = wins + selectedWins + ctW + (selectedWins + selectedLosses + ctW + ctL > 0 ? lockedW : 0);
   var projLosses = losses + selectedLosses + ctL;
   var dWabTot = deltaWab + ctWab;
-  var projWab = currentWab + dWabTot;
+  /* the games already played, re-scored where the opponents' NET is expected to settle by
+     Selection Sunday (data.json wab_base_proj) -- the picked games use those values too */
+  var baseWab = tpTeamInfo.wab_base_proj != null ? tpTeamInfo.wab_base_proj : currentWab;
+  var projWab = baseWab + dWabTot;
   var anyPick = selectedWins + selectedLosses > 0 || ctPicked;
 
   /* Record card */
@@ -9985,7 +10027,7 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
   futureGames.forEach(function(g) {
     var on=tpNet(g.opp_abbr);
     if (on!=null) {
-      var wab=tpComputeWabForGame(on,g.homeAway,bubbleEM);
+      var wab=tpComputeWabForGame(on,g.homeAway,bubbleEM,g.opp_abbr);
       avgWabWin+=wab.wabWin; avgWabLoss+=wab.wabLoss; wabCount++;
     }
   });
@@ -10224,9 +10266,14 @@ function tpUpdateWhatIf(wins, losses, futureGames, bubbleEM) {
   var wabEl = document.getElementById("tpWiWab"), wabDEl = document.getElementById("tpWiWabDelta");
   if (selectedWins+selectedLosses+ctW+ctL>0) {
     wabEl.textContent = (projWab>=0?"+":"")+projWab.toFixed(2);
-    if (Math.abs(dWabTot)<0.005) { wabDEl.textContent="No change"; wabDEl.className="wc-delta flat"; }
-    else { wabDEl.textContent=(dWabTot>0?"▲ +":"▼ ")+dWabTot.toFixed(2); wabDEl.className="wc-delta "+(dWabTot>0?"up":"down"); }
-  } else { wabEl.textContent=(currentWab>=0?"+":"")+currentWab.toFixed(2); wabDEl.textContent="Current"; wabDEl.className="wc-delta flat"; }
+    var dShown = projWab - currentWab;
+    wabEl.title = Math.abs(baseWab - currentWab) >= 0.005
+      ? "WAB now " + (currentWab>=0?"+":"") + currentWab.toFixed(2) + "; the games already played are worth " + (baseWab>=0?"+":"") + baseWab.toFixed(2) +
+        " where the opponents' NET is expected to be by Selection Sunday, and the picks add " + (dWabTot>=0?"+":"") + dWabTot.toFixed(2)
+      : "";
+    if (Math.abs(dShown)<0.005) { wabDEl.textContent="No change"; wabDEl.className="wc-delta flat"; }
+    else { wabDEl.textContent=(dShown>0?"▲ +":"▼ ")+dShown.toFixed(2); wabDEl.className="wc-delta "+(dShown>0?"up":"down"); }
+  } else { wabEl.textContent=(currentWab>=0?"+":"")+currentWab.toFixed(2); wabEl.title=""; wabDEl.textContent="Current"; wabDEl.className="wc-delta flat"; }
 }
 
 /* ---- Path to the field ----
@@ -10448,57 +10495,196 @@ function tpAttachTooltip(canvas, tooltipEl, getPoints) {
 }
 
 /* ---- Trends: WAB chart ---- */
+/* ---- Teamsheet Trends: Wins Above Bubble, game by game, then the rest of the schedule ----
+   Played games: each game's WAB (games.min.json wab -- the NCAA's formula as ncaa_wab.py
+   reproduces it from the official WAB, so the line ends at the team sheet's WAB). Then a
+   step at today: the same games re-scored where the opponents' NET is expected to settle
+   by Selection Sunday (data.json wab_base_proj). Then the remaining regular-season games:
+   expected WAB per game, P(win) * (WAB if won) + (1 - P(win)) * (WAB if lost), with P(win)
+   the published prediction, and a +/-1 SD band (a game's WAB varies by sqrt(p(1 - p))). */
+function tpBubbleEm() {
+  var all = Object.keys(tpAllTeams);
+  if (PRESEASON && PRESEASON.byAbbr) Object.keys(PRESEASON.byAbbr).forEach(function(a){ if (!tpAllTeams[a]) all.push(a); });
+  var srt = all.map(tpNet).filter(function(v){ return v != null; }).sort(function(a, b){ return b - a; });
+  var sl = srt.slice(34 + bubbleShift(), 55 + bubbleShift());
+  return sl.length ? sl.reduce(function(a, v){ return a + v; }, 0) / sl.length : 0;
+}
+/* P(the selected team wins a scheduled game): the published prediction, else the game model */
+function tpSchedWinP(g) {
+  var me = tpSelectedTeam, op = g.opp_abbr, ha = g.neutralSite ? "neutral" : g.homeAway;
+  var pf = g.game_id != null ? predictionFor(String(g.game_id), me) : null;
+  if (pf && pf.win != null) return pf.win;
+  var away = ha === "away";
+  var mp = modelPredict(away ? op : me, away ? me : op, ha === "neutral");
+  if (mp && mp.home_win != null) return away ? 1 - mp.home_win : mp.home_win;
+  var mine = tpTeamInfo.net_srs, on = tpNet(op);
+  return mine != null && on != null ? tpWinP(mine, on, ha, op) : null;
+}
 function tpRenderWabChart() {
   var canvas = document.getElementById("tpWabCanvas");
+  if (!canvas || !canvas.offsetParent) return;
   var setup = tpSetupCanvas(canvas);
-  var ctx=setup.ctx, w=setup.w, h=setup.h;
-  var chrono = tpGames.slice().reverse();
-  var vals = chrono.map(function(g){return g._cum_wab||0;});
-  var labels = chrono.map(function(g){return g.opp_team_abbr||"\u2013";});
-  var pad = {t:30,r:30,b:55,l:55};
-  var dataMin = Math.min.apply(null,[0].concat(vals));
-  var dataMax = Math.max.apply(null,[0].concat(vals));
-  var range = dataMax-dataMin||1;
-  var yMin = Math.floor((dataMin-range*0.1)*2)/2;
-  var yMax = Math.ceil((dataMax+range*0.1)*2)/2;
-  var ySteps = 6;
-  ctx.clearRect(0,0,w,h);
-  var axes = tpDrawAxes(ctx,pad,w,h,yMin,yMax,ySteps,labels,function(v){return v.toFixed(1);});
-  var plotW=axes.plotW, plotH=axes.plotH;
-  function yPos(v){return pad.t+plotH-plotH*((v-yMin)/(yMax-yMin));}
-  function xPos(i){return pad.l+plotW*(i/(vals.length-1||1));}
+  var ctx = setup.ctx, w = setup.w, h = setup.h;
+  var fmt = function(v, d){ return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d == null ? 2 : d); };
+  var mdy = function(d){ var p = (d || "").split("-"); return p.length === 3 ? parseInt(p[1]) + "/" + parseInt(p[2]) : (d || "–"); };
 
-  if(yMin<0&&yMax>0){ctx.strokeStyle="rgba(139,148,158,0.4)";ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(pad.l,yPos(0));ctx.lineTo(w-pad.r,yPos(0));ctx.stroke();ctx.setLineDash([]);}
-
-  ctx.beginPath(); ctx.moveTo(xPos(0),yPos(0));
-  vals.forEach(function(v,i){ctx.lineTo(xPos(i),yPos(v));});
-  ctx.lineTo(xPos(vals.length-1),yPos(0)); ctx.closePath();
-  ctx.fillStyle="rgba(88,166,255,0.10)"; ctx.fill();
-
-  ctx.beginPath();
-  vals.forEach(function(v,i){if(i===0)ctx.moveTo(xPos(i),yPos(v));else ctx.lineTo(xPos(i),yPos(v));});
-  ctx.strokeStyle=themeColor("--accent"); ctx.lineWidth=2.5; ctx.lineJoin="round"; ctx.stroke();
-
-  tpWabPoints = [];
-  vals.forEach(function(v,i) {
-    var px=xPos(i), py=yPos(v);
-    ctx.beginPath(); ctx.arc(px,py,3,0,Math.PI*2); ctx.fillStyle=themeColor("--accent"); ctx.fill();
-    var g=chrono[i]; var gameWab=g.wab;
-    var oe=g.OffEff_game_adj, de=g.DefEff_game_adj;
-    var adjE=(oe!=null&&de!=null)?oe-de:null;
-    var won=g._won; var result=(won?"W":"L")+" "+Math.round(g.points)+"-"+Math.round(g.points_allowed);
-    var resCls=won?"tt-pos":"tt-neg";
-    tpWabPoints.push({x:px,y:py,html:
-      '<div class="tt-date">'+(g.date||"\u2013")+'</div>'
-      +'<div><span class="tt-opp">'+(g.opp_team_displayName||"\u2013")+'</span> \u00b7 <span class="'+resCls+'">'+result+'</span></div>'
-      +'<div>WAB: <span class="tt-val '+((gameWab||0)>=0?"tt-pos":"tt-neg")+'">'+(gameWab!=null?(gameWab>=0?"+":"")+gameWab.toFixed(3):"\u2013")+'</span></div>'
-      +'<div>WAB-to-Date: <span class="tt-val '+(v>=0?"tt-pos":"tt-neg")+'">'+(v>=0?"+":"")+v.toFixed(1)+'</span></div>'
-      +'<div>Game AdjE: <span class="tt-val '+(adjE!=null?(adjE>=0?"tt-pos":"tt-neg"):"")+'">'+(adjE!=null?(adjE>=0?"+":"")+adjE.toFixed(1):"\u2013")+'</span></div>'
-    });
+  /* played */
+  var chrono = tpGames.slice().reverse(), cum = 0;
+  var played = chrono.map(function(g) {
+    if (g.wab != null) cum += g.wab;
+    return { g: g, v: cum };
   });
-  ctx.fillStyle=themeColor("--text"); ctx.font="bold 14px -apple-system, sans-serif"; ctx.textAlign="left"; ctx.textBaseline="top";
-  ctx.fillText("Cumulative WAB Over Season",pad.l,6);
-  if (!canvas._ttAttached) { tpAttachTooltip(canvas,document.getElementById("tpWabTooltip"),function(){return tpWabPoints;}); canvas._ttAttached=true; }
+  var nowWab = cum;
+  var ncaa = tpTeamInfo.wab_v != null;
+  var rescore = ncaa && tpTeamInfo.wab_base_proj != null && tpTeamInfo.season_wab != null
+    ? tpTeamInfo.wab_base_proj - tpTeamInfo.season_wab : 0;
+
+  /* remaining schedule (D1 opponents with a rating; regular season) */
+  var bubbleEM = tpBubbleEm();
+  var sched = (SCHEDULE_RAW[tpSelectedTeam] || []).filter(function(g){ return tpNet(g.opp_abbr) != null; });
+  var mean = nowWab + rescore, vr = 0;
+  var future = [];
+  sched.forEach(function(g) {
+    var ha = g.neutralSite ? "neutral" : g.homeAway;
+    var p = tpSchedWinP(g);
+    if (p == null) return;
+    var wb = tpComputeWabForGame(tpNet(g.opp_abbr), ha, bubbleEM, g.opp_abbr);
+    var e = p * wb.wabWin + (1 - p) * wb.wabLoss;
+    mean += e; vr += p * (1 - p);
+    future.push({ g: g, ha: ha, p: p, win: wb.wabWin, loss: wb.wabLoss, e: e, v: mean, sd: Math.sqrt(vr) });
+  });
+
+  var nP = played.length, nF = future.length, N = nP + nF;
+  var head = document.getElementById("tpWabHeadVal"), note = document.getElementById("tpWabNote"), leg = document.getElementById("tpWabLegend");
+  if (!N) {
+    var c0 = canvas.getContext("2d"); c0.clearRect(0, 0, w, h);
+    head.textContent = ""; leg.innerHTML = ""; note.textContent = "No games yet.";
+    return;
+  }
+  var endV = nF ? future[nF - 1].v : nowWab + rescore;
+  head.textContent = "· now " + fmt(tpTeamInfo.season_wab != null ? tpTeamInfo.season_wab : nowWab) + (nF ? " · projected " + fmt(endV) : "");
+
+  var accent = themeColor("--accent"), dim = themeColor("--text-dim"), surf = themeColor("--surface"), txt = themeColor("--text");
+  var sw = function(kind) {
+    if (kind === "band") return '<span style="display:inline-block;width:18px;height:10px;background:' + accent + ';opacity:.16;border-radius:2px;vertical-align:-1px"></span>';
+    return '<svg width="22" height="10" style="vertical-align:0"><line x1="1" y1="5" x2="21" y2="5" stroke="' + accent + '" stroke-width="2"' +
+           (kind === "dash" ? ' stroke-dasharray="5,3"' : "") + '/></svg>';
+  };
+  leg.innerHTML = '<span>' + sw("solid") + ' Played</span>' +
+    (nF ? '<span>' + sw("dash") + ' Projected</span><span>' + sw("band") + ' Likely range (±1 SD)</span>' : "");
+
+  /* scale */
+  var lo = [0, nowWab, nowWab + rescore], hi = [0, nowWab, nowWab + rescore];
+  played.forEach(function(q){ lo.push(q.v); hi.push(q.v); });
+  future.forEach(function(q){ lo.push(q.v - q.sd); hi.push(q.v + q.sd); });
+  var dataMin = Math.min.apply(null, lo), dataMax = Math.max.apply(null, hi), range = dataMax - dataMin || 1;
+  var step = [0.5, 1, 2, 5, 10].filter(function(t){ return range * 1.16 / t <= 8; })[0] || 10;   /* round ticks, <= 8 of them */
+  var yMin = Math.floor((dataMin - range * 0.08) / step) * step, yMax = Math.ceil((dataMax + range * 0.08) / step) * step;
+  var ySteps = Math.round((yMax - yMin) / step);
+  var labels = played.map(function(q){ return q.g.opp_team_abbr || "–"; })
+    .concat(future.map(function(q){ return q.g.opp_abbr || "–"; }));
+  var pad = { t: 14, r: 64, b: 55, l: 48 };
+  ctx.clearRect(0, 0, w, h);
+  var axes = tpDrawAxes(ctx, pad, w, h, yMin, yMax, ySteps, labels, function(v){ return step < 1 ? v.toFixed(1) : v.toFixed(0); });
+  var plotW = axes.plotW, plotH = axes.plotH;
+  var yPos = function(v){ return pad.t + plotH - plotH * ((v - yMin) / (yMax - yMin)); };
+  var xPos = function(i){ return pad.l + plotW * (N > 1 ? i / (N - 1) : 0.5); };
+
+  /* bubble line */
+  if (yMin < 0 && yMax > 0) {
+    ctx.strokeStyle = dim; ctx.globalAlpha = 0.6; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad.l, yPos(0)); ctx.lineTo(w - pad.r, yPos(0)); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.fillStyle = dim; ctx.font = "10px -apple-system, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("Bubble", w - pad.r + 6, yPos(0));
+  }
+  /* today divider */
+  var xNow = nP ? xPos(nP - 1) : pad.l;
+  if (nF && nP) {
+    ctx.strokeStyle = dim; ctx.globalAlpha = 0.35; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xNow, pad.t); ctx.lineTo(xNow, pad.t + plotH); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = dim; ctx.font = "10px -apple-system, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Today", xNow + 4, pad.t);
+  }
+
+  /* projected: band, then the dashed mean (from today's re-scored value) */
+  if (nF) {
+    var y0 = yPos(nowWab + rescore);
+    ctx.beginPath(); ctx.moveTo(xNow, y0);
+    future.forEach(function(q, j){ ctx.lineTo(xPos(nP + j), yPos(q.v + q.sd)); });
+    for (var j = nF - 1; j >= 0; j--) ctx.lineTo(xPos(nP + j), yPos(future[j].v - future[j].sd));
+    ctx.closePath(); ctx.fillStyle = accent; ctx.globalAlpha = 0.13; ctx.fill(); ctx.globalAlpha = 1;
+    if (nP && Math.abs(rescore) >= 0.005) {   /* the re-scoring step */
+      ctx.strokeStyle = dim; ctx.lineWidth = 1.5; ctx.setLineDash([2, 2]);
+      ctx.beginPath(); ctx.moveTo(xNow, yPos(nowWab)); ctx.lineTo(xNow, y0); ctx.stroke(); ctx.setLineDash([]);
+      if (Math.abs(rescore) >= 0.1) {   /* labeled once it's big enough to look like a jump */
+        ctx.font = "10px -apple-system, sans-serif"; ctx.fillStyle = dim; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        ctx.fillText(fmt(rescore) + " re-scored for March", xNow - 6, (yPos(nowWab) + y0) / 2);
+      }
+    }
+    ctx.beginPath(); ctx.moveTo(xNow, y0);
+    future.forEach(function(q, j){ ctx.lineTo(xPos(nP + j), yPos(q.v)); });
+    ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  /* played line + area */
+  if (nP) {
+    ctx.beginPath(); ctx.moveTo(xPos(0), yPos(0));
+    played.forEach(function(q, i){ ctx.lineTo(xPos(i), yPos(q.v)); });
+    ctx.lineTo(xPos(nP - 1), yPos(0)); ctx.closePath();
+    ctx.fillStyle = accent; ctx.globalAlpha = 0.08; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.beginPath();
+    played.forEach(function(q, i){ if (i === 0) ctx.moveTo(xPos(i), yPos(q.v)); else ctx.lineTo(xPos(i), yPos(q.v)); });
+    ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+  }
+
+  /* markers + tooltips */
+  tpWabPoints = [];
+  var dot = function(x, y, hollow, color) {
+    ctx.beginPath(); ctx.arc(x, y, hollow ? 3.5 : 3, 0, Math.PI * 2);
+    if (hollow) { ctx.fillStyle = surf; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke(); }
+    else { ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = surf; ctx.lineWidth = 1; ctx.stroke(); }
+  };
+  played.forEach(function(q, i) {
+    var g = q.g, px = xPos(i), py = yPos(q.v), vac = !!g.resume_excluded;
+    dot(px, py, vac, vac ? dim : accent);
+    var won = g._won, result = (won ? "W" : "L") + " " + Math.round(g.points) + "-" + Math.round(g.points_allowed);
+    var loc = g.homeAway === "away" ? "@ " : g.homeAway === "neutral" ? "vs " : "";
+    var html = '<div class="tt-date">' + (g.date || "–") + '</div>' +
+      '<div><span class="tt-opp">' + loc + (g.opp_team_displayName || "–") + '</span> · <span class="' + (won ? "tt-pos" : "tt-neg") + '">' + result + '</span>' +
+      (g.quad ? ' · Q' + g.quad : "") + '</div>';
+    if (vac) html += '<div style="color:var(--text-dim)">Vacated: off the NCAA team sheet, so no WAB</div>';
+    else html += '<div>Game WAB: <span class="tt-val ' + ((g.wab || 0) >= 0 ? "tt-pos" : "tt-neg") + '">' + (g.wab != null ? fmt(g.wab, 3) : "–") + '</span></div>';
+    html += '<div>WAB to date: <span class="tt-val ' + (q.v >= 0 ? "tt-pos" : "tt-neg") + '">' + fmt(q.v) + '</span></div>';
+    if (i === nP - 1 && nF && Math.abs(rescore) >= 0.005)
+      html += '<div style="margin-top:4px;color:var(--text-dim);max-width:250px;white-space:normal">Re-scored where the opponents’ NET is expected to be by Selection Sunday: ' +
+              '<span class="tt-val">' + fmt(nowWab + rescore) + '</span> (' + fmt(rescore) + ')</div>';
+    tpWabPoints.push({ x: px, y: py, html: html });
+  });
+  future.forEach(function(q, j) {
+    var g = q.g, px = xPos(nP + j), py = yPos(q.v);
+    dot(px, py, true, accent);
+    var loc = q.ha === "away" ? "@ " : q.ha === "neutral" ? "vs " : "";
+    var html = '<div class="tt-date">' + mdy(g.date) + ' · projected</div>' +
+      '<div><span class="tt-opp">' + loc + (g.opp_displayName || g.opp_abbr) + '</span> · ' + Math.round(100 * q.p) + '% to win</div>' +
+      '<div>WAB if won <span class="tt-val tt-pos">' + fmt(q.win) + '</span> · if lost <span class="tt-val tt-neg">' + fmt(q.loss) + '</span></div>' +
+      '<div>Expected: <span class="tt-val ' + (q.e >= 0 ? "tt-pos" : "tt-neg") + '">' + fmt(q.e) + '</span></div>' +
+      '<div>Projected WAB to date: <span class="tt-val ' + (q.v >= 0 ? "tt-pos" : "tt-neg") + '">' + fmt(q.v) + '</span>' +
+      ' <span style="color:var(--text-dim)">(' + fmt(q.v - q.sd, 1) + ' to ' + fmt(q.v + q.sd, 1) + ')</span></div>';
+    tpWabPoints.push({ x: px, y: py, html: html });
+  });
+  /* end labels: today's WAB and the projection */
+  ctx.font = "bold 11px -apple-system, sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.fillStyle = txt;
+  if (nF) ctx.fillText(fmt(endV, 1), xPos(N - 1) + 8, yPos(endV));
+  else if (nP) ctx.fillText(fmt(nowWab, 1), xPos(nP - 1) + 8, yPos(nowWab));
+
+  note.textContent = (ncaa
+      ? "Each game’s WAB uses the NCAA’s formula, reproduced from its published WAB: a win is worth the chance a bubble team (about NET #55) would lose that game, at the opponent’s NET today. "
+      : "Each game’s WAB: the chance a bubble team would lose that game, from my own ratings. ") +
+    (nF ? "The dashed line plays out the rest of the regular season at my own ratings’ win chances" +
+          (ncaa ? ", with each opponent where its NET is expected to be by Selection Sunday; the step at Today re-scores the games already played the same way" : "") +
+          ". The shaded band is the likely range (±1 SD). Conference tournament games aren’t included." : "") +
+    (played.some(function(q){ return q.g.resume_excluded; }) ? " Hollow gray dot: a vacated game, kept on the schedule but off the NCAA team sheet." : "");
+  if (!canvas._ttAttached) { tpAttachTooltip(canvas, document.getElementById("tpWabTooltip"), function(){ return tpWabPoints; }); canvas._ttAttached = true; }
 }
 
 /* ---- Trends: AdjE chart ---- */
@@ -10773,6 +10959,7 @@ function tpMetricsLoad() {
     .catch(function() { SHEETS_HIST_STATE = "done"; if (activePage === "tpTrends") tpRenderMetrics(); });
 }
 function tpRenderMetrics() {
+  try { tpRenderWabChart(); } catch (e) {}
   var wrap = document.getElementById("tpMetricsWrap");
   if (!wrap) return;
   var noteEl = document.getElementById("tpMetricsNote");
@@ -13195,7 +13382,7 @@ function renderGamePreview() {
   /* away team WAB */
   if (homeInfo.net_srs != null) {
     var awayHA = isNeutral ? "neutral" : "away";
-    var awayWab = tpComputeWabForGame(homeInfo.net_srs, awayHA, bubbleEM);
+    var awayWab = tpComputeWabForGame(homeInfo.net_srs, awayHA, bubbleEM, homeAbbr);
     html += '<div class="gp-wab-card"><h4>' + (awayInfo.team_displayName || awayAbbr) + '</h4>'
       + '<div style="display:flex;justify-content:center;gap:20px;">'
       + '<div><div style="font-size:.7rem;color:var(--text-dim)">Win</div><div class="gp-wab-val ' + (awayWab.wabWin >= 0 ? 'net-pos' : 'net-neg') + '">' + (awayWab.wabWin >= 0 ? '+' : '') + awayWab.wabWin.toFixed(3) + '</div></div>'
@@ -13205,7 +13392,7 @@ function renderGamePreview() {
   /* home team WAB */
   if (awayInfo.net_srs != null) {
     var homeHA = isNeutral ? "neutral" : "home";
-    var homeWab = tpComputeWabForGame(awayInfo.net_srs, homeHA, bubbleEM);
+    var homeWab = tpComputeWabForGame(awayInfo.net_srs, homeHA, bubbleEM, awayAbbr);
     html += '<div class="gp-wab-card"><h4>' + (homeInfo.team_displayName || homeAbbr) + '</h4>'
       + '<div style="display:flex;justify-content:center;gap:20px;">'
       + '<div><div style="font-size:.7rem;color:var(--text-dim)">Win</div><div class="gp-wab-val ' + (homeWab.wabWin >= 0 ? 'net-pos' : 'net-neg') + '">' + (homeWab.wabWin >= 0 ? '+' : '') + homeWab.wabWin.toFixed(3) + '</div></div>'
