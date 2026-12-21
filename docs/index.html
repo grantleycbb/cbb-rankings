@@ -8391,8 +8391,10 @@ function tpOutlookData(abbr) {
   var metric = (sim.rooting && sim.rooting.metric) || (sim.make_pct >= 95 ? "one" : "make");
   /* a team whose chances are all automatic bid: show odds to make the field (any bid) */
   if (metric === "make" && (sim.make_pct || 0) < 3 && (sim.aq_pct || 0) > (sim.make_pct || 0)) metric = "any";
+  /* the badge: at-large odds, the same bands as Path to the Field (the automatic bid is in
+     the "Make the field" tile; a conference favorite's at-large chance is what's in doubt) */
   var status = [[95, "LOCK", "#1f8a4c"], [75, "LIKELY IN", "#4a9e3f"], [50, "LEANING IN", "#c99a06"],
-                [20, "LEANING OUT", "#e8742a"], [-1, "LONG SHOT", "#c0392b"]].filter(function(s) { return (sim.any_pct || 0) >= s[0]; })[0];
+                [20, "LEANING OUT", "#e8742a"], [-1, "LONG SHOT", "#c0392b"]].filter(function(s) { return (sim.make_pct || 0) >= s[0]; })[0];
   var sbl = sim.seed_by_losses || [], rg = sbl.length ? tpSimRange(sbl) : null;
   return {
     abbr: abbr, t: t, sim: sim, sh: sh, W: W, L: L, n: sched.length, pw: pw, pl: pl, expW: expW,
