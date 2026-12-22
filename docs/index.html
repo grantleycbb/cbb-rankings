@@ -1063,6 +1063,35 @@ footer {
   .game-tab-bar .game-tab { padding: 8px 4px !important; flex: 1 1 0; min-width: 0; font-size: .76rem !important; }
 }
 .tp-lineup-names { display:flex; flex-wrap:wrap; gap:3px; }
+.tp-ff-table { width:100%; border-collapse:collapse; font-size:.82rem; }
+.tp-ff-table th { font-size:.68rem; font-weight:700; color:var(--text-dim); text-transform:uppercase; text-align:center; padding:0 4px 6px; }
+.tp-ff-table th:first-child, .tp-ff-table td:first-child { text-align:left; }
+.tp-ff-table td { padding:5px 4px; text-align:center; border-top:1px solid var(--border); }
+.tp-ff-table td:first-child { color:var(--text-dim); cursor:help; }
+.tp-ff-table .ff-val { font-weight:600; color:var(--text); }
+.tp-ff-table .ff-rk { font-size:.72rem; font-weight:600; margin-left:4px; color:var(--text-dim); }
+.tp-ff-table .ff-rk.good { color:#16a34a; } .tp-ff-table .ff-rk.bad { color:#dc2626; }
+.tp-ff-table .ff-avg { color:var(--text-dim); }
+.an-wrap { display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap; }
+.an-chart { flex:1 1 560px; min-width:300px; max-width:720px; }
+.an-chart svg { width:100%; height:auto; display:block; }
+.an-side { flex:1 1 280px; min-width:260px; }
+.an-side h4 { font-size:.78rem; font-weight:700; color:var(--text-dim); text-transform:uppercase; margin:0 0 8px; }
+.an-link-row { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); font-size:.82rem; }
+.an-link-row .an-n { font-weight:700; min-width:26px; text-align:right; color:var(--text); }
+.an-link-row .an-who { flex:1; }
+.an-link-row .an-mix { font-size:.72rem; color:var(--text-dim); white-space:nowrap; }
+.an-note { font-size:.75rem; color:var(--text-dim); margin-top:10px; line-height:1.45; }
+.an-node { cursor:pointer; }
+.an-edge { transition:opacity .15s; }
+.an-grid td, .an-grid th { text-align:center; min-width:44px; }
+.an-grid th.an-row-h { text-align:left; white-space:nowrap; }
+.an-grid th.an-col-h { white-space:nowrap; padding:6px 2px; height:110px; vertical-align:bottom; }
+.an-grid th.an-col-h span { writing-mode:vertical-rl; transform:rotate(180deg); display:inline-block; }
+.cs-grid td { text-align:center; min-width:34px; font-size:.75rem; padding:5px 3px; }
+.cs-grid th.cs-col { padding:4px 2px; vertical-align:bottom; height:64px; }
+.cs-grid th.cs-col span { writing-mode:vertical-rl; transform:rotate(180deg); display:inline-block; font-size:.7rem; }
+.tp-chip-rk { font-size:.72em; font-weight:600; color:var(--text-dim); margin-left:2px; }
 .tp-lineup-pill { background:var(--bg); border:1px solid var(--border); border-radius:4px; padding:1px 6px; font-size:.72rem; white-space:nowrap; }
 .tp-chip { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:8px 14px; font-size:.88rem; }
 .tp-chip .val { font-weight:700; color:var(--accent); font-size:.95rem; }
@@ -1461,6 +1490,7 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
       <div class="nav-sub-item" data-page="tpGameLog">Full Game Log</div>
       <div class="nav-sub-item" data-page="tpShots">Shot Charts</div>
       <div class="nav-sub-item" data-page="tpLineups">Lineup Ratings</div>
+      <div class="nav-sub-item" data-page="tpAssists">Assist Network</div>
     </div>
 
     <!-- Player Ratings (expandable) -->
@@ -1473,6 +1503,7 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
       <div class="nav-sub-item" data-page="players">Full Rankings</div>
       <div class="nav-sub-item" data-page="ppPage">Player Page</div>
       <div class="nav-sub-item" data-page="prePlayers">Preseason Projections</div>
+      <div class="nav-sub-item" data-page="lineupLeaders">Lineup Leaders</div>
     </div>
 
     <!-- Conference Ratings (expandable) -->
@@ -1485,6 +1516,7 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
       <div class="nav-sub-item" data-page="confRatings">Power Rankings</div>
       <div class="nav-sub-item" data-page="confDetail">Conference View</div>
       <div class="nav-sub-item" data-page="confTourney">Tournament Previews</div>
+      <div class="nav-sub-item" data-page="confSched">Schedule Difficulty</div>
     </div>
 
     <!-- Latest Game Results (expandable) -->
@@ -1529,6 +1561,7 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
       <div class="nav-sub-item" data-page="comebacks">Comebacks &amp; Collapses</div>
       <div class="nav-sub-item" data-page="luck">Luck &amp; Close Games</div>
       <div class="nav-sub-item" data-page="runs">Runs</div>
+      <div class="nav-sub-item" data-page="excitement">Excitement Index</div>
       <div class="nav-sub-item" data-page="whistle">Home Whistle</div>
     </div>
 
@@ -1663,6 +1696,8 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
             <a href="javascript:void(0)" onclick="switchPage('tpRoster')" style="font-size:.75rem;color:var(--accent);margin-left:auto;">Full stats →</a>
           </div>
           <div style="overflow-x:auto"><table class="tp-table" id="tpOverviewRosterTable"><thead><tr></tr></thead><tbody></tbody></table></div>
+          <!-- Four Factors: offense and defense with D-I ranks -->
+          <div id="tpFourFactorsBox" class="pp-stats-panel" style="margin:18px 0 0;"></div>
           <!-- Team Advanced Stats Box -->
           <div id="tpAdvStatsBox" class="pp-stats-panel" style="margin:18px 0 0;"></div>
           <div id="tpPreseasonSlot"></div>
@@ -1673,9 +1708,9 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
           <h3 style="font-size:.92rem;margin:0;">Team Trends</h3>
           <select id="tpTrendsSelect" style="padding:4px 8px;border-radius:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);font-size:.78rem;cursor:pointer;">
-            <option value="netAdjE">Net AdjE</option>
-            <option value="adjOE">Adj OE</option>
-            <option value="adjDE">Adj DE</option>
+            <option value="netAdjE">Net Eff (loc-adj)</option>
+            <option value="adjOE">OE (loc-adj)</option>
+            <option value="adjDE">DE (loc-adj)</option>
             <option value="efg">eFG%</option>
             <option value="3pt">3PT%</option>
             <option value="ftr">FTR</option>
@@ -1804,11 +1839,33 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
       </div>
     </div>
 
+    <div class="tp-sub" id="tpSubAssists" style="display:none;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap;">
+        <div class="compare-toggle-group" style="margin-left:0;">
+          <button class="compare-toggle active" data-an-view="net">Network</button>
+          <button class="compare-toggle" data-an-view="grid">Passer × Shooter</button>
+        </div>
+        <span id="tpAnSummary" style="font-size:.8rem;color:var(--text-dim)"></span>
+      </div>
+      <div class="an-wrap">
+        <div id="tpAnChart" class="an-chart"></div>
+        <div id="tpAnSide" class="an-side"></div>
+      </div>
+      <h3 style="font-size:.92rem;margin:18px 0 6px;">Players</h3>
+      <div style="overflow-x:auto"><table class="tp-table" id="tpAnPlayers"><thead></thead><tbody></tbody></table></div>
+      <div class="an-note">Made field goals from the play-by-play, D1 games only. <b>Assisted %</b>: the share of a player's makes a teammate set up; the rest are self-created. <b>Pts Created</b>: points scored off the player's assists. The play-by-play misses an assist now and then, so totals can be a few short of the box score.</div>
+    </div>
     <div class="tp-sub" id="tpSubLineups" style="display:none;">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap;">
         <div class="compare-toggle-group" style="margin-left:0;">
           <button class="compare-toggle active" id="tpLuViewLineups">Lineups</button>
           <button class="compare-toggle" id="tpLuViewOnOff" title="The team's rating with each player on the floor and off it">Player On/Off</button>
+        </div>
+        <div class="compare-toggle-group" id="tpLuSizeGroup" style="margin-left:0;">
+          <button class="compare-toggle active" data-lu-size="5" title="Full 5-man lineups">5-man</button>
+          <button class="compare-toggle" data-lu-size="4" title="Every 4-man group that shared the floor, whoever the fifth player was">4-man</button>
+          <button class="compare-toggle" data-lu-size="3" title="Every 3-man group that shared the floor, whoever the other two were">3-man</button>
+          <button class="compare-toggle" data-lu-size="2" title="Every pair that shared the floor, whoever the other three were">Duos</button>
         </div>
         <label style="font-size:.8rem;color:var(--text-muted);">Min Poss:
           <input type="number" id="tpLineupMinPoss" value="20" min="0" step="5" style="width:60px;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.8rem;margin-left:4px;">
@@ -2044,6 +2101,19 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
       <a href="javascript:void(0)" onclick="switchPage('confDetail')" style="color:var(--accent);text-decoration:none;font-size:.82rem;">Conference view &rarr;</a>
     </div>
     <div id="confTourneyWrap"></div>
+  </div>
+
+  <div class="panel" id="panelConfSched">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+      <select id="confSchedSelect" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 10px;font-size:.85rem;cursor:pointer;outline:none;"></select>
+      <div class="compare-toggle-group" id="confSchedBench" style="margin-left:0;">
+        <button class="compare-toggle active" data-bench="avg" title="A team rated at the conference's average">Avg conf. team</button>
+        <button class="compare-toggle" data-bench="top" title="A team rated like the conference's best">Conf. contender</button>
+        <button class="compare-toggle" data-bench="bubble" title="An NCAA bubble team (WAB's benchmark)">Bubble team</button>
+      </div>
+      <a href="javascript:void(0)" onclick="switchPage('confDetail')" style="color:var(--accent);text-decoration:none;font-size:.82rem;">Conference view &rarr;</a>
+    </div>
+    <div id="confSchedWrap"></div>
   </div>
 
   <!-- ===== BRACKET PANEL ===== -->
@@ -2306,6 +2376,8 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
   <div class="panel" id="panelComebacks"><div id="funComebacks"></div></div>
   <div class="panel" id="panelLuck"><div id="funLuck"></div></div>
   <div class="panel" id="panelRuns"><div id="funRuns"></div></div>
+  <div class="panel" id="panelLineupLeaders"><div id="funLineupLeaders"></div></div>
+  <div class="panel" id="panelExcitement"><div id="funExcitement"></div></div>
   <div class="panel" id="panelWhistle"><div id="funWhistle"></div></div>
 
   <!-- ===== DATA USE (sidebar footer link) ===== -->
@@ -2581,9 +2653,9 @@ function getCols() {
 var SEASON_PAGES = {
   rank: "team_pages", quad: "team_pages", advOff: "team_pages", advDef: "team_pages",
   bubble: "team_pages", sheets: "team_pages", compare: "team_pages", brack: "team_pages", customize: "team_pages",
-  seedOdds: "team_pages", confBids: "team_pages", confRatings: "team_pages", confDetail: "team_pages", confTourney: "team_pages",
+  seedOdds: "team_pages", confBids: "team_pages", confRatings: "team_pages", confDetail: "team_pages", confTourney: "team_pages", confSched: "team_pages",
   gameResults: "team_pages", predTracker: "team_pages", bpop: "team_pages", timeoutAnalysis: "team_pages",
-  comebacks: "team_pages", luck: "team_pages", runs: "team_pages", whistle: "team_pages",
+  comebacks: "team_pages", luck: "team_pages", runs: "team_pages", whistle: "team_pages", excitement: "team_pages", lineupLeaders: "team_pages",
   players: "player_pages"
 };
 /* current-season-only pages: offer a way back when an old season is loaded */
@@ -2634,7 +2706,7 @@ loadSeasonsManifest().then(function(seasons) {
     sel.appendChild(o);
   });
   sel.addEventListener("change", function() {
-    var h = (activePage === "confDetail" || activePage === "confTourney") && confDetailName ? activePage + "&conf=" + encodeURIComponent(confDetailName) : activePage;
+    var h = (activePage === "confDetail" || activePage === "confTourney" || activePage === "confSched") && confDetailName ? activePage + "&conf=" + encodeURIComponent(confDetailName) : activePage;
     goToSeason(sel.value, h);
   });
   updatePageSeasonControl(activePage);
@@ -2691,7 +2763,7 @@ fetch("data/seed_history.json")  /* one table across every season, not per seaso
 /* Re-render the active page after async data arrives (fixes blank page on refresh) */
 function tryRenderActivePage() {
   if (!DATA.length) return;
-  var tp = ["tpOverview","tpRoster","tpGameLog","tpShots","tpResumeSim","tpTrends","tpLineups"];
+  var tp = ["tpOverview","tpRoster","tpGameLog","tpShots","tpResumeSim","tpTrends","tpLineups","tpAssists"];
   if (tp.indexOf(activePage) >= 0 && tpSelectedTeam && Object.keys(GAMES_DATA).length) { tpRendered = false; renderTeamPage(); }
   if (activePage === "ppPage" && ppSelectedId) { renderPlayerPage(); }
   if (activePage === "boxScore" && bsCurrentGameId) { renderBoxScore(bsCurrentGameId); }
@@ -2709,6 +2781,7 @@ function tryRenderActivePage() {
   if (activePage === "confRatings") { renderConfPower(); }
   if (activePage === "confDetail") { renderConfDetail(); }
   if (activePage === "confTourney") { renderConfTourneyPage(); }
+  if (activePage === "confSched") { renderConfSched(); }
   if (FUN_PAGES[activePage]) { renderFunPage(activePage); }
   if (activePage === "predTracker") { renderPredTracker(); }
 }
@@ -6249,6 +6322,148 @@ function ctShort(name) {
 
 /* Tournament Previews page: a conference dropdown and that conference's preview.
    The picked conference is shared with the Conference View (confDetailName). */
+/* ---- Conference schedule difficulty ----
+   Each team's conference slate (regular season: played games and the rest of the
+   schedule), rated by how a benchmark team would do against it: its expected wins,
+   with every opponent at today's rating and the WAB win formula (home edge 3 per 100).
+   A team never plays itself, so a strong team's slate is a bit easier by nature; the
+   "balanced" slate takes that out -- the same number of games, spread evenly over every
+   other conference team, half at home -- and Edge = expected wins on the real slate minus
+   on the balanced one: + an easier draw than a fair split, - a harder one. Conference
+   tournament games are left out: neutral-site conference games from Feb 15 on, and any
+   third meeting of two teams. */
+var CS_BENCH = "avg";
+var CS_K = 0.17, CS_HOME = 3.0;
+function csGames(team) {
+  var out = [], seen = {}, meet = {};
+  var add = function(opp, loc, date, played, won, gid) {
+    if (!opp || gid && seen[gid]) return;
+    if (gid) seen[gid] = 1;
+    var md = (date || "").slice(5);
+    if (loc === "N" && md >= "02-15" && md < "06-01") return;   /* a conference tournament game */
+    meet[opp] = (meet[opp] || 0) + 1;
+    if (meet[opp] > 2) return;
+    out.push({ opp: opp, loc: loc, date: date, played: played, won: won });
+  };
+  (GAMES_DATA[team] || []).slice().sort(function(a, b) { return a.date < b.date ? -1 : 1; }).forEach(function(g) {
+    if (!g.conferenceGame || !g.opp_team_abbr) return;
+    add(g.opp_team_abbr, g.homeAway === "home" ? "H" : g.homeAway === "away" ? "A" : "N", g.date || "", true, g.points > g.points_allowed, String(g.game_id));
+  });
+  (SCHEDULE_RAW[team] || []).slice().sort(function(a, b) { return a.date < b.date ? -1 : 1; }).forEach(function(g) {
+    if (!g.conferenceGame || !g.opp_abbr || g.opp_abbr === "TBD") return;
+    add(g.opp_abbr, g.neutralSite ? "N" : g.homeAway === "home" ? "H" : "A", g.date || "", false, null, String(g.game_id));
+  });
+  return out;
+}
+function csP(bench, opp, loc, poss) {   /* P(the benchmark wins) */
+  var adj = loc === "H" ? CS_HOME : loc === "A" ? -CS_HOME : 0;
+  return 1 / (1 + Math.exp(-CS_K * (bench - opp + adj) * poss / 100));
+}
+function renderConfSched() {
+  var wrap = document.getElementById("confSchedWrap");
+  if (!DATA.length || !Object.keys(GAMES_DATA).length) { wrap.innerHTML = '<p class="pre-note">Loading\u2026</p>'; return; }
+  var byConf = {};
+  DATA.forEach(function(t) { if (t.conference) (byConf[t.conference] = byConf[t.conference] || []).push(t); });
+  var confs = Object.keys(byConf).sort();
+  if (!confDetailName || confs.indexOf(confDetailName) < 0) {
+    var avg0 = function(a) { return a.reduce(function(s, t) { return s + (t.net_srs || 0); }, 0) / a.length; };
+    confDetailName = confs.slice().sort(function(a, b) { return avg0(byConf[b]) - avg0(byConf[a]); })[0];
+  }
+  var sel = document.getElementById("confSchedSelect");
+  sel.innerHTML = confs.map(function(c) { return '<option value="' + c.replace(/"/g, "&quot;") + '"' + (c === confDetailName ? " selected" : "") + '>' + c + '</option>'; }).join("");
+  sel.onchange = function() { confDetailName = sel.value; history.replaceState(null, "", "#confSched&conf=" + encodeURIComponent(confDetailName)); renderConfSched(); };
+  document.querySelectorAll("#confSchedBench [data-bench]").forEach(function(b) {
+    b.classList.toggle("active", b.getAttribute("data-bench") === CS_BENCH);
+    b.onclick = function() { CS_BENCH = b.getAttribute("data-bench"); renderConfSched(); };
+  });
+  document.getElementById("pageTitle").textContent = confDetailName + " Schedule Difficulty";
+
+  var teams = byConf[confDetailName].slice().sort(function(a, b) { return (b.net_srs || 0) - (a.net_srs || 0); });
+  var net = {}; DATA.forEach(function(t) { net[t.team_abbr] = t.net_srs || 0; });
+  var inConf = {}; teams.forEach(function(t) { inConf[t.team_abbr] = 1; });
+  var tempos = DATA.map(function(t) { return t.Tempo_srs; }).filter(function(v) { return v; });
+  var poss = tempos.length ? tempos.reduce(function(s, v) { return s + v; }, 0) / tempos.length : 68;
+  var ranked = DATA.slice().sort(function(a, b) { return (b.net_srs || 0) - (a.net_srs || 0); });
+  var bench = CS_BENCH === "top" ? (teams[0].net_srs || 0)
+    : CS_BENCH === "bubble" ? (ranked[44] ? ranked[44].net_srs : 10)
+    : teams.reduce(function(s, t) { return s + (t.net_srs || 0); }, 0) / teams.length;
+  var benchLbl = CS_BENCH === "top" ? "a team rated like " + (_logoMap[teams[0].team_abbr] || teams[0].team_displayName) + " (" + (bench >= 0 ? "+" : "") + bench.toFixed(1) + ")"
+    : CS_BENCH === "bubble" ? "a bubble team (the #45 rating, " + (bench >= 0 ? "+" : "") + bench.toFixed(1) + ")"
+    : "an average " + confDetailName + " team (" + (bench >= 0 ? "+" : "") + bench.toFixed(1) + ")";
+  var rkInConf = {}; teams.forEach(function(t, i) { rkInConf[t.team_abbr] = i + 1; });
+
+  var rows = teams.map(function(t) {
+    var gs = csGames(t.team_abbr).filter(function(g) { return inConf[g.opp]; });
+    var expW = 0, remW = 0, nRem = 0, h = 0, a = 0, cell = {};
+    gs.forEach(function(g) {
+      var p = csP(bench, net[g.opp], g.loc, poss);
+      expW += p; if (!g.played) { remW += p; nRem++; }
+      if (g.loc === "H") h++; else if (g.loc === "A") a++;
+      (cell[g.opp] = cell[g.opp] || []).push(g);
+    });
+    var others = teams.filter(function(o) { return o.team_abbr !== t.team_abbr; });
+    var balP = others.reduce(function(s, o) { return s + (csP(bench, net[o.team_abbr], "H", poss) + csP(bench, net[o.team_abbr], "A", poss)) / 2; }, 0) / Math.max(1, others.length);
+    var balW = balP * gs.length;
+    /* the conference's top 4 by rating (not the team itself): games vs them */
+    var top = teams.filter(function(o) { return o.team_abbr !== t.team_abbr; }).slice(0, 4).map(function(o) { return o.team_abbr; });
+    var topG = gs.filter(function(g) { return top.indexOf(g.opp) >= 0; });
+    var played = gs.filter(function(g) { return g.played; }), pw = played.filter(function(g) { return g.won; }).length;
+    return { t: t, n: gs.length, h: h, a: a, expW: expW, balW: balW, edge: expW - balW, remW: remW, nRem: nRem, cell: cell,
+             topH: topG.filter(function(g) { return g.loc === "H"; }).length, topA: topG.filter(function(g) { return g.loc !== "H"; }).length,
+             rec: played.length ? pw + "-" + (played.length - pw) : "" };
+  });
+  var maxN = rows.reduce(function(m, r) { return Math.max(m, r.n); }, 0);
+  if (!maxN) { wrap.innerHTML = '<p class="pre-note">No conference schedule for ' + confDetailName + ' yet.</p>'; return; }
+  var byEdge = rows.slice().sort(function(x, y) { return x.edge - y.edge; });
+  var hardRk = {}; byEdge.forEach(function(r, i) { hardRk[r.t.team_abbr] = i + 1; });
+  var spread = byEdge[byEdge.length - 1].edge - byEdge[0].edge;
+  var sgn = function(v, dp) { var s = v.toFixed(dp == null ? 1 : dp); if (Number(s) === 0) return (0).toFixed(dp == null ? 1 : dp); return (v > 0 ? "+" : "") + s; };
+  var esc = function(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+  var tlink = function(ab) { return '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + ab + '\')" style="color:var(--accent);text-decoration:none;white-space:nowrap">' + (ppLogoImg(ab, 16) || "") + ' ' + esc(_logoMap[ab] || ab) + '</a>'; };
+
+  var h = '<div style="color:var(--text-dim);font-size:.8rem;line-height:1.55;margin-bottom:12px;max-width:1100px">'
+    + '<b>How hard is each team\u2019s ' + esc(confDetailName) + ' draw?</b> Each slate is rated by how ' + benchLbl + ' would do against it: expected wins, with every opponent at today\u2019s rating and home court worth 3 points per 100 possessions. '
+    + 'Playing the best team twice is harder than once on the road, which is harder than once at home. A team never plays itself, so a strong team\u2019s slate is a little easier by nature: <b>Balanced</b> takes that out \u2014 the same number of games spread evenly over every other team, half at home \u2014 and <b>Edge</b> = expected wins on the real slate minus on the balanced one (<span class="net-pos">+ easier</span> than a fair split, <span class="net-neg">\u2212 harder</span>). '
+    + 'Regular season only; played and remaining games. '
+    + (spread < 0.15 ? '<b>Everyone\u2019s draw is essentially the same here</b> (a full round robin, or close to it).' : 'The gap between the easiest and hardest draw here is <b>' + spread.toFixed(1) + ' wins</b> for the benchmark team.')
+    + '</div>';
+  h += '<div style="overflow-x:auto"><table class="tp-table m-compact" style="min-width:860px"><thead><tr>'
+    + '<th title="Hardest draw = 1, by Edge">Draw Rk</th><th style="text-align:left">Team</th><th title="Rating rank in the conference">Conf Rtg Rk</th><th>Conf Rec</th><th title="Conference games: home / away">G (H/A)</th>'
+    + '<th title="Expected wins for the benchmark team on this slate">Exp W</th><th title="Expected wins on a balanced slate of the same length">Balanced</th><th title="Exp W minus Balanced: + easier draw, \u2212 harder">Edge</th>'
+    + '<th title="Games vs the conference\u2019s top 4 by rating (other than the team itself): home / road">vs Top 4 (H/A)</th><th title="Remaining conference games, and the benchmark\u2019s expected wins in them">Remaining</th></tr></thead><tbody>';
+  byEdge.forEach(function(r) {
+    h += '<tr><td><b>' + hardRk[r.t.team_abbr] + '</b></td><td style="text-align:left">' + tlink(r.t.team_abbr) + '</td><td>' + rkInConf[r.t.team_abbr] + '</td><td>' + (r.rec || "\u2013") + '</td>'
+      + '<td>' + r.n + ' (' + r.h + '/' + r.a + ')</td><td>' + r.expW.toFixed(1) + '</td><td style="color:var(--text-dim)">' + r.balW.toFixed(1) + '</td>'
+      + '<td><b class="' + (r.edge > 0.05 ? "net-pos" : r.edge < -0.05 ? "net-neg" : "") + '">' + sgn(r.edge) + '</b></td>'
+      + '<td>' + (r.topH + r.topA) + ' (' + r.topH + '/' + r.topA + ')</td>'
+      + '<td>' + (r.nRem ? r.nRem + ' G \u00b7 ' + r.remW.toFixed(1) + ' W' : '\u2013') + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+
+  /* the grid: who plays whom, where; opponents left to right by rating */
+  var maxCell = 0;
+  rows.forEach(function(r) { Object.keys(r.cell).forEach(function(o) { var v = r.cell[o].reduce(function(s, g) { return s + 1 - csP(bench, net[o], g.loc, poss); }, 0); r.cell[o]._l = v; maxCell = Math.max(maxCell, v); }); });
+  h += '<h3 style="font-size:.92rem;margin:20px 0 6px">Who plays whom</h3><div style="color:var(--text-dim);font-size:.76rem;margin-bottom:6px">Rows: teams, hardest draw first. Columns: opponents, best-rated first. <b>H</b> home, <b>A</b> away, <b>2\u00d7</b> both; shaded by how many losses the benchmark team would expect from those games. A blank: they don\u2019t meet.</div>';
+  h += '<div style="overflow-x:auto"><table class="tp-table cs-grid"><thead><tr><th style="text-align:left">Team \u2193 / Opponent \u2192</th>';
+  teams.forEach(function(o) { h += '<th class="cs-col" title="' + esc(_logoMap[o.team_abbr] || o.team_displayName) + ' (' + sgn(o.net_srs || 0) + ')"><span>' + esc(o.team_abbr) + '</span></th>'; });
+  h += '</tr></thead><tbody>';
+  byEdge.forEach(function(r) {
+    h += '<tr><th style="text-align:left;white-space:nowrap">' + tlink(r.t.team_abbr) + '</th>';
+    teams.forEach(function(o) {
+      if (o.team_abbr === r.t.team_abbr) { h += '<td style="background:var(--border)"></td>'; return; }
+      var c = r.cell[o.team_abbr];
+      if (!c) { h += '<td></td>'; return; }
+      var locs = c.map(function(g) { return g.loc; }).sort().join("");
+      var lbl = c.length > 1 ? "2\u00d7" : locs === "H" ? "H" : locs === "A" ? "A" : "N";
+      var al = maxCell ? 0.04 + 0.8 * Math.pow(c._l / maxCell, 1.6) : 0;
+      h += '<td title="' + esc((_logoMap[r.t.team_abbr] || r.t.team_abbr) + " vs " + (_logoMap[o.team_abbr] || o.team_abbr) + ": " + c.map(function(g) { return (g.loc === "H" ? "home" : g.loc === "A" ? "away" : "neutral") + " " + g.date + (g.played ? (g.won ? " (W)" : " (L)") : ""); }).join(", ") + " \u00b7 expected losses " + c._l.toFixed(2)) + '" style="background:rgba(249,102,26,' + al.toFixed(2) + ');font-weight:' + (c.length > 1 ? 700 : 500) + '">' + lbl + '</td>';
+    });
+    h += '</tr>';
+  });
+  h += '</tbody></table></div>';
+  wrap.innerHTML = h;
+}
+
 function renderConfTourneyPage() {
   var el = document.getElementById("confTourneyWrap");
   if (!CONF_TOURNEYS || !CONF_TOURNEYS.conferences) {
@@ -6617,6 +6832,7 @@ var GAME_COLS = [
   { key: "expected_margin", label: "Projected Score", align: "left" },
   { key: "upset_score", label: "Upset Score", title: "Points the winner was projected to lose by (pre-game win chance)", fmt: fmtUpset, cls: function(v){return v!=null?"net-pos":"";} },
   { key: "ball_score", label: "Ball Score", fmt: function(v){return v!=null?v.toFixed(0):"\u2013";}, heat: "high" },
+  { key: "excitement", label: "Excitement", title: "Excitement index: how much the win probability swung, tip to final (a swing from 0% to 100% is 1.0; 5+ is a thriller). FUN! > Excitement Index", fmt: function(v){return v!=null?v.toFixed(1):"\u2013";}, heat: "high" },
   { key: "bubble_impact", label: "Bubble Impact", title: "How far the result moved both teams' at-large odds that day (hover: the odds, and what the game is worth today)", fmt: function(v, r){return v!=null?'<span title="'+((r&&r._bubble_tip)||"")+(r&&r.bubble_now!=null?" \u00b7 now worth "+r.bubble_now.toFixed(1)+" ("+r._bubble_now_tip+")":"")+'" style="cursor:help">'+v.toFixed(1)+'</span>':"\u2013";}, heat: "high" }
 ];
 var GAME_FUTURE_COLS = [
@@ -7243,7 +7459,7 @@ function buildGameRow(g) {
     date:g.date,game_id:g.game_id,winner_name:winName,winner_abbr:winAbbr,loser_name:loseName,loser_abbr:loseAbbr,
     score:winPts+" - "+losePts,winner_loc:winLoc,matchup_conf:matchupConf,
     expected_margin:expectedMarginStr,_expected_margin_val:expectedMargin,
-    upset_score:upsetScore,_upset_win:winChance,ball_score:ballScore,
+    upset_score:upsetScore,_upset_win:winChance,ball_score:ballScore,excitement:(gid&&EXCITE_ALL)?(EXCITE_ALL[gid]!=null?EXCITE_ALL[gid]:null):null,
     bubble_impact:realized?realized.value:null,_bubble_tip:realized?realized.tip:null,_ot:g.n_ot||0,
     bubble_now:now?now.value:null,_bubble_now_tip:now?now.tip:null
   };
@@ -7373,7 +7589,8 @@ var GAME_LIST_TABS = {
   best: { title: "Best Games", sort: "ball_score", limit: 100, unit: "games",
     note: "The season's best games so far by ball score (0-100): how good the two teams are (today's ratings, weighted toward the weaker one) times how close it finished (overtime counts fully, 20+ points not at all). Top 100.",
     keep: function(r){ return r.ball_score != null; },
-    cols: GAME_LIST_BASE.concat([{ key: "ball_score", label: "Ball Score", fmt: function(v){ return v != null ? v.toFixed(0) : "\u2013"; }, heat: "high" }]) },
+    cols: GAME_LIST_BASE.concat([{ key: "ball_score", label: "Ball Score", fmt: function(v){ return v != null ? v.toFixed(0) : "\u2013"; }, heat: "high" },
+      { key: "excitement", label: "Excitement", title: "Excitement index: how much the win probability swung, tip to final (5+ is a thriller)", fmt: function(v){ return v != null ? v.toFixed(1) : "\u2013"; }, heat: "high" }]) },
   wins: { title: "Best Wins", sort: "win_wab", limit: 100, unit: "wins",
     note: "The season's best wins by WAB (wins above bubble): how much more the win was worth than a typical bubble team would expect from the same game, by today's ratings. A road win over a top team is near +1; a home win over a weak one is near 0. Top 100.",
     keep: function(r){ return r.win_wab != null; },
@@ -7439,7 +7656,16 @@ function renderGameUpsets() {
   tbody.innerHTML=frags.join("");
 }
 
+/* excitement index by game (excitement.json, build_fun_stats.py), for the All Results column */
+var EXCITE_ALL = null, _exciteLoading = false;
+function loadExcitement() {
+  if (EXCITE_ALL || _exciteLoading) return;
+  _exciteLoading = true;
+  fetch(dataUrl("excitement.json")).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
+    .then(function(d){ EXCITE_ALL = (d && d.all) || {}; if (activePage === "gameResults") { if (gameActiveTab === "daily") renderGameDate(); else renderGameUpsets(); } });
+}
 function initGameResultsPanel() {
+  loadExcitement();
   initGameDates();
   /* tab switching */
   document.querySelectorAll(".game-tab").forEach(function(btn){
@@ -7518,6 +7744,7 @@ function loadBlogPanel() {
    NAVIGATION / PAGE SWITCHING
    ================================================================ */
 var PAGE_TITLES = {
+  confSched: "Conference Schedule Difficulty",
   welcome: "Welcome", rank: "Team Efficiency Ratings", preseason: "Preseason Projections", prePlayers: "Preseason Player Projections", quad: "Quadrant Records",
   advOff: "Advanced Offensive Stats", advDef: "Advanced Defensive Stats", bubble: "Bubble Watch",
   players: "Player Ratings (RAPM)", confRatings: "Conference Power Rankings",
@@ -7529,11 +7756,12 @@ var PAGE_TITLES = {
   tpGameLog: "Team Page — Full Game Log", tpResumeSim: "Team Page — Tournament Outlook",
   tpTrends: "Team Page — Teamsheet Trends",
   tpShots: "Team Page — Shot Charts",
+  tpAssists: "Team Page — Assist Network",
   tpLineups: "Team Page — Lineup Ratings",
   ppPage: "Player Page",
   timeoutAnalysis: "Timeout Analysis",
   bpop: "bPOP — Bubble Plays of Pressure",
-  comebacks: "Comebacks & Collapses", luck: "Luck & Close Games", runs: "Runs", whistle: "Home Whistle"
+  comebacks: "Comebacks & Collapses", luck: "Luck & Close Games", runs: "Runs", whistle: "Home Whistle", excitement: "Excitement Index", lineupLeaders: "Lineup Leaders"
 };
 var PAGE_SORT_DEFAULTS = {
   rank: { col: "net_srs", asc: false }, quad: { col: "season_wab", asc: false },
@@ -7549,6 +7777,7 @@ function switchPage(page) {
   if (page === "tpResumeSim" && Number(getSeason()) < DEFAULT_SEASON) page = "tpOverview";
   /* shot locations start in 2026-27: no Shot Charts (and no season picker there) before that */
   if (page === "tpShots" && Number(getSeason()) < 2027) page = "tpOverview";
+  if (page === "tpAssists" && Number(getSeason()) < DEFAULT_SEASON) page = "tpOverview";   /* built for the current season */
   if (activePage === page) return;
   if (typeof gtag === "function") gtag('event', 'tab_click', { event_category: 'navigation', event_label: page, page: 'rankings' });
   activePage = page;
@@ -7559,12 +7788,12 @@ function switchPage(page) {
   }
   saveState();
   /* Keep URL hash in sync so refresh restores the correct page */
-  var tp = ["tpOverview","tpRoster","tpGameLog","tpShots","tpResumeSim","tpTrends","tpLineups"];
+  var tp = ["tpOverview","tpRoster","tpGameLog","tpShots","tpResumeSim","tpTrends","tpLineups","tpAssists"];
   if (tp.indexOf(page) >= 0 && tpSelectedTeam) {
     history.replaceState(null, "", "#" + page + "&team=" + encodeURIComponent(tpSelectedTeam));
   } else if (page === "ppPage" && ppSelectedId) {
     history.replaceState(null, "", "#ppPage&player=" + encodeURIComponent(ppSelectedId));
-  } else if ((page === "confDetail" || page === "confTourney") && confDetailName) {
+  } else if ((page === "confDetail" || page === "confTourney" || page === "confSched") && confDetailName) {
     history.replaceState(null, "", "#" + page + "&conf=" + encodeURIComponent(confDetailName));
   } else if (page === "boxScore" && bsCurrentGameId) {
     history.replaceState(null, "", "#boxScore&game=" + encodeURIComponent(bsCurrentGameId));
@@ -7600,6 +7829,7 @@ function switchPage(page) {
     renderConfDetail();
   }
   else if (page === "confTourney") { document.getElementById("panelConfTourney").classList.add("active"); renderConfTourneyPage(); }
+  else if (page === "confSched") { document.getElementById("panelConfSched").classList.add("active"); renderConfSched(); }
   else if (page === "brack") { document.getElementById("panelBrack").classList.add("active"); renderBracket(); }
   else if (page === "customize") { document.getElementById("panelCustomize").classList.add("active"); renderCustomize(); }
   else if (page === "seedOdds") { document.getElementById("panelSeedOdds").classList.add("active"); renderSeedOdds(); }
@@ -7633,10 +7863,10 @@ function switchPage(page) {
   else if (page.indexOf("tp") === 0) {
     document.getElementById("panelTeamPage").classList.add("active");
     document.querySelectorAll(".tp-sub").forEach(function(el){ el.style.display = "none"; });
-    var subMap = { tpOverview:"tpSubOverview", tpRoster:"tpSubRoster", tpGameLog:"tpSubGameLog", tpResumeSim:"tpSubResumeSim", tpTrends:"tpSubTrends", tpShots:"tpSubShots", tpLineups:"tpSubLineups" };
+    var subMap = { tpOverview:"tpSubOverview", tpRoster:"tpSubRoster", tpGameLog:"tpSubGameLog", tpResumeSim:"tpSubResumeSim", tpTrends:"tpSubTrends", tpShots:"tpSubShots", tpLineups:"tpSubLineups", tpAssists:"tpSubAssists" };
     if (subMap[page]) document.getElementById(subMap[page]).style.display = "block";
     /* Tournament Outlook and Teamsheet Trends are current-season only: no season picker there */
-    document.getElementById("tpSeasonWrap").style.display = page === "tpResumeSim" || page === "tpTrends" || page === "tpShots" ? "none" : "";
+    document.getElementById("tpSeasonWrap").style.display = page === "tpResumeSim" || page === "tpTrends" || page === "tpShots" || page === "tpAssists" ? "none" : "";
     tpActiveSub = page;
     renderTeamPage();
   }
@@ -7672,6 +7902,10 @@ if (Number(getSeason()) < DEFAULT_SEASON) {
 if (Number(getSeason()) < 2027) {
   var _scNav = document.querySelector('.nav-sub-item[data-page="tpShots"]');   /* shot locations start in 2026-27 */
   if (_scNav) _scNav.style.display = "none";
+}
+if (Number(getSeason()) < DEFAULT_SEASON) {
+  var _anNav = document.querySelector('.nav-sub-item[data-page="tpAssists"]');   /* assists.json: the current season */
+  if (_anNav) _anNav.style.display = "none";
 }
 
 /* Sidebar click handlers */
@@ -8066,6 +8300,8 @@ var tpLineupData = null;
 var tpLineupMeta = null;    /* garbage time, team average (files from 2026-27 on) */
 var tpOnOffData = null;
 var tpLineupView = "lineups";
+var tpLineupSize = 5;        /* 5-, 4- or 3-man */
+var tpLineupBySize = null;   /* {5: [...], 4: [...] or null, 3: [...] or null} */
 var tpOnOffSortCol = "on_off_est", tpOnOffSortAsc = false;
 var tpLineupSortCol = "min_pct";
 var tpLineupSortAsc = false;
@@ -8139,8 +8375,9 @@ var TP_DEF_COLS = [
   { key: "_opp_pip_pct", label: "Opp Paint\n%", fmt: function(v){return v;}, narrow:true, sectionEnd:true }
 ];
 var TP_EFF_COLS = [
-  { key: "OffEff_game_adj", label: "Adj OE", fmt: function(v){return v!=null?v.toFixed(1):"\u2013";}, heatmap:"off" },
-  { key: "DefEff_game_adj", label: "Adj DE", fmt: function(v){return v!=null?v.toFixed(1):"\u2013";}, heatmap:"def" }
+  { key: "OffEff_game_adj", label: "Loc-Adj\nOE", title: "Offense: points per 100 possessions in this game, adjusted for home court only (not for the opponent) \u2014 unlike the season Adj OE / Adj DE", fmt: function(v){return v!=null?v.toFixed(1):"\u2013";}, heatmap:"off" },
+  { key: "DefEff_game_adj", label: "Loc-Adj\nDE", title: "Defense: points per 100 possessions in this game, adjusted for home court only (not for the opponent) \u2014 unlike the season Adj OE / Adj DE", fmt: function(v){return v!=null?v.toFixed(1):"\u2013";}, heatmap:"def" },
+  { key: "_game_score", label: "Game\nScore", title: "How the game rates against an average D-I team: the margin per 100 possessions (home court adjusted) plus the opponent\u2019s Total AdjE. Higher is better; compare it with the team\u2019s season Total AdjE", fmt: function(v){return v!=null?(v>=0?"+":"")+v.toFixed(1):"\u2013";}, heatmap:"net" }
 ];
 
 function tpActiveCols() {
@@ -8234,12 +8471,18 @@ function renderTeamPage() {
   else if (tpActiveSub === "tpTrends") tpRenderMetrics();
   else if (tpActiveSub === "tpShots") tpRenderShots();
   else if (tpActiveSub === "tpLineups") tpRenderLineups();
+  else if (tpActiveSub === "tpAssists") tpRenderAssists();
 }
 
 /* ---- Enrich games with derived fields ---- */
 function tpEnrichGames(games) {
   /* Compute advanced stats */
   games.forEach(function(g) {
+    /* game score: the home-court-adjusted margin per 100 plus the opponent's Total AdjE
+       (what the momentum icons use, build_site.py); none vs a non-D1 opponent */
+    var gsOpp = g.opp_team_abbr ? tpAllTeams[g.opp_team_abbr] : null;
+    g._game_score = (gsOpp && gsOpp.net_srs != null && g.OffEff_game_adj != null && g.DefEff_game_adj != null)
+      ? g.OffEff_game_adj - g.DefEff_game_adj + gsOpp.net_srs : null;
     var fgm=Math.round(g.fieldGoals_made||0), fga=Math.round(g.fieldGoals_attempted||0);
     var tpm=Math.round(g.threePointFieldGoals_made||0), tpa=Math.round(g.threePointFieldGoals_attempted||0);
     var ftm=Math.round(g.freeThrows_made||0), fta=Math.round(g.freeThrows_attempted||0);
@@ -8875,11 +9118,13 @@ function tpRenderOverview(wins, losses) {
     { label: "NC SOS Rk", val: tpTeamInfo.rank_nc_sos != null ? tpTeamInfo.rank_nc_sos : "\u2013" }
   ]);
 
+  /* each with its rank among all D-I teams (tempo: 1 = fastest; defense: 1 = fewest points allowed) */
+  var effRk = function(r) { return r != null ? ' <span class="tp-chip-rk" title="Rank among all ' + ((DATA && DATA.length) || 365) + ' D-I teams">#' + r + '</span>' : ""; };
   var effCard = cardBox("Efficiency", [
-    { label: "Adj T", val: tpTeamInfo.Tempo_srs != null ? tpTeamInfo.Tempo_srs.toFixed(1) : "\u2013" },
-    { label: "Adj OE", val: tpTeamInfo.OffEff_srs != null ? tpTeamInfo.OffEff_srs.toFixed(2) : "\u2013" },
-    { label: "Adj DE", val: tpTeamInfo.DefEff_srs != null ? tpTeamInfo.DefEff_srs.toFixed(2) : "\u2013" },
-    { label: "Total AdjE", val: tpTeamInfo.net_srs != null ? (tpTeamInfo.net_srs>=0?"+":"") + tpTeamInfo.net_srs.toFixed(2) : "\u2013" }
+    { label: "Adj T", val: tpTeamInfo.Tempo_srs != null ? tpTeamInfo.Tempo_srs.toFixed(1) + effRk(tpTeamInfo.rank_tempo) : "\u2013" },
+    { label: "Adj OE", val: tpTeamInfo.OffEff_srs != null ? tpTeamInfo.OffEff_srs.toFixed(2) + effRk(tpTeamInfo.rank_off) : "\u2013" },
+    { label: "Adj DE", val: tpTeamInfo.DefEff_srs != null ? tpTeamInfo.DefEff_srs.toFixed(2) + effRk(tpTeamInfo.rank_def) : "\u2013" },
+    { label: "Total AdjE", val: tpTeamInfo.net_srs != null ? (tpTeamInfo.net_srs>=0?"+":"") + tpTeamInfo.net_srs.toFixed(2) + effRk(tpTeamInfo.rank_net) : "\u2013" }
   ]);
 
   document.getElementById("tpSummaryCards").innerHTML = recordsCard + sosCard + effCard;
@@ -8955,8 +9200,34 @@ function tpRenderOverview(wins, losses) {
   schTbl.querySelector("tbody").innerHTML = schRows.length ? schRows.join("")
     : '<tr><td colspan="7" style="color:var(--text-dim)">No games scheduled</td></tr>';
 
-  /* Team Advanced Stats box */
+  /* Four Factors box: each factor for the offense and the defense, with its rank
+     among all D-I teams (1 = best either side: a high eFG% on offense, a low one on
+     defense, forcing the most turnovers) and the D-I average (mean of the teams) */
   var ti = tpTeamInfo;
+  var FF = [
+    ["eFG%", "adv_efg_pct", "def_efg_pct", "Effective field goal % (a three counts 1.5 makes). Defense: the opponents’ eFG% — lower is better"],
+    ["TO%", "adv_off_to_pct", "def_off_to_pct", "Turnovers per 100 possessions. Offense: lower is better; defense: turnovers forced — higher is better"],
+    ["OR%", "adv_or_pct", "def_or_pct", "Share of own missed shots rebounded. Defense: the opponents’ OR% — lower is better"],
+    ["FTR", "adv_ftr", "def_ftr", "Free throw rate: free throw attempts per 100 field goal attempts. Defense: the opponents’ — lower is better"]
+  ];
+  var nTeams = (DATA && DATA.length) || 365;
+  var ffAvg = function(k) { var v = DATA.map(function(t){ return t[k]; }).filter(function(x){ return x != null; });
+    return v.length ? v.reduce(function(a, b){ return a + b; }, 0) / v.length : null; };
+  var ffCell = function(k) {
+    var v = ti[k], r = ti["rank_" + k];
+    if (v == null) return '<td>\u2013</td>';
+    var cls = r == null ? "" : r <= Math.round(nTeams * 0.25) ? " good" : r > Math.round(nTeams * 0.75) ? " bad" : "";
+    return '<td><span class="ff-val">' + Number(v).toFixed(1) + '</span>' + (r != null ? '<span class="ff-rk' + cls + '" title="Rank among all ' + nTeams + ' D-I teams">#' + r + '</span>' : '') + '</td>';
+  };
+  var ffHTML = '<div class="pp-stats-title">Four Factors</div><table class="tp-ff-table"><thead><tr><th></th><th>Offense</th><th>Defense</th><th>D-I Avg</th></tr></thead><tbody>';
+  FF.forEach(function(f) {
+    var avg = ffAvg(f[1]);
+    ffHTML += '<tr><td title="' + f[3] + '">' + f[0] + '</td>' + ffCell(f[1]) + ffCell(f[2]) + '<td class="ff-avg">' + (avg != null ? avg.toFixed(1) : '\u2013') + '</td></tr>';
+  });
+  ffHTML += '</tbody></table>';
+  document.getElementById("tpFourFactorsBox").innerHTML = ffHTML;
+
+  /* Team Advanced Stats box */
   function tpStatPct(v) { return v != null ? Number(v).toFixed(1) + '%' : '\u2013'; }
   var advHTML = '<div class="pp-stats-title">Advanced Stats</div>';
   advHTML += '<div class="pp-stats-table">';
@@ -8993,6 +9264,170 @@ function tpRenderOverview(wins, losses) {
 
   /* Render charts (delayed for DOM layout) */
   setTimeout(function(){ tpDrawTeamTrends(); tpRenderAdjEChart(); }, 50);
+}
+
+/* ---- Assist Network ----
+   assists.json (build_assist_networks.py): each made field goal's shooter and passer.
+   Network: the team's main players around a circle, sized by involvement (makes +
+   assists); each arrow runs passer -> shooter, as thick as the assists. Hover (or tap)
+   a player: orange arrows are that player's assists, blue the ones the player finished. */
+var TP_AN = { data: null, loading: false, view: "net", focus: null, team: null };
+function anLast(n) { var p = String(n || "").replace(/ (Jr\.?|Sr\.?|II|III|IV)$/i, "").split(" "); return p.length > 1 ? p.slice(1).join(" ") : p[0]; }
+/* a player's role: assists / (assists + makes), 0 = pure finisher (blue) .. 0.6+ = playmaker (orange) */
+function anRoleColor(x) {
+  var u = Math.max(0, Math.min(1, x / 0.6));
+  var a = [37, 99, 235], m = [148, 163, 184], b = [249, 102, 26];
+  var c = u < 0.5 ? a.map(function(v, i) { return Math.round(v + (m[i] - v) * u * 2); }) : m.map(function(v, i) { return Math.round(v + (b[i] - v) * (u - 0.5) * 2); });
+  return "rgb(" + c.join(",") + ")";
+}
+function anEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+function anMix(l) {   /* link: [passer, shooter, n, pts, rim, jumper, three] */
+  var parts = [];
+  if (l[4]) parts.push(l[4] + " rim"); if (l[5]) parts.push(l[5] + " mid"); if (l[6]) parts.push(l[6] + " 3PT");
+  return parts.join(" · ");
+}
+function tpRenderAssists() {
+  var team = tpSelectedTeam; if (!team) return;
+  document.querySelectorAll("#tpSubAssists [data-an-view]").forEach(function(b) {
+    b.classList.toggle("active", b.getAttribute("data-an-view") === TP_AN.view);
+    b.onclick = function() { TP_AN.view = b.getAttribute("data-an-view"); tpRenderAssists(); };
+  });
+  if (!TP_AN.data) {
+    document.getElementById("tpAnChart").innerHTML = '<div class="sc-msg">Loading assist network…</div>';
+    if (!TP_AN.loading) {
+      TP_AN.loading = true;
+      fetch(dataUrl("assists.json")).then(function(r) { return r.ok ? r.json() : { teams: {} }; })
+        .catch(function() { return { teams: {} }; })
+        .then(function(d) { TP_AN.data = d; if (tpActiveSub === "tpAssists") tpRenderAssists(); });
+    }
+    return;
+  }
+  if (TP_AN.team !== team) { TP_AN.team = team; TP_AN.focus = null; }
+  var T = TP_AN.data.teams[team];
+  var chart = document.getElementById("tpAnChart"), side = document.getElementById("tpAnSide");
+  var ptbl = document.getElementById("tpAnPlayers");
+  if (!T || !T.fgm) {
+    chart.innerHTML = '<div class="sc-msg">No play-by-play assist data for this team yet.</div>';
+    side.innerHTML = ""; ptbl.querySelector("thead").innerHTML = ""; ptbl.querySelector("tbody").innerHTML = "";
+    document.getElementById("tpAnSummary").textContent = "";
+    return;
+  }
+  /* the team's assisted share and its rank */
+  var shares = Object.keys(TP_AN.data.teams).map(function(k) { var x = TP_AN.data.teams[k]; return x.fgm ? x.ast_fgm / x.fgm : null; }).filter(function(v) { return v != null; });
+  var share = T.ast_fgm / T.fgm, rk = 1 + shares.filter(function(v) { return v > share; }).length;
+  document.getElementById("tpAnSummary").innerHTML = '<b style="color:var(--text)">' + (100 * share).toFixed(1) + '%</b> of made field goals assisted'
+    + (shares.length > 50 ? ' (#' + rk + ' of ' + shares.length + ')' : '') + ' · ' + T.ast_fgm + ' assists in ' + (T.pbp_games || T.games) + ' games';
+
+  var byId = {}; T.players.forEach(function(p) { byId[p.id] = p; });
+  var links = T.links;
+  /* top connections */
+  var sh = '<h4>Top Connections</h4>';
+  links.slice(0, 10).forEach(function(l) {
+    sh += '<div class="an-link-row"><span class="an-n">' + l[2] + '</span><span class="an-who">' + anEsc(byId[l[0]] ? byId[l[0]].name : l[0]) + ' <span style="color:var(--text-dim)">→</span> ' + anEsc(byId[l[1]] ? byId[l[1]].name : l[1])
+      + '</span><span class="an-mix" title="' + l[3] + ' points">' + anMix(l) + '</span></div>';
+  });
+  side.innerHTML = sh;
+
+  /* players in the chart: the most involved, up to 10 */
+  var inv = function(p) { return p.fgm + p.ast; };
+  var nodes = T.players.filter(function(p) { return inv(p) >= 5; }).slice(0, 10);
+  var inChart = {}; nodes.forEach(function(p) { inChart[p.id] = true; });
+
+  if (TP_AN.view === "grid") {
+    var gp = nodes.slice();
+    var cell = {}; links.forEach(function(l) { cell[l[0] + "|" + l[1]] = l; });
+    var mx = links.reduce(function(m, l) { return Math.max(m, l[2]); }, 1);
+    var h = '<div style="overflow-x:auto"><table class="tp-table an-grid"><thead><tr><th class="an-row-h" style="vertical-align:bottom">Passer ↓ · Shooter →</th>';
+    gp.forEach(function(p) { h += '<th class="an-col-h"><span>' + anEsc(anLast(p.name)) + '</span></th>'; });
+    h += '<th class="an-col-h"><span>Total</span></th></tr></thead><tbody>';
+    gp.forEach(function(a) {
+      h += '<tr><th class="an-row-h">' + anEsc(a.name) + '</th>';
+      gp.forEach(function(b) {
+        var l = cell[a.id + "|" + b.id];
+        if (a.id === b.id) { h += '<td style="background:var(--border)"></td>'; return; }
+        var n = l ? l[2] : 0, al = n ? (0.12 + 0.75 * n / mx) : 0;
+        h += '<td title="' + (l ? anEsc(a.name + " → " + b.name + ": " + n + " assists, " + l[3] + " pts (" + anMix(l) + ")") : "") + '" style="' + (n ? 'background:rgba(249,102,26,' + al.toFixed(2) + ');font-weight:' + (n / mx > .5 ? 700 : 500) : 'color:var(--text-dim)') + '">' + (n || "·") + '</td>';
+      });
+      h += '<td style="font-weight:700">' + a.ast + '</td></tr>';
+    });
+    h += '<tr><th class="an-row-h">Assisted makes</th>';
+    gp.forEach(function(b) { h += '<td style="font-weight:700">' + b.ast_fgm + '</td>'; });
+    h += '<td></td></tr></tbody></table></div>';
+    chart.innerHTML = h;
+  } else {
+    var W = 640, H = 560, cx = W / 2, cy = H / 2 + 4, R = 196;
+    var n = nodes.length, pos = {};
+    var maxInv = nodes.reduce(function(m, p) { return Math.max(m, inv(p)); }, 1);
+    nodes.forEach(function(p, i) {
+      var ang = -Math.PI / 2 + 2 * Math.PI * i / n;
+      pos[p.id] = { x: cx + R * Math.cos(ang), y: cy + R * Math.sin(ang), a: ang, r: 9 + 17 * Math.sqrt(inv(p) / maxInv) };
+    });
+    var shown = links.filter(function(l) { return inChart[l[0]] && inChart[l[1]] && l[2] >= 2; });
+    var mxL = shown.reduce(function(m, l) { return Math.max(m, l[2]); }, 1);
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="inherit">'
+      + '<defs><marker id="anArr" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>';
+    /* edges: a bend to one side, so A->B and B->A are two separate curves */
+    shown.slice().sort(function(a, b) { return a[2] - b[2]; }).forEach(function(l) {
+      var s = pos[l[0]], e = pos[l[1]];
+      var dx = e.x - s.x, dy = e.y - s.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      var ux = dx / d, uy = dy / d;
+      var sx = s.x + ux * (s.r + 2), sy = s.y + uy * (s.r + 2), ex = e.x - ux * (e.r + 5), ey = e.y - uy * (e.r + 5);
+      var bend = 0.18 * d;
+      var mx2 = (sx + ex) / 2 - uy * bend, my2 = (sy + ey) / 2 + ux * bend;
+      var w = 1 + 7 * l[2] / mxL, op = 0.25 + 0.6 * l[2] / mxL;
+      svg += '<path class="an-edge" data-f="' + l[0] + '" data-t="' + l[1] + '" d="M' + sx.toFixed(1) + ',' + sy.toFixed(1) + ' Q' + mx2.toFixed(1) + ',' + my2.toFixed(1) + ' ' + ex.toFixed(1) + ',' + ey.toFixed(1)
+        + '" fill="none" stroke="var(--text-dim)" stroke-width="' + w.toFixed(1) + '" stroke-opacity="' + op.toFixed(2) + '" stroke-linecap="round" marker-end="url(#anArr)"><title>'
+        + anEsc((byId[l[0]] || {}).name + " → " + (byId[l[1]] || {}).name + ": " + l[2] + " assists, " + l[3] + " pts (" + anMix(l) + ")") + '</title></path>';
+    });
+    nodes.forEach(function(p) {
+      var q = pos[p.id], lx = cx + (R + q.r + 14) * Math.cos(q.a), ly = cy + (R + q.r + 14) * Math.sin(q.a);
+      var anchor = Math.abs(Math.cos(q.a)) < 0.25 ? "middle" : Math.cos(q.a) > 0 ? "start" : "end";
+      var dyTxt = Math.sin(q.a) < -0.8 ? -6 : Math.sin(q.a) > 0.8 ? 12 : 3;
+      svg += '<g class="an-node" data-id="' + p.id + '"><circle cx="' + q.x.toFixed(1) + '" cy="' + q.y.toFixed(1) + '" r="' + q.r.toFixed(1) + '" fill="' + anRoleColor(p.ast / Math.max(1, p.ast + p.fgm)) + '" stroke="var(--surface)" stroke-width="2"/>'
+        + '<text x="' + lx.toFixed(1) + '" y="' + (ly + dyTxt).toFixed(1) + '" text-anchor="' + anchor + '" font-size="13" font-weight="700" fill="var(--text)">' + anEsc(anLast(p.name)) + '</text>'
+        + '<text x="' + lx.toFixed(1) + '" y="' + (ly + dyTxt + 14).toFixed(1) + '" text-anchor="' + anchor + '" font-size="10.5" fill="var(--text-dim)">' + p.ast + ' ast · ' + p.fgm + ' fgm</text>'
+        + '<title>' + anEsc(p.name + ": " + p.ast + " assists, " + p.fgm + " made FG (" + p.ast_fgm + " assisted)") + '</title></g>';
+    });
+    /* legend: node color = role */
+    svg += '<defs><linearGradient id="anRole" x1="0" x2="1"><stop offset="0" stop-color="' + anRoleColor(0) + '"/><stop offset="0.5" stop-color="' + anRoleColor(0.3) + '"/><stop offset="1" stop-color="' + anRoleColor(0.6) + '"/></linearGradient></defs>'
+      + '<rect x="12" y="' + (H - 30) + '" width="110" height="8" rx="4" fill="url(#anRole)"/>'
+      + '<text x="12" y="' + (H - 8) + '" font-size="10.5" fill="var(--text-dim)">Finisher</text><text x="122" y="' + (H - 8) + '" font-size="10.5" text-anchor="end" fill="var(--text-dim)">Playmaker</text>'
+      + '<text x="' + (W - 12) + '" y="' + (H - 22) + '" font-size="10.5" text-anchor="end" fill="var(--text-dim)">arrow: passer → shooter · size: makes + assists</text>'
+      + '<text x="' + (W - 12) + '" y="' + (H - 8) + '" font-size="10.5" text-anchor="end" fill="var(--text-dim)">hover or tap a player</text></svg>';
+    chart.innerHTML = svg;
+    var focus = function(id) {
+      TP_AN.focus = id;
+      chart.querySelectorAll(".an-edge").forEach(function(e) {
+        var f = e.getAttribute("data-f"), t2 = e.getAttribute("data-t");
+        if (!id) { e.style.opacity = ""; e.style.stroke = ""; e.style.strokeOpacity = ""; return; }
+        if (f === id) { e.style.opacity = "1"; e.style.stroke = "#f9661a"; e.style.strokeOpacity = "0.95"; }
+        else if (t2 === id) { e.style.opacity = "1"; e.style.stroke = "#2563eb"; e.style.strokeOpacity = "0.85"; }
+        else { e.style.opacity = "0.06"; e.style.stroke = ""; e.style.strokeOpacity = ""; }
+      });
+      chart.querySelectorAll(".an-node").forEach(function(g) { g.style.opacity = !id || g.getAttribute("data-id") === id ? "1" : "0.45"; });
+    };
+    chart.querySelectorAll(".an-node").forEach(function(g) {
+      g.addEventListener("mouseenter", function() { focus(g.getAttribute("data-id")); });
+      g.addEventListener("click", function() { var id = g.getAttribute("data-id"); focus(TP_AN.focus === id ? null : id); });
+    });
+    chart.querySelector("svg").addEventListener("mouseleave", function() { focus(null); });
+  }
+
+  /* player table */
+  var feed = {}, target = {};
+  links.forEach(function(l) {
+    if (!target[l[0]] || l[2] > target[l[0]][2]) target[l[0]] = l;
+    if (!feed[l[1]] || l[2] > feed[l[1]][2]) feed[l[1]] = l;
+  });
+  var nm = function(id) { return byId[id] ? anEsc(byId[id].name) : "–"; };
+  ptbl.querySelector("thead").innerHTML = '<tr><th style="text-align:left">Player</th><th>FGM</th><th title="Share of the player&rsquo;s made field goals a teammate assisted">Assisted %</th><th title="Made field goals nobody assisted">Self-Created</th><th>AST</th><th title="Points scored off the player&rsquo;s assists">Pts Created</th><th style="text-align:left">Top Target</th><th style="text-align:left">Top Feeder</th></tr>';
+  ptbl.querySelector("tbody").innerHTML = T.players.filter(function(p) { return inv(p) >= 3; }).map(function(p) {
+    var tg = target[p.id], fd = feed[p.id];
+    return '<tr><td style="text-align:left"><a href="#" onclick="ppNavigateToPlayer(\'' + p.id + '\');return false;" style="color:var(--accent);text-decoration:none">' + anEsc(p.name) + '</a></td>'
+      + '<td>' + p.fgm + '</td><td>' + (p.fgm ? (100 * p.ast_fgm / p.fgm).toFixed(0) + '%' : '–') + '</td><td>' + p.unast_fgm + '</td><td>' + p.ast + '</td><td>' + p.pts_created + '</td>'
+      + '<td style="text-align:left">' + (tg ? nm(tg[1]) + ' <span style="color:var(--text-dim)">(' + tg[2] + ')</span>' : '–') + '</td>'
+      + '<td style="text-align:left">' + (fd ? nm(fd[0]) + ' <span style="color:var(--text-dim)">(' + fd[2] + ')</span>' : '–') + '</td></tr>';
+  }).join("");
 }
 
 /* ---- Roster ---- */
@@ -9179,8 +9614,8 @@ function tpRenderGameLog() {
   }
   document.getElementById("tpSplitsWrap").innerHTML =
     '<h3 style="font-size:.92rem;margin-bottom:6px;">Home / Away / Neutral Splits</h3><div style="overflow-x:auto"><table class="tp-splits-table"><thead><tr>'
-    +'<th>Location</th><th>Record</th><th>PPG</th><th>Opp PPG</th><th>Margin</th><th>Avg AdjE</th>'
-    +'<th>eFG%</th><th>3PT%</th><th>FTR</th><th>OR%</th><th>DR%</th><th>Off TO%</th><th>Def TO%</th><th>AST Rate</th><th>Adj OE</th><th>Adj DE</th>'
+    +'<th>Location</th><th>Record</th><th>PPG</th><th>Opp PPG</th><th>Margin</th><th title="Average margin per 100 possessions, adjusted for home court only (not for the opponent)">Loc-Adj NetE</th>'
+    +'<th>eFG%</th><th>3PT%</th><th>FTR</th><th>OR%</th><th>DR%</th><th>Off TO%</th><th>Def TO%</th><th>AST Rate</th><th title="Adjusted for home court only (not for the opponent)">Loc-Adj OE</th><th title="Adjusted for home court only (not for the opponent)">Loc-Adj DE</th>'
     +'</tr></thead><tbody>'+splitRow("\ud83c\udfe0 Home",splits.home)+splitRow("\u2708\ufe0f Away",splits.away)+splitRow("\ud83d\udccd Neutral",splits.neutral)+'</tbody></table></div>';
 
   /* Game log table */
@@ -9205,7 +9640,7 @@ function tpRenderGameLog() {
   }
   var headerRow = document.createElement("tr");
   COLS.forEach(function(c) {
-    var th = document.createElement("th"); th.innerHTML = c.label.replace(/\n/g,"<br>"); th.style.textAlign = c.align||"center";
+    var th = document.createElement("th"); th.innerHTML = c.label.replace(/\n/g,"<br>"); th.style.textAlign = c.align||"center"; if (c.title) th.title = c.title;
     if (c.narrow) th.classList.add("narrow-col");
     if (c.sectionStart) th.classList.add("section-start");
     if (c.sectionEnd) th.classList.add("section-end");
@@ -9217,6 +9652,8 @@ function tpRenderGameLog() {
   /* Heatmap bounds */
   var allOE = tpGames.map(function(g){return g.OffEff_game_adj;}).filter(function(v){return v!=null;});
   var allDE = tpGames.map(function(g){return g.DefEff_game_adj;}).filter(function(v){return v!=null;});
+  var allGS = tpGames.map(function(g){return g._game_score;}).filter(function(v){return v!=null;});
+  var gsMin=Math.min.apply(null,allGS), gsMax=Math.max.apply(null,allGS);
   var oeMin=Math.min.apply(null,allOE), oeMax=Math.max.apply(null,allOE);
   var deMin=Math.min.apply(null,allDE), deMax=Math.max.apply(null,allDE);
 
@@ -9242,6 +9679,7 @@ function tpRenderGameLog() {
         display = '<a href="javascript:void(0)" onclick="goToBoxScore(\''+g.game_id+'\')" style="text-decoration:none">'+display+'</a>';
       }
       if (c.heatmap==="off") { var bg=heatColor(v,oeMin,oeMax,false); if(bg) style+="background:"+bg+";"; cls+=" heatmap"; }
+      else if (c.heatmap==="net") { var bg=heatColor(v,gsMin,gsMax,false); if(bg) style+="background:"+bg+";"; cls+=" heatmap"; }
       else if (c.heatmap==="def") { var bg=heatColor(v,deMin,deMax,true); if(bg) style+="background:"+bg+";"; cls+=" heatmap"; }
       return '<td style="'+style+'" class="'+cls.trim()+'">'+display+'</td>';
     }).join("");
@@ -10765,7 +11203,10 @@ function tpRenderAdjEChart() {
     if(oe==null||de==null) return null;
     var actualAdjE=oe-de;
     var opp=tpAllTeams[g.opp_team_abbr];
-    var oppNetSrs=opp?opp.net_srs||0:0;
+    /* a non-D1 opponent has no rating: no expectation to compare with (treating it as
+       an average D1 team made a 50-point win over a D2 school a huge "beat expected" bar) */
+    if(!opp||opp.net_srs==null) return null;
+    var oppNetSrs=opp.net_srs;
     /* OffEff_game_adj / DefEff_game_adj already have the home edge taken out, so
        the expectation is the neutral-court one (adding it again double-counted it:
        home games read ~3 pts worse than they were, road games ~3 better) */
@@ -11585,6 +12026,10 @@ function tpRenderLineups() {
     .then(function(data) {
       /* from 2026-27: {meta, lineups, onoff}; earlier seasons: the lineup list */
       tpLineupData = Array.isArray(data) ? data : (data.lineups || []);
+      tpLineupBySize = { 5: tpLineupData,
+        4: Array.isArray(data) ? null : (data.lineups4 || null),
+        3: Array.isArray(data) ? null : (data.lineups3 || null),
+        2: Array.isArray(data) ? null : (data.lineups2 || null) };
       tpLineupMeta = Array.isArray(data) ? null : (data.meta || null);
       tpOnOffData = Array.isArray(data) ? null : (data.onoff || null);
       tpLineupTeamLoaded = team;
@@ -11635,6 +12080,11 @@ function tpRenderLineupView() {
   document.getElementById("tpLuViewOnOff").classList.toggle("active", onoff);
   document.getElementById("tpLineupTableWrap").style.display = onoff ? "none" : "";
   document.getElementById("tpOnOffWrap").style.display = onoff ? "" : "none";
+  document.getElementById("tpLuSizeGroup").style.display = onoff ? "none" : "";
+  document.querySelectorAll("#tpLuSizeGroup [data-lu-size]").forEach(function(b) {
+    b.classList.toggle("active", Number(b.getAttribute("data-lu-size")) === tpLineupSize);
+  });
+  if (tpLineupBySize) tpLineupData = tpLineupBySize[tpLineupSize];
   var m = tpLineupMeta, note = document.getElementById("tpLineupNote");
   if (!m) {
     note.innerHTML = tpLineupData && tpLineupData.length
@@ -11644,7 +12094,8 @@ function tpRenderLineupView() {
       + (m.gt_min_pct ? ": " + m.gt_min_pct.toFixed(1) + "% of this team\u2019s minutes." : ".");
     note.innerHTML = gt + " " + (onoff
       ? "<b>On&minus;Off</b>: the team\u2019s AdjEM with the player on the floor minus with the player off it. <b>&plusmn;</b> is one standard error, and <b>Est.</b> pulls On&minus;Off toward zero by how few possessions it rests on \u2014 big raw gaps over small samples are mostly noise."
-      : "<b>&plusmn;</b> is one standard error (\u00b128 at 30 possessions). <b>Est.</b> pulls each lineup toward the team average (" + (m.team_adj_net >= 0 ? "+" : "") + m.team_adj_net.toFixed(1) + ") by how few possessions it has: the best guess of how good the lineup really is.");
+      : (tpLineupSize === 2 ? "Every pair that shared the floor for 20+ possessions, whoever else was out there (one pair is part of many lineups). " : tpLineupSize < 5 ? "Every " + tpLineupSize + "-man group that shared the floor for 20+ possessions, whoever else was out there (one group is part of many 5-man lineups). " : "")
+        + "<b>&plusmn;</b> is one standard error (\u00b128 at 30 possessions). <b>Est.</b> pulls each " + (tpLineupSize < 5 ? "group" : "lineup") + " toward the team average (" + (m.team_adj_net >= 0 ? "+" : "") + m.team_adj_net.toFixed(1) + ") by how few possessions it has: the best guess of how good " + (tpLineupSize < 5 ? "the group" : "the lineup") + " really is.");
   }
   if (onoff) tpRenderOnOffTable(); else tpRenderLineupTable();
 }
@@ -11705,11 +12156,20 @@ function tpAttachLineupFilter() {
   inp.addEventListener("input", function() { tpRenderLineupView(); });
   document.getElementById("tpLuViewLineups").addEventListener("click", function() { tpLineupView = "lineups"; tpRenderLineupView(); });
   document.getElementById("tpLuViewOnOff").addEventListener("click", function() { tpLineupView = "onoff"; tpRenderLineupView(); });
+  document.querySelectorAll("#tpLuSizeGroup [data-lu-size]").forEach(function(b) {
+    b.addEventListener("click", function() { tpLineupSize = Number(b.getAttribute("data-lu-size")); tpRenderLineupView(); });
+  });
 }
 
 function tpRenderLineupTable() {
   var data = tpLineupData;
-  if (!data) return;
+  if (!data) {
+    if (tpLineupBySize && tpLineupSize < 5) {
+      document.getElementById("tpLineupBody").innerHTML = '<tr><td colspan="12" style="text-align:center;padding:30px;color:var(--text-muted);">' + (tpLineupSize === 2 ? "Duos start" : "3- and 4-man groups start") + ' in 2026-27.</td></tr>';
+      document.getElementById("tpLineupCount").textContent = "";
+    }
+    return;
+  }
 
   var minPoss = parseFloat(document.getElementById("tpLineupMinPoss").value) || 0;
   var filtered = data.filter(function(lu) { return lu.poss >= minPoss; });
@@ -11738,7 +12198,7 @@ function tpRenderLineupTable() {
   });
 
   /* Count label */
-  document.getElementById("tpLineupCount").textContent = data.length ? filtered.length + " of " + data.length + " lineups" : "";
+  document.getElementById("tpLineupCount").textContent = data.length ? filtered.length + " of " + data.length + (tpLineupSize < 5 ? " groups" : " lineups") : "";
 
   /* Build rows */
   var tbody = document.getElementById("tpLineupBody");
@@ -14550,6 +15010,71 @@ var FUN_PAGES = {
                { k: "big_against", label: "Biggest Allowed", asc: true, h: function(r) { return r.big_against || "–"; } }] }
     ]
   },
+  lineupLeaders: {
+    file: "lineup_leaders.json", panel: "panelLineupLeaders", el: "funLineupLeaders",
+    valid: function(d) { return d.groups; },
+    missing: "Lineup leaders start in 2026-27.",
+    intro: function(d) {
+      var m = d.meta.min_poss;
+      return "<b>Lineup Leaders.</b> The best duos, 3-, 4- and 5-man groups in the country, from every team's lineup ratings: points scored and allowed per 100 possessions together, adjusted for the opponents, garbage time left out, D1 games only. "
+        + "Sorted by <b>Adj Net</b>; raise <b>Min Poss</b> to cut the noise (<b>±</b> is one standard error: about ±8 at 300 possessions, ±16 at 75). "
+        + "<b>Est.</b> pulls each group toward its own team's rating by sample size: the best guess of its true level, though with few possessions it mostly reflects how good the team is. "
+        + "Lists each team's " + d.meta.per_team + " most-used groups of each size (at least " + m[2] + " possessions for duos, " + m[3] + " for 3-man, " + m[4] + " for 4-man, " + m[5] + " for 5-man). Click a team for its full lineup page.";
+    },
+    tabs: [2, 3, 4, 5].map(function(k) {
+      return { key: "s" + k, label: k === 2 ? "Duos" : k + "-man", unit: k === 2 ? "duos" : "groups", sort: ["adj_net", false],
+        minPoss: { 2: 150, 3: 120, 4: 100, 5: 75 }[k], searchKeys: ["team"], searchText: ["players"], confKeys: ["team"],
+        rows: function(d) {
+          var key = "_rows" + k;
+          if (!d[key]) d[key] = (d.groups[String(k)] || []).map(function(a) {
+            return { team: a[0], players: a[1].split("|").join(", "), poss: a[2], adj_off: a[3], adj_def: a[4], adj_net: a[5], se: a[6], adj_net_est: a[7], min_pct: a[8],
+                     team_net: (funTeamMap()[a[0]] || {}).net_srs };
+          });
+          return d[key];
+        },
+        cols: [{ k: "team", label: "Team", left: true, v: function(r) { return funName(r.team); },
+                 h: function(r) { return '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + r.team + '\',\'tpLineups\')" style="color:var(--accent);text-decoration:none;white-space:nowrap">' + ppLogoImg(r.team, 18) + ' ' + funEsc(funName(r.team)) + '</a>'; } },
+               { k: "players", label: "Players", left: true, sortable: false, h: function(r) { return '<span style="font-size:.8rem">' + funEsc(r.players) + '</span>'; } },
+               funIntCol("poss", "Poss", "Possessions together (garbage time out)"),
+               { k: "min_pct", label: "Min%", title: "Share of the team's minutes", h: function(r) { return r.min_pct.toFixed(0) + "%"; } },
+               funNumCol("adj_off", "Adj O", 1, "Points scored per 100 possessions, adjusted for the opponents"),
+               { k: "adj_def", label: "Adj D", asc: true, title: "Points allowed per 100 possessions, adjusted for the opponents", h: function(r) { return funNum(r.adj_def, 1); } },
+               funSignedCol("adj_net", "Adj Net", 1, "Adj O minus Adj D", true), funPmCol("se"),
+               funSignedCol("adj_net_est", "Est.", 1, "Adj Net pulled toward the team's rating by sample size: the best guess of the group's true level"),
+               funSignedCol("team_net", "Team AdjE", 1, "The team's overall rating, for context")] };
+    })
+  },
+  excitement: {
+    file: "excitement.json", panel: "panelExcitement", el: "funExcitement",
+    valid: function(d) { return d.games; },
+    missing: "The excitement index starts in 2026-27.",
+    intro: function(d) {
+      var m = d.meta;
+      return "<b>Excitement Index.</b> How much the game swung: the total movement in the win probability from tip to final, in whole games' worth (a swing from 0% to 100% is 1.0). "
+        + "Lead changes, a late comeback and overtime all pile it up, and late swings count more on their own because a basket moves the odds further with less time left. A wire-to-wire blowout is near 0; the typical game is " + funNum(m.median) + "; "
+        + "a <b>thriller</b> is " + funNum(m.thriller, 0) + "+ (" + m.thrillers + " of " + m.games + " games so far). "
+        + "It measures drama, not quality: pair it with the Ball Score on All Results for great games between good teams. D1 games only.";
+    },
+    tabs: [
+      { key: "games", label: "Most Exciting Games", unit: "games", rows: function(d) { return d.games; }, sort: ["ei", false],
+        searchKeys: ["home", "away"], confKeys: ["home", "away"],
+        cols: [funTeamCol("away", "Away"), funTeamCol("home", "Home"),
+               { k: "date", label: "Date", h: function(r) { return funGame(r.game_id, funDate(r.date)); } },
+               { k: "score", label: "Final", sortable: false, h: function(r) { return funGame(r.game_id, r.away_score + "-" + r.home_score + (r.n_ot ? " (" + (r.n_ot > 1 ? r.n_ot : "") + "OT)" : "")); } },
+               { k: "ei", label: "Excitement", title: "Total win-probability movement, in whole games' worth", h: function(r) { return '<b>' + r.ei.toFixed(1) + '</b>'; } },
+               funNumCol("late", "Late", 1, "The part in the last 5 minutes and overtime"),
+               funIntCol("lead_changes", "Lead Changes"), funIntCol("ties", "Ties"),
+               { k: "winner_low", label: "Winner's Low", asc: true, title: "The lowest win probability the winner fell to", h: function(r) { return (r.winner_low < 0.1 ? "&lt;0.1" : r.winner_low.toFixed(1)) + "%"; } }] },
+      { key: "teams", label: "Teams", unit: "teams", rows: function(d) { return d.teams; }, sort: ["avg_ei", false], searchKeys: ["team", "best_opp"], confKeys: ["team"],
+        cols: [funTeamCol("team"), funIntCol("games", "G"),
+               { k: "avg_ei", label: "Avg Excitement", title: "The average excitement index of the team's games: who plays the most stressful games", h: function(r) { return '<b>' + r.avg_ei.toFixed(2) + '</b>'; } },
+               funIntCol("thrillers", "Thrillers", "Games with an excitement index of 5+"),
+               { k: "thriller_w", label: "Thriller Record", v: function(r) { return r.thriller_w - r.thriller_l; }, h: function(r) { return r.thrillers ? funRec(r.thriller_w, r.thriller_l) : "–"; } },
+               { k: "best_ei", label: "Most Exciting Game", title: "The team's most exciting game", h: function(r) {
+                   return '<span style="white-space:nowrap">' + r.best_ei.toFixed(1) + ' · <span class="' + (r.best_won ? "net-pos" : "net-neg") + '">' + (r.best_won ? "W" : "L") + '</span> '
+                     + funGame(r.best_game, r.best_score) + ' vs ' + funEsc(funName(r.best_opp)) + '</span>'; } }] }
+    ]
+  },
   whistle: {
     file: "whistle.json", panel: "panelWhistle", el: "funWhistle",
     valid: function(d) { return d.teams; },
@@ -14613,9 +15138,14 @@ function renderFunPage(page) {
   }
   h += '<input type="text" class="fun-search" placeholder="Search…" value="' + funEsc(st.search) + '" style="' + ctl + 'width:200px;">';
   if (tab.confKeys) {
-    h += '<select class="fun-conf" style="' + ctl + '"><option value="">All Conferences</option>' + Object.keys(confs).sort().map(function(c) {
+    h += '<select class="fun-conf" style="' + ctl + '"><option value="">All Conferences</option><option value="P6"' + (st.conf === "P6" ? ' selected' : '') + '>Power 6</option>' + Object.keys(confs).sort().map(function(c) {
       return '<option value="' + funEsc(c) + '"' + (c === st.conf ? ' selected' : '') + '>' + funEsc(c) + '</option>';
     }).join("") + '</select>';
+  }
+  if (tab.minPoss != null) {
+    st.minPoss = st.minPoss || {};
+    if (st.minPoss[tab.key] == null) st.minPoss[tab.key] = tab.minPoss;
+    h += '<label style="font-size:.8rem;color:var(--text-dim)">Min Poss <input type="number" class="fun-minposs" min="0" step="10" value="' + st.minPoss[tab.key] + '" style="' + ctl + 'width:80px;padding:6px 8px;"></label>';
   }
   h += '<span class="row-count fun-count"></span></div>'
     + '<div style="overflow-x:auto"><table class="fun-table m-compact"><thead></thead><tbody></tbody></table></div></div>';
@@ -14625,6 +15155,8 @@ function renderFunPage(page) {
   s.oninput = function() { st.search = s.value; funRenderTable(page); };
   var c = el.querySelector(".fun-conf");
   if (c) c.onchange = function() { st.conf = c.value; funRenderTable(page); };
+  var mp = el.querySelector(".fun-minposs");
+  if (mp) mp.oninput = function() { st.minPoss[tab.key] = parseFloat(mp.value) || 0; funRenderTable(page); };
   funRenderTable(page);
 }
 
@@ -14635,7 +15167,8 @@ function funRenderTable(page) {
   var q = (st.search || "").toLowerCase();
   var all = tab.rows(d) || [];
   var rows = all.filter(function(r) {
-    if (st.conf && tab.confKeys && !tab.confKeys.some(function(k) { return funConf(r[k]) === st.conf; })) return false;
+    if (st.conf && tab.confKeys && !tab.confKeys.some(function(k) { return sheetsConfMatch(funConf(r[k]), st.conf); })) return false;
+    if (tab.minPoss != null && st.minPoss && r.poss < (st.minPoss[tab.key] || 0)) return false;
     if (!q) return true;
     var txt = (tab.searchKeys || []).map(function(k) { return r[k] ? r[k] + " " + funName(r[k]) : ""; }).join(" ")
       + " " + (tab.searchText || []).map(function(k) { return r[k] || ""; }).join(" ");
@@ -14712,17 +15245,17 @@ if (_ppTrendsSel) _ppTrendsSel.addEventListener("change", function() { ppDrawTre
   }
   var teamPages = ["rank","advOff","advDef"];
   var brackPages = ["sheets","quad","compare","brack","customize","bubble","seedOdds","confBids","seedHistory"];
-  var tpPages = ["tpOverview","tpRoster","tpGameLog","tpShots","tpResumeSim","tpTrends","tpLineups"];
-  var ppPages = ["players","ppPage","prePlayers"];
+  var tpPages = ["tpOverview","tpRoster","tpGameLog","tpShots","tpResumeSim","tpTrends","tpLineups","tpAssists"];
+  var ppPages = ["players","ppPage","prePlayers","lineupLeaders"];
   var gamePages = ["gameResults","boxScore","gamePreview","predTracker"];
   if (teamPages.indexOf(activePage) >= 0) { document.getElementById("subTeamRatings").classList.add("open"); document.getElementById("expandTeam").classList.add("open"); }
   if (brackPages.indexOf(activePage) >= 0) { document.getElementById("subBracketology").classList.add("open"); document.getElementById("expandBrack").classList.add("open"); }
   if (tpPages.indexOf(activePage) >= 0) { document.getElementById("subTeamPage").classList.add("open"); document.getElementById("expandTeam2").classList.add("open"); }
   if (ppPages.indexOf(activePage) >= 0) { document.getElementById("subPlayerRatings").classList.add("open"); document.getElementById("expandPlayer").classList.add("open"); }
   if (gamePages.indexOf(activePage) >= 0) { document.getElementById("subGameResults").classList.add("open"); document.getElementById("expandGames").classList.add("open"); }
-  var confPages = ["confRatings","confDetail","confTourney"];
+  var confPages = ["confRatings","confDetail","confTourney","confSched"];
   if (confPages.indexOf(activePage) >= 0) { document.getElementById("subConfRatings").classList.add("open"); document.getElementById("expandConf").classList.add("open"); }
-  var funPages = ["bpop","timeoutAnalysis","comebacks","luck","runs","whistle"];
+  var funPages = ["bpop","timeoutAnalysis","comebacks","luck","runs","whistle","excitement"];
   if (funPages.indexOf(activePage) >= 0) { document.getElementById("subFunStuff").classList.add("open"); document.getElementById("expandFun").classList.add("open"); }
   loadDataFor(activePage);   /* the first page's data (Welcome isn't opened through switchPage) */
   if (activePage !== "welcome") { var target = activePage; activePage = "__init__"; switchPage(target); }
