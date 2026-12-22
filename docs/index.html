@@ -15034,7 +15034,17 @@ var FUN_PAGES = {
         },
         cols: [{ k: "team", label: "Team", left: true, v: function(r) { return funName(r.team); },
                  h: function(r) { return '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + r.team + '\',\'tpLineups\')" style="color:var(--accent);text-decoration:none;white-space:nowrap">' + ppLogoImg(r.team, 18) + ' ' + funEsc(funName(r.team)) + '</a>'; } },
-               { k: "players", label: "Players", left: true, sortable: false, h: function(r) { return '<span style="font-size:.8rem">' + funEsc(r.players) + '</span>'; } },
+               { k: "players", label: "Players", left: true, sortable: false, h: function(r) {
+                   // phones: last names only, the table's own (smaller) font
+                   var parts = r.players.split(", ").map(function(n) {
+                     var w = n.split(" ").filter(function(x) { return !/^(jr\.?|sr\.?|ii|iii|iv|v)$/i.test(x); });
+                     return { first: w[0] || n, last: w.length > 1 ? w.slice(1).join(" ") : n };
+                   });
+                   var last = parts.map(function(x) {   // two players with the same last name: add the initial
+                     var dup = parts.filter(function(y) { return y.last === x.last; }).length > 1;
+                     return (dup ? x.first.charAt(0) + ". " : "") + x.last;
+                   }).join(", ");
+                   return '<span class="lbl-full" style="font-size:.95em">' + funEsc(r.players) + '</span><span class="lbl-short"><span style="white-space:normal;display:inline-block;min-width:150px;line-height:1.3">' + funEsc(last) + '</span></span>'; } },
                funIntCol("poss", "Poss", "Possessions together (garbage time out)"),
                { k: "min_pct", label: "Min%", title: "Share of the team's minutes", h: function(r) { return r.min_pct.toFixed(0) + "%"; } },
                funNumCol("adj_off", "Adj O", 1, "Points scored per 100 possessions, adjusted for the opponents"),
