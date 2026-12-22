@@ -1562,6 +1562,7 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
       <div class="nav-sub-item" data-page="luck">Luck &amp; Close Games</div>
       <div class="nav-sub-item" data-page="runs">Runs</div>
       <div class="nav-sub-item" data-page="excitement">Excitement Index</div>
+      <div class="nav-sub-item" data-page="assistLeaders">Assist Connections</div>
       <div class="nav-sub-item" data-page="whistle">Home Whistle</div>
     </div>
 
@@ -2378,6 +2379,7 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
   <div class="panel" id="panelRuns"><div id="funRuns"></div></div>
   <div class="panel" id="panelLineupLeaders"><div id="funLineupLeaders"></div></div>
   <div class="panel" id="panelExcitement"><div id="funExcitement"></div></div>
+  <div class="panel" id="panelAssistLeaders"><div id="funAssistLeaders"></div></div>
   <div class="panel" id="panelWhistle"><div id="funWhistle"></div></div>
 
   <!-- ===== DATA USE (sidebar footer link) ===== -->
@@ -2655,7 +2657,7 @@ var SEASON_PAGES = {
   bubble: "team_pages", sheets: "team_pages", compare: "team_pages", brack: "team_pages", customize: "team_pages",
   seedOdds: "team_pages", confBids: "team_pages", confRatings: "team_pages", confDetail: "team_pages", confTourney: "team_pages", confSched: "team_pages",
   gameResults: "team_pages", predTracker: "team_pages", bpop: "team_pages", timeoutAnalysis: "team_pages",
-  comebacks: "team_pages", luck: "team_pages", runs: "team_pages", whistle: "team_pages", excitement: "team_pages", lineupLeaders: "team_pages",
+  comebacks: "team_pages", luck: "team_pages", runs: "team_pages", whistle: "team_pages", excitement: "team_pages", lineupLeaders: "team_pages", assistLeaders: "team_pages",
   players: "player_pages"
 };
 /* current-season-only pages: offer a way back when an old season is loaded */
@@ -7761,7 +7763,7 @@ var PAGE_TITLES = {
   ppPage: "Player Page",
   timeoutAnalysis: "Timeout Analysis",
   bpop: "bPOP — Bubble Plays of Pressure",
-  comebacks: "Comebacks & Collapses", luck: "Luck & Close Games", runs: "Runs", whistle: "Home Whistle", excitement: "Excitement Index", lineupLeaders: "Lineup Leaders"
+  comebacks: "Comebacks & Collapses", luck: "Luck & Close Games", runs: "Runs", whistle: "Home Whistle", excitement: "Excitement Index", lineupLeaders: "Lineup Leaders", assistLeaders: "Assist Connections"
 };
 var PAGE_SORT_DEFAULTS = {
   rank: { col: "net_srs", asc: false }, quad: { col: "season_wab", asc: false },
@@ -14892,6 +14894,19 @@ var FUN_PLAY_COLS = [
   { k: "play_text", label: "Play", left: true, sortable: false, h: function(r) { return '<span style="font-size:.78rem">' + funEsc(r.play_text) + '</span>'; } }
 ];
 
+/* Assist Connections: the team cell opens the team's Assist Network; names open player pages */
+function funAstTeamCol() {
+  return { k: "team", label: "Team", left: true, v: function(r) { return funName(r.team); },
+           h: function(r) { return '<a href="javascript:void(0)" onclick="goToTeamPage(\'' + r.team + '\',\'tpAssists\')" style="color:var(--accent);text-decoration:none;white-space:nowrap">' + ppLogoImg(r.team, 18) + ' ' + funEsc(funName(r.team)) + '</a>'; } };
+}
+function funAstPair(aid, a, bid, b, arrow) {
+  var lnk = function(id, n, txt) { return '<a href="javascript:void(0)" onclick="ppNavigateToPlayer(\'' + String(id).replace(/'/g, "") + '\')" style="color:var(--text);text-decoration:none">' + funEsc(txt) + '</a>'; };
+  var last = function(n) { var w = String(n || "").replace(/ (Jr\.?|Sr\.?|II|III|IV|V)$/i, "").split(" "); return w.length > 1 ? w.slice(1).join(" ") : w[0]; };
+  var sep = ' <span style="color:var(--text-dim)">' + arrow + '</span> ';
+  return '<span class="lbl-full" style="white-space:nowrap">' + lnk(aid, a, a) + sep + lnk(bid, b, b) + '</span>'
+    + '<span class="lbl-short" style="white-space:nowrap">' + lnk(aid, a, last(a)) + sep + lnk(bid, b, last(b)) + '</span>';
+}
+
 var FUN_PAGES = {
   bpop: {
     file: "bpop.json", panel: "panelBpop", el: "funBpop",
@@ -15054,6 +15069,77 @@ var FUN_PAGES = {
                funSignedCol("team_net", "Team AdjE", 1, "The team's overall rating, for context")] };
     })
   },
+  assistLeaders: {
+    file: "assists.json", panel: "panelAssistLeaders", el: "funAssistLeaders",
+    valid: function(d) { return d.teams && Object.keys(d.teams).length; },
+    missing: "Assist connections start in 2026-27.",
+    intro: function(d) {
+      return "<b>Assist Connections.</b> The strongest passer-to-scorer pairs in the country, from every team's play-by-play: each made field goal's shooter and the teammate credited with the assist. D1 games only. "
+        + "<b>Share of Scorer</b> is how much of the scorer's assisted makes came from this passer; <b>Share of Passer</b> is how much of the passer's assists went to this scorer. "
+        + "<b>Duos</b> adds both directions together. Raise <b>Min AST</b> before sorting by a share to cut the small samples. Click a team for its full assist network.";
+    },
+    tabs: [
+      { key: "conn", label: "Connections", unit: "connections", sort: ["ast", false], minPoss: 10, minKey: "ast", minLabel: "Min AST", minStep: 1,
+        searchKeys: ["team"], searchText: ["passer", "shooter"], confKeys: ["team"],
+        rows: function(d) {
+          if (!d._conn) {
+            d._conn = [];
+            Object.keys(d.teams).forEach(function(ab) {
+              var T = d.teams[ab], P = {}, g = T.pbp_games || T.games || 0;
+              (T.players || []).forEach(function(p) { P[p.id] = p; });
+              (T.links || []).forEach(function(l) {   /* [passer, shooter, n, pts, rim, jumper, three] */
+                var a = P[l[0]] || { id: l[0], name: l[0] }, b = P[l[1]] || { id: l[1], name: l[1] };
+                d._conn.push({ team: ab, pid: a.id, passer: a.name, sid: b.id, shooter: b.name, ast: l[2], pts: l[3], rim: l[4], mid: l[5], three: l[6],
+                               apg: g ? l[2] / g : null, sh_share: b.ast_fgm ? 100 * l[2] / b.ast_fgm : null, ps_share: a.ast ? 100 * l[2] / a.ast : null });
+              });
+            });
+          }
+          return d._conn;
+        },
+        cols: [funAstTeamCol(),
+               { k: "passer", label: "Passer \u2192 Scorer", left: true, sortable: false, h: function(r) { return funAstPair(r.pid, r.passer, r.sid, r.shooter, "\u2192"); } },
+               { k: "ast", label: "AST", title: "Assists from the passer to the scorer", h: function(r) { return '<b>' + r.ast + '</b>'; } },
+               funNumCol("apg", "AST/G", 1, "Per team game with play-by-play"),
+               funIntCol("pts", "PTS", "Points scored on these assisted baskets"),
+               funIntCol("rim", "Rim", "Assisted makes at the rim (layups, dunks, tips)"),
+               funIntCol("mid", "Mid", "Assisted two-point jumpers"),
+               funIntCol("three", "3PT", "Assisted threes"),
+               { k: "sh_share", label: "Share of Scorer", title: "Share of the scorer's assisted makes that this passer set up", h: function(r) { return r.sh_share == null ? "\u2013" : r.sh_share.toFixed(0) + "%"; } },
+               { k: "ps_share", label: "Share of Passer", title: "Share of the passer's assists that went to this scorer", h: function(r) { return r.ps_share == null ? "\u2013" : r.ps_share.toFixed(0) + "%"; } }] },
+      { key: "duos", label: "Duos", unit: "duos", sort: ["ast", false], minPoss: 10, minKey: "ast", minLabel: "Min AST", minStep: 1,
+        searchKeys: ["team"], searchText: ["a_name", "b_name"], confKeys: ["team"],
+        rows: function(d) {
+          if (!d._duos) {
+            d._duos = [];
+            Object.keys(d.teams).forEach(function(ab) {
+              var T = d.teams[ab], P = {}, g = T.pbp_games || T.games || 0, m = {};
+              (T.players || []).forEach(function(p) { P[p.id] = p; });
+              (T.links || []).forEach(function(l) {
+                var lo = l[0] < l[1] ? l[0] : l[1], hi = l[0] < l[1] ? l[1] : l[0], key = lo + "|" + hi;
+                var r = m[key] || (m[key] = { team: ab, ids: [lo, hi], n: {}, pts: 0 });
+                r.n[l[0]] = (r.n[l[0]] || 0) + l[2]; r.pts += l[3];
+              });
+              Object.keys(m).forEach(function(k) {
+                var r = m[k], x = r.ids[0], y = r.ids[1];
+                if ((r.n[y] || 0) > (r.n[x] || 0)) { var t = x; x = y; y = t; }   /* the bigger passer of the two first */
+                r.aid = x; r.bid = y; r.a_name = (P[x] || {}).name || x; r.b_name = (P[y] || {}).name || y;
+                r.ab = r.n[x] || 0; r.ba = r.n[y] || 0; r.ast = r.ab + r.ba; r.apg = g ? r.ast / g : null;
+                r.bal = r.ast ? 100 * Math.min(r.ab, r.ba) / r.ast : 0;
+                d._duos.push(r);
+              });
+            });
+          }
+          return d._duos;
+        },
+        cols: [funAstTeamCol(),
+               { k: "a_name", label: "Duo", left: true, sortable: false, h: function(r) { return funAstPair(r.aid, r.a_name, r.bid, r.b_name, "\u21c4"); } },
+               { k: "ast", label: "AST", title: "Assists between the two, both directions", h: function(r) { return '<b>' + r.ast + '</b>'; } },
+               funNumCol("apg", "AST/G", 1, "Per team game with play-by-play"),
+               { k: "ab", label: "Split", title: "First player to second / second to first", v: function(r) { return r.ab; }, h: function(r) { return r.ab + " / " + r.ba; } },
+               { k: "bal", label: "Two-Way %", title: "The smaller direction's share of the duo's assists: 50% is a perfect two-way street, 0% all one way", h: function(r) { return r.bal.toFixed(0) + "%"; } },
+               funIntCol("pts", "PTS", "Points scored on these assisted baskets")] }
+    ]
+  },
   excitement: {
     file: "excitement.json", panel: "panelExcitement", el: "funExcitement",
     valid: function(d) { return d.games; },
@@ -15155,7 +15241,7 @@ function renderFunPage(page) {
   if (tab.minPoss != null) {
     st.minPoss = st.minPoss || {};
     if (st.minPoss[tab.key] == null) st.minPoss[tab.key] = tab.minPoss;
-    h += '<label style="font-size:.8rem;color:var(--text-dim)">Min Poss <input type="number" class="fun-minposs" min="0" step="10" value="' + st.minPoss[tab.key] + '" style="' + ctl + 'width:80px;padding:6px 8px;"></label>';
+    h += '<label style="font-size:.8rem;color:var(--text-dim)">' + (tab.minLabel || "Min Poss") + ' <input type="number" class="fun-minposs" min="0" step="' + (tab.minStep || 10) + '" value="' + st.minPoss[tab.key] + '" style="' + ctl + 'width:80px;padding:6px 8px;"></label>';
   }
   h += '<span class="row-count fun-count"></span></div>'
     + '<div style="overflow-x:auto"><table class="fun-table m-compact"><thead></thead><tbody></tbody></table></div></div>';
@@ -15178,7 +15264,7 @@ function funRenderTable(page) {
   var all = tab.rows(d) || [];
   var rows = all.filter(function(r) {
     if (st.conf && tab.confKeys && !tab.confKeys.some(function(k) { return sheetsConfMatch(funConf(r[k]), st.conf); })) return false;
-    if (tab.minPoss != null && st.minPoss && r.poss < (st.minPoss[tab.key] || 0)) return false;
+    if (tab.minPoss != null && st.minPoss && r[tab.minKey || "poss"] < (st.minPoss[tab.key] || 0)) return false;
     if (!q) return true;
     var txt = (tab.searchKeys || []).map(function(k) { return r[k] ? r[k] + " " + funName(r[k]) : ""; }).join(" ")
       + " " + (tab.searchText || []).map(function(k) { return r[k] || ""; }).join(" ");
@@ -15265,7 +15351,7 @@ if (_ppTrendsSel) _ppTrendsSel.addEventListener("change", function() { ppDrawTre
   if (gamePages.indexOf(activePage) >= 0) { document.getElementById("subGameResults").classList.add("open"); document.getElementById("expandGames").classList.add("open"); }
   var confPages = ["confRatings","confDetail","confTourney","confSched"];
   if (confPages.indexOf(activePage) >= 0) { document.getElementById("subConfRatings").classList.add("open"); document.getElementById("expandConf").classList.add("open"); }
-  var funPages = ["bpop","timeoutAnalysis","comebacks","luck","runs","whistle","excitement"];
+  var funPages = ["bpop","timeoutAnalysis","comebacks","luck","runs","whistle","excitement","assistLeaders"];
   if (funPages.indexOf(activePage) >= 0) { document.getElementById("subFunStuff").classList.add("open"); document.getElementById("expandFun").classList.add("open"); }
   loadDataFor(activePage);   /* the first page's data (Welcome isn't opened through switchPage) */
   if (activePage !== "welcome") { var target = activePage; activePage = "__init__"; switchPage(target); }
