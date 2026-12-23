@@ -5669,7 +5669,11 @@ function compareSaveImage() {
   }).catch(done);
 }
 function compareDraw(C, lists, logos, brand) {
-  var SC = 2, PAD = 22, LABEL_W = 170, ROW = 50, HAN_ROW = 72, SEC = 34, GROW = 36, TITLE_H = 96, HEAD_H = 132, FOOT_H = 74;
+  /* Laid out for X / Twitter: two blocks side by side -- the ranking metrics on the left,
+     quadrant records and the best wins / worst losses on the right -- so the image is
+     close to square (X crops a tall single image in the feed) */
+  var SC = 2, PAD = 22, GAP = 28, ROW = 50, HAN_ROW = 72, SEC = 34, GROW = 36, TITLE_H = 96, HEAD_H = 132, FOOT_H = 74;
+  var LW_L = 128, LW_R = 92;
   var INK = "#16202e", DIM = "#6b7686", LINE = "#d5dbe3", SEC_BG = "#e9edf3", ALT = "#f6f8fb", NAVY = "#0c1f44", ORANGE = "#e8742a";
   var QC = { 1: "#a87400", 2: "#1f5fd1", 3: "#2e8b57", 4: "#7a8494" };
   var FONT = '"Segoe UI", Helvetica, Arial, sans-serif';
@@ -5684,40 +5688,47 @@ function compareDraw(C, lists, logos, brand) {
   };
   var rankRow = function(label, key, dec) { return { label: label, key: key, rank: true, dec: dec }; };
   var quadRow = function(label, tag, q) { return { label: label, key: tag + "_record", han: tag, q: q }; };
-  var ROWS = [
+  var LEFT = [
     { sec: "RESULTS-BASED" }, rankRow("NET", "_NET"), rankRow("KPI", "_KPI"), rankRow("SOR", "_SOR"), rankRow("WAB", "_WAB"), rankRow("Res Avg", "_resAvg", 1),
     { sec: "PREDICTIVE" }, rankRow("BPI", "_BPI"), rankRow("KenPom", "_POM"), rankRow("T-Rank", "_TRK"), rankRow("Pred Avg", "_predAvg", 1),
-    { sec: "STRENGTH OF SCHEDULE" }, rankRow("SOS", "_SOS"), rankRow("NC SOS", "_NC_SOS"),
+    { sec: "STRENGTH OF SCHEDULE" }, rankRow("SOS", "_SOS"), rankRow("NC SOS", "_NC_SOS")
+  ];
+  var RIGHT = [
     { sec: "QUADRANT RECORDS" }, quadRow("Q1A", "q1a", 1), quadRow("Q1", "q1", 1), quadRow("Q2", "q2", 2), quadRow("Q1+Q2", "q12", 1), quadRow("Q3", "q3", 3), quadRow("Q4", "q4", 4),
-    { sec: "BEST WINS", games: 0 }, { sec: "BEST ROAD WINS", games: 1 }, { sec: "WORST LOSSES", games: 2 }
+    { sec: "BEST WINS", games: 0 }, { sec: "WORST LOSSES", games: 2 }
   ];
   /* rank rows no team has (official SOS before a source): out, and a section left empty with them */
-  ROWS = ROWS.filter(function(r) { return !r.rank || teams.some(function(t) { return t[r.key] != null; }); });
-  ROWS = ROWS.filter(function(r, i) { return !r.sec || r.games != null || (ROWS[i + 1] && !ROWS[i + 1].sec); });
+  LEFT = LEFT.filter(function(r) { return !r.rank || teams.some(function(t) { return t[r.key] != null; }); });
+  LEFT = LEFT.filter(function(r, i) { return !r.sec || (LEFT[i + 1] && !LEFT[i + 1].sec); });
   var gameBits = function(g) {
     var loc = g.homeAway === "away" ? "at" : g.homeAway === "home" ? "vs" : "vs (N)";
     return { pre: loc + " #" + NET_RANKS[g.opp_team_abbr], name: short(g.opp_team_abbr, g.opp_team_displayName), q: netQuadOf(g) };
   };
-  /* column width: the longest team name or game line, within 260-390px */
-  var colW = 260;
+  /* column widths: the metric columns fit the team names (150-240px); the game columns the
+     longest game line (250-390px) */
+  var nameW = 0;
+  teams.forEach(function(t) { font("700", 24); nameW = Math.max(nameW, ctx.measureText(short(t.team_abbr, t.team_displayName)).width + 20); });
+  var mW = Math.min(Math.max(150, Math.ceil(nameW)), 240), gW = Math.max(250, Math.ceil(nameW));
   teams.forEach(function(t, i) {
-    font("700", 26); colW = Math.max(colW, ctx.measureText(short(t.team_abbr, t.team_displayName)).width + 28);
-    lists[i].forEach(function(l) { l.forEach(function(g) {
+    [lists[i][0], lists[i][2]].forEach(function(l) { l.forEach(function(g) {
       var b = gameBits(g); font("700", 19); var w = ctx.measureText(b.pre).width; font("600", 20);
-      colW = Math.max(colW, w + 8 + 24 + 8 + ctx.measureText(b.name).width + 24);
+      gW = Math.max(gW, w + 8 + 24 + 8 + ctx.measureText(b.name).width + 24);
     }); });
   });
-  colW = Math.min(Math.ceil(colW), 390);
+  gW = Math.min(Math.ceil(gW), 390);
   var rowH = function(r) {
     if (r.games != null) return SEC + Math.max(1, Math.max.apply(null, lists.map(function(l) { return l[r.games].length; }))) * GROW + 12;
     if (r.sec) return SEC;
     return r.han && compareShowHAN ? HAN_ROW : ROW;
   };
-  var bodyH = ROWS.reduce(function(s, r) { return s + rowH(r); }, 0);
-  var W = PAD * 2 + LABEL_W + n * colW, H = TITLE_H + HEAD_H + bodyH + FOOT_H + PAD;
-  W = Math.max(W, 640);
-  var X0 = PAD + LABEL_W + Math.max(0, (W - PAD * 2 - LABEL_W - n * colW) / 2);   /* team columns, centered if the title is wider */
-  var cx = function(i) { return X0 + i * colW + colW / 2; };
+  var sum = function(rows) { return rows.reduce(function(s, r) { return s + rowH(r); }, 0); };
+  var bodyH = Math.max(sum(LEFT), sum(RIGHT));
+  var L = { x: PAD, lw: LW_L, cw: mW, rows: LEFT };
+  L.w = LW_L + n * mW;
+  var R = { x: PAD + L.w + GAP, lw: LW_R, cw: gW, rows: RIGHT };
+  R.w = LW_R + n * gW;
+  var W = R.x + R.w + PAD, H = TITLE_H + HEAD_H + bodyH + FOOT_H + PAD;
+  var cx = function(B, i) { return B.x + B.lw + i * B.cw + B.cw / 2; };
   cv.width = W * SC; cv.height = H * SC;
   ctx.scale(SC, SC);
   ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
@@ -5739,90 +5750,96 @@ function compareDraw(C, lists, logos, brand) {
   var sea = Number(getSeason()), cur = String(sea) === String(DEFAULT_SEASON);
   var ds = cur ? ((document.getElementById("dataStatus") || {}).textContent || "").match(/(?:All data|Data) through .*/) : null;
   font("600", 18); ctx.fillStyle = ORANGE;
-  ctx.fillText(fit((sea - 1) + "-" + String(sea).slice(2) + " · official NCAA team sheet metrics", W - tx - PAD - 10), tx, 74);
+  ctx.fillText(fit((sea - 1) + "-" + String(sea).slice(2) + " · official NCAA team sheet metrics", W - tx - PAD - 260), tx, 74);
   ctx.textAlign = "right"; ctx.fillStyle = "#c9d3e3";
   font("600", 17);
   if (cur) ctx.fillText(new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), W - PAD, 44);
   if (ds) { font("400", 15); ctx.fillText(ds[0].replace(/^All data/, "Data"), W - PAD, 70); }
-  /* team headers: logo, name, conference and record */
+  /* team headers over both blocks: logo, name, conference and record */
   var y = TITLE_H;
-  teams.forEach(function(t, i) {
-    var x = cx(i), lg = logos[t.team_abbr];
-    if (lg) ctx.drawImage(lg, x - 32, y + 12, 64, 64);
-    ctx.textAlign = "center";
-    font("700", 26); ctx.fillStyle = INK; ctx.fillText(fit(short(t.team_abbr, t.team_displayName), colW - 16), x, y + 104);
-    font("400", 17); ctx.fillStyle = DIM;
-    ctx.fillText(fit([t.conference, t.record].filter(Boolean).join(" · "), colW - 16), x, y + 124);
+  [L, R].forEach(function(B) {
+    teams.forEach(function(t, i) {
+      var x = cx(B, i), lg = logos[t.team_abbr];
+      if (lg) ctx.drawImage(lg, x - 32, y + 12, 64, 64);
+      ctx.textAlign = "center";
+      font("700", 24); ctx.fillStyle = INK; ctx.fillText(fit(short(t.team_abbr, t.team_displayName), B.cw - 14), x, y + 104);
+      font("400", 16); ctx.fillStyle = DIM;
+      ctx.fillText(fit([t.conference, t.record].filter(Boolean).join(" · "), B.cw - 14), x, y + 124);
+    });
   });
   y += HEAD_H;
+  var bodyTop = y;
   ctx.strokeStyle = NAVY; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
-  /* the rows */
-  var zebra = 0, bodyTop = y;
-  ROWS.forEach(function(r) {
-    var h = rowH(r);
-    if (r.sec) {
-      ctx.fillStyle = SEC_BG; ctx.fillRect(PAD, y, W - PAD * 2, SEC);
-      ctx.textAlign = "left"; font("800", 15); ctx.fillStyle = NAVY;
-      ctx.fillText(r.sec, PAD + 10, y + 23);
-      zebra = 0;
-      if (r.games != null) {
-        teams.forEach(function(t, i) {
-          var gl = lists[i][r.games], gy = y + SEC + 6, left = X0 + i * colW + 12;
-          if (!gl.length) {
-            ctx.textAlign = "center"; font("italic 400", 18); ctx.fillStyle = DIM;
-            ctx.fillText(Object.keys(NET_RANKS).length ? "None" : "After the first NET release", cx(i), gy + 25);
-            return;
-          }
-          gl.forEach(function(g, k) {
-            var b = gameBits(g), ly = gy + k * GROW;
-            ctx.textAlign = "left";
-            font("700", 19); ctx.fillStyle = QC[b.q] || DIM; ctx.fillText(b.pre, left, ly + 25);
-            var nx = left + ctx.measureText(b.pre).width + 8;
-            var lg = logos[g.opp_team_abbr];
-            if (lg) { ctx.drawImage(lg, nx, ly + 5, 24, 24); nx += 32; }
-            font("600", 20); ctx.fillStyle = INK; ctx.fillText(fit(b.name, X0 + (i + 1) * colW - 10 - nx), nx, ly + 25);
+  [L, R].forEach(function(B) { ctx.beginPath(); ctx.moveTo(B.x, y); ctx.lineTo(B.x + B.w, y); ctx.stroke(); });
+  /* the rows of one block */
+  var drawBlock = function(B) {
+    var yy = bodyTop, zebra = 0;
+    B.rows.forEach(function(r) {
+      var h = rowH(r);
+      if (r.sec) {
+        ctx.fillStyle = SEC_BG; ctx.fillRect(B.x, yy, B.w, SEC);
+        ctx.textAlign = "left"; font("800", 15); ctx.fillStyle = NAVY;
+        ctx.fillText(r.sec, B.x + 10, yy + 23);
+        zebra = 0;
+        if (r.games != null) {
+          teams.forEach(function(t, i) {
+            var gl = lists[i][r.games], gy = yy + SEC + 6, left = B.x + B.lw + i * B.cw + 12;
+            if (!gl.length) {
+              ctx.textAlign = "center"; font("italic 400", 18); ctx.fillStyle = DIM;
+              ctx.fillText(Object.keys(NET_RANKS).length ? "None" : "After the first NET release", cx(B, i), gy + 25);
+              return;
+            }
+            gl.forEach(function(g, k) {
+              var b = gameBits(g), ly = gy + k * GROW;
+              ctx.textAlign = "left";
+              font("700", 19); ctx.fillStyle = QC[b.q] || DIM; ctx.fillText(b.pre, left, ly + 25);
+              var nx = left + ctx.measureText(b.pre).width + 8;
+              var lg = logos[g.opp_team_abbr];
+              if (lg) { ctx.drawImage(lg, nx, ly + 5, 24, 24); nx += 32; }
+              font("600", 20); ctx.fillStyle = INK; ctx.fillText(fit(b.name, B.x + B.lw + (i + 1) * B.cw - 10 - nx), nx, ly + 25);
+            });
           });
-        });
-      }
-      y += h;
-      return;
-    }
-    if (zebra++ % 2 === 1) { ctx.fillStyle = ALT; ctx.fillRect(PAD, y, W - PAD * 2, h); }
-    ctx.textAlign = "left"; font("700", 20); ctx.fillStyle = r.q ? QC[r.q] : INK;
-    ctx.fillText(r.label, PAD + 12, y + 33);
-    teams.forEach(function(t, i) {
-      var x = cx(i), v = t[r.key];
-      ctx.textAlign = "center";
-      if (r.rank) {
-        var txt = v == null ? "–" : r.dec ? v.toFixed(r.dec) : String(v);
-        var bg = v != null ? sheetsRankHeat(v, C.nSheets) : "";
-        var bw = 104, bx = x - bw / 2, by = y + 5, bh = h - 10;
-        if (bg) { ctx.fillStyle = bg; ctx.fillRect(bx, by, bw, bh); }
-        var best = n > 1 && v != null && C.bestVals[r.key] === v;
-        if (best) { ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh); }
-        font(best ? "800" : "600", 27); ctx.fillStyle = v == null ? DIM : INK;
-        ctx.fillText(txt, x, y + 35);
-      } else {
-        font("700", 27); ctx.fillStyle = INK;
-        ctx.fillText(v || "0-0", x, y + 35);
-        if (compareShowHAN) {
-          font("400", 16); ctx.fillStyle = DIM;
-          ctx.fillText(["home", "away", "neutral"].map(function(loc, k) {
-            return ["H", "A", "N"][k] + " " + (t["_han_" + r.han + "_" + loc] || "0-0");
-          }).join("  ·  "), x, y + 60);
         }
+        yy += h;
+        return;
       }
+      if (zebra++ % 2 === 1) { ctx.fillStyle = ALT; ctx.fillRect(B.x, yy, B.w, h); }
+      ctx.textAlign = "left"; font("700", 20); ctx.fillStyle = r.q ? QC[r.q] : INK;
+      ctx.fillText(r.label, B.x + 12, yy + 33);
+      teams.forEach(function(t, i) {
+        var x = cx(B, i), v = t[r.key];
+        ctx.textAlign = "center";
+        if (r.rank) {
+          var txt = v == null ? "–" : r.dec ? v.toFixed(r.dec) : String(v);
+          var bg = v != null ? sheetsRankHeat(v, C.nSheets) : "";
+          var bw = Math.min(104, B.cw - 20), bx = x - bw / 2, by = yy + 5, bh = h - 10;
+          if (bg) { ctx.fillStyle = bg; ctx.fillRect(bx, by, bw, bh); }
+          var best = n > 1 && v != null && C.bestVals[r.key] === v;
+          if (best) { ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh); }
+          font(best ? "800" : "600", 27); ctx.fillStyle = v == null ? DIM : INK;
+          ctx.fillText(txt, x, yy + 35);
+        } else {
+          font("700", 27); ctx.fillStyle = INK;
+          ctx.fillText(v || "0-0", x, yy + 35);
+          if (compareShowHAN) {
+            font("400", 16); ctx.fillStyle = DIM;
+            ctx.fillText(["home", "away", "neutral"].map(function(loc, k) {
+              return ["H", "A", "N"][k] + " " + (t["_han_" + r.han + "_" + loc] || "0-0");
+            }).join("  ·  "), x, yy + 60);
+          }
+        }
+      });
+      yy += h;
     });
-    y += h;
-  });
-  /* column lines, and the frame */
-  ctx.strokeStyle = LINE; ctx.lineWidth = 1;
-  for (var i = 0; i <= n; i++) {
-    var lx = Math.round(X0 + i * colW) + 0.5;
-    if (i === 0 || i === n) continue;
-    ctx.beginPath(); ctx.moveTo(lx, TITLE_H + 10); ctx.lineTo(lx, y); ctx.stroke();
-  }
+    /* column lines */
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1;
+    for (var i = 1; i < n; i++) {
+      var lx = Math.round(B.x + B.lw + i * B.cw) + 0.5;
+      ctx.beginPath(); ctx.moveTo(lx, TITLE_H + 10); ctx.lineTo(lx, bodyTop + bodyH); ctx.stroke();
+    }
+  };
+  drawBlock(L); drawBlock(R);
+  y = bodyTop + bodyH;
   ctx.strokeStyle = NAVY; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
   /* footer */
@@ -8820,7 +8837,7 @@ function tpOutlookDraw(o, logos, brand) {
   text(o.status[1], W - PAD - sw / 2, y + 48, "800", 22, "#fff", "center");
   var net = NET_RANKS[o.abbr];
   if (net != null) text("NET #" + net, W - PAD, y + 92, "700", 22, INK, "right");
-  y += 124;
+  y += 112;
 
   /* headline tiles */
   var tiles = [];
@@ -8851,12 +8868,12 @@ function tpOutlookDraw(o, logos, brand) {
   var tw = (W - PAD * 2 - 3 * 16) / 4;
   tiles.forEach(function(tl, i) {
     var x = PAD + i * (tw + 16);
-    round(x, y, tw, 132, 10, ALT, LINE);
-    text(tl[0], x + tw / 2, y + 30, "800", 15, DIM, "center");
-    text(tl[1], x + tw / 2, y + 84, "800", 46, INK, "center", tw - 20);
-    text(tl[2], x + tw / 2, y + 115, "400", 16, DIM, "center", tw - 16);
+    round(x, y, tw, 120, 10, ALT, LINE);
+    text(tl[0], x + tw / 2, y + 27, "800", 15, DIM, "center");
+    text(tl[1], x + tw / 2, y + 77, "800", 46, INK, "center", tw - 20);
+    text(tl[2], x + tw / 2, y + 106, "400", 16, DIM, "center", tw - 16);
   });
-  y += 132 + 22;
+  y += 120 + 16;
 
   /* seed odds */
   var sims = (sim.seed_by_losses || []).reduce(function(s, b) { return s + (b.sims || 0); }, 0);
@@ -8864,7 +8881,7 @@ function tpOutlookDraw(o, logos, brand) {
   var vals = []; for (var k = 1; k <= 16; k++) vals.push(sim["seed_" + k + "_pct"] || 0);
   vals.push(sim.out_pct || 0);
   var maxV = Math.max.apply(null, vals.concat([1])), best = vals.slice(0, 16).indexOf(Math.max.apply(null, vals.slice(0, 16)));
-  var CH = 150, cw = (W - PAD * 2) / 17, base = y + 28 + CH;
+  var CH = 110, cw = (W - PAD * 2) / 17, base = y + 28 + CH;
   vals.forEach(function(v, i) {
     var h = v / maxV * CH, x = PAD + i * cw + 6, bw = cw - 12;
     ctx.fillStyle = i === 16 ? "#b9c1cc" : i === best ? ORANGE : NAVY;
@@ -8873,20 +8890,20 @@ function tpOutlookDraw(o, logos, brand) {
     text(i === 16 ? "Out" : String(i + 1), x + bw / 2, base + 24, "700", 17, i === 16 ? DIM : INK, "center");
   });
   ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(PAD, base + 0.5); ctx.lineTo(W - PAD, base + 0.5); ctx.stroke();
-  y = base + 40;
+  y = base + 34;
 
   /* team sheet | quadrants */
   var xL = PAD, xR = PAD + COLW + GAP, y0 = y;
   var ys = sec(xL, y, COLW, "TEAM SHEET", "rank among " + o.nSheets + " teams");
   var grid = [["NET", "NET"], ["SOS", "SOS"], ["NC SOS", "NC_SOS"], ["WAB", "WAB"], ["KPI", "KPI"], ["SOR", "SOR"], ["KenPom", "POM"], ["T-Rank", "TRK"], ["BPI", "BPI"]];
-  var gw = (COLW - 2 * 10) / 3, gh = 80;
+  var gw = (COLW - 2 * 10) / 3, gh = 70;
   grid.forEach(function(g, i) {
     var x = xL + (i % 3) * (gw + 10), gy = ys + 10 + Math.floor(i / 3) * (gh + 10);
     var v = g[1] === "NET" && o.sh.NET == null ? NET_RANKS[o.abbr] : o.sh[g[1]];
     var bg = v != null ? sheetsRankHeat(v, o.nSheets) : "";
     round(x, gy, gw, gh, 8, bg || ALT, bg ? null : LINE);
-    text(g[0], x + gw / 2, gy + 24, "700", 15, INK, "center");
-    text(v == null ? "–" : String(v), x + gw / 2, gy + 64, "800", 32, v == null ? DIM : INK, "center");
+    text(g[0], x + gw / 2, gy + 21, "700", 15, INK, "center");
+    text(v == null ? "–" : String(v), x + gw / 2, gy + 57, "800", 32, v == null ? DIM : INK, "center");
   });
   var MON3 = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var md = function(iso) { var p = String(iso).split("-"); return MON3[+p[1] - 1] + " " + (+p[2]); };
@@ -8916,52 +8933,52 @@ function tpOutlookDraw(o, logos, brand) {
     var lf = o.left[q[3]];
     text(lf ? lf + " left" : "", xR + COLW - 16, qy + qh / 2 + 8, "600", 18, DIM, "right");
   });
-  y = Math.max(yL, yq + qh * quads.length) + 18;
+  y = Math.max(yL, yq + qh * quads.length) + 14;
 
   /* best wins | worst losses */
   var gameRow = function(g, x, gy, w, won) {
     var loc = g.homeAway === "away" ? "at" : g.homeAway === "home" ? "vs" : "vs (N)";
     var r = NET_RANKS[g.opp_team_abbr], q = netQuadOf(g);
     var pre = loc + " #" + r;
-    var pw = text(pre, x + 12, gy + 30, "700", 19, QC[q] || DIM);
+    var pw = text(pre, x + 12, gy + 28, "700", 19, QC[q] || DIM);
     var nx = x + 12 + pw + 10;
-    nx += logo(g.opp_team_abbr, nx, gy + 8, 28);
+    nx += logo(g.opp_team_abbr, nx, gy + 7, 28);
     var score = (won ? "W " : "L ") + g.points + "-" + g.opp_pts;
     font("600", 17); var sw2 = ctx.measureText(score).width;
-    text(short(g.opp_team_abbr, g.opp_team_displayName), nx, gy + 30, "600", 21, INK, "left", x + w - 24 - sw2 - nx);
-    text(score, x + w - 12, gy + 30, "600", 17, DIM, "right");
+    text(short(g.opp_team_abbr, g.opp_team_displayName), nx, gy + 28, "600", 21, INK, "left", x + w - 24 - sw2 - nx);
+    text(score, x + w - 12, gy + 28, "600", 17, DIM, "right");
   };
   var yw = sec(xL, y, COLW, "BEST WINS"), yl = sec(xR, y, COLW, "WORST LOSSES");
-  var GR = 46;
+  var GR = 42;
   [[o.wins, xL, yw, true], [o.losses, xR, yl, false]].forEach(function(c) {
     if (!c[0].length) { text(Object.keys(NET_RANKS).length ? "None" : "After the first NET release", c[1] + COLW / 2, c[2] + 34, "italic 400", 19, DIM, "center"); return; }
     c[0].forEach(function(g, i) { if (i % 2) { ctx.fillStyle = ALT; ctx.fillRect(c[1], c[2] + i * GR, COLW, GR); } gameRow(g, c[1], c[2] + i * GR, COLW, c[3]); });
   });
-  y = y + 36 + 3 * GR + 18;
+  y = y + 36 + 3 * GR + 14;
 
   /* Path to the Field (or seed by record) | next games */
   var path = tpOutlookPath(o);
   var yp = sec(xL, y, COLW, path && path.mode === "seed" ? (path.any ? "ODDS BY RECORD" : "SEED BY RECORD") : "PATH TO THE FIELD",
                path && path.mode === "seed" ? (path.any ? "make the field (incl. auto bid)" : "avg seed, rest of season") : "at-large odds, rest of season");
-  var PR = 50;
+  var PR = 44;
   if (!path) text("No regular-season games left", xL + COLW / 2, yp + 34, "italic 400", 19, DIM, "center");
   else path.rows.forEach(function(r, i) {
     var ry = yp + i * PR;
     if (i % 2) { ctx.fillStyle = ALT; ctx.fillRect(xL, ry, COLW, PR); }
     if (path.mode === "seed") {
-      text(r.a, xL + 16, ry + 32, "800", 21, r.likely ? ORANGE : INK);
-      text("final " + r.b, xL + 130, ry + 32, "400", 18, DIM);
-      if (!path.any) text("avg seed", xL + COLW - 86, ry + 32, "400", 16, DIM, "right");
-      text(r.c, xL + COLW - 16, ry + 32, "800", 22, INK, "right");
+      text(r.a, xL + 16, ry + 29, "800", 21, r.likely ? ORANGE : INK);
+      text("final " + r.b, xL + 130, ry + 29, "400", 18, DIM);
+      if (!path.any) text("avg seed", xL + COLW - 86, ry + 29, "400", 16, DIM, "right");
+      text(r.c, xL + COLW - 16, ry + 29, "800", 22, INK, "right");
     } else {
-      text(r.label, xL + 14, ry + 32, "800", 18, INK);
-      text(r.a, xL + 140, ry + 22, r.dim ? "400" : "700", 18, r.dim ? DIM : INK, "left", COLW - 240);
-      if (r.b) text(r.b, xL + 140, ry + 42, "400", 14, DIM, "left", COLW - 240);
-      text(r.c, xL + COLW - 14, ry + 32, "800", 20, INK, "right");
+      text(r.label, xL + 14, ry + 29, "800", 18, INK);
+      text(r.a, xL + 140, ry + 20, r.dim ? "400" : "700", 18, r.dim ? DIM : INK, "left", COLW - 240);
+      if (r.b) text(r.b, xL + 140, ry + 38, "400", 14, DIM, "left", COLW - 240);
+      text(r.c, xL + COLW - 14, ry + 29, "800", 20, INK, "right");
     }
   });
   var yn = sec(xR, y, COLW, "NEXT UP", o.metric === "make" ? "at-large odds if W / L" : o.metric === "any" ? "odds to make the field if W / L" : "avg seed if W / L");
-  var NR = 80, bg = sim.by_game || {};
+  var NR = 72, bg = sim.by_game || {};
   if (!o.next.length) text("No regular-season games left", xR + COLW / 2, yn + 34, "italic 400", 19, DIM, "center");
   o.next.forEach(function(g, i) {
     var ny = yn + i * NR, b = bg[String(g.game_id)];
@@ -8971,20 +8988,20 @@ function tpOutlookDraw(o, logos, brand) {
     var loc = g.neutralSite ? "vs (N)" : g.homeAway === "away" ? "at" : "vs";
     var r = NET_RANKS[g.opp_abbr], q = r != null ? getOfficialQuad(g.neutralSite ? "neutral" : g.homeAway, r) : null;
     var x = xR + 14;
-    x += text(when, x, ny + 32, "600", 16, DIM) + 12;
-    x += text(loc, x, ny + 32, "700", 18, INK) + 8;
-    x += logo(g.opp_abbr, x, ny + 11, 26);
+    x += text(when, x, ny + 29, "600", 16, DIM) + 12;
+    x += text(loc, x, ny + 29, "700", 18, INK) + 8;
+    x += logo(g.opp_abbr, x, ny + 8, 26);
     font("700", 18); var tagW = r != null ? ctx.measureText("#" + r + " · Q" + q).width + 14 : 0;
-    text(short(g.opp_abbr, g.opp_displayName), x, ny + 32, "600", 20, INK, "left", xR + COLW - 14 - tagW - x);
-    if (r != null) text("#" + r + " · Q" + q, xR + COLW - 14, ny + 32, "700", 18, QC[q] || DIM, "right");
+    text(short(g.opp_abbr, g.opp_displayName), x, ny + 29, "600", 20, INK, "left", xR + COLW - 14 - tagW - x);
+    if (r != null) text("#" + r + " · Q" + q, xR + COLW - 14, ny + 29, "700", 18, QC[q] || DIM, "right");
     var line = b ? "Win " + Math.round(b[0] * 100) + "%" : "";
     if (b && o.metric === "make" && b[1] != null) line += "  ·  W → " + tpOutlookPct(b[1]) + "   L → " + tpOutlookPct(b[2]);
     else if (b && o.metric === "any" && b[5] != null) line += "  ·  W → " + tpOutlookPct(b[5]) + "   L → " + tpOutlookPct(b[6]);
     else if (b && b[3] != null) line += "  ·  W → " + b[3].toFixed(2) + "   L → " + b[4].toFixed(2);
     if (!b && !o.info[g.opp_abbr]) line = "Non-D1 opponent · not on the team sheet";
-    if (line) text(line, xR + 14, ny + 62, "400", 17, DIM, "left", COLW - 28);
+    if (line) text(line, xR + 14, ny + 56, "400", 17, DIM, "left", COLW - 28);
   });
-  y = Math.max(yp + (path ? path.rows.length : 1) * PR, yn + Math.max(1, o.next.length) * NR) + 18;
+  y = Math.max(yp + (path ? path.rows.length : 1) * PR, yn + Math.max(1, o.next.length) * NR) + 14;
 
   /* today's rooting guide */
   var rg = sim.rooting;
@@ -8993,20 +9010,20 @@ function tpOutlookDraw(o, logos, brand) {
     var measure = { make: "at-large odds", one: "1-seed odds", top4: "top-4 seed odds" }[rg.metric] || "odds";
     y = sec(PAD, y, W - PAD * 2, "ROOTING GUIDE · " + ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][dt.getDay()] + " " + (+rp[1]) + "/" + (+rp[2]),
             "points of " + measure + " each result is worth");
-    var RW = (W - PAD * 2) / 2, RH = 54;
+    var RW = (W - PAD * 2) / 2, RH = 48;
     o.root.forEach(function(g, i) {
       var x = PAD + (i % 2) * RW, ry = y + Math.floor(i / 2) * RH;
       if (Math.floor(i / 2) % 2) { ctx.fillStyle = ALT; ctx.fillRect(x, ry, RW, RH); }
       var nm = function(a) { return short(a, o.info[a] && o.info[a].team_displayName); };
       var cx = x + 14;
-      cx += logo(g["for"], cx, ry + 13, 28);
-      cx += text(nm(g["for"]), cx, ry + 34, "700", 20, INK, "left", RW * 0.36) + 8;
-      cx += text("over", cx, ry + 34, "400", 17, DIM) + 8;
-      cx += logo(g.vs, cx, ry + 13, 28);
-      text(nm(g.vs), cx, ry + 34, "600", 20, INK, "left", x + RW - 80 - cx);
-      text("+" + g.d.toFixed(1), x + RW - 16, ry + 34, "800", 20, "#1f8a4c", "right");
+      cx += logo(g["for"], cx, ry + 10, 28);
+      cx += text(nm(g["for"]), cx, ry + 31, "700", 20, INK, "left", RW * 0.36) + 8;
+      cx += text("over", cx, ry + 31, "400", 17, DIM) + 8;
+      cx += logo(g.vs, cx, ry + 10, 28);
+      text(nm(g.vs), cx, ry + 31, "600", 20, INK, "left", x + RW - 80 - cx);
+      text("+" + g.d.toFixed(1), x + RW - 16, ry + 31, "800", 20, "#1f8a4c", "right");
     });
-    y += Math.ceil(o.root.length / 2) * RH + 18;
+    y += Math.ceil(o.root.length / 2) * RH + 14;
   } else if (rg && rg.date) {
     var dt2 = new Date(rg.date + "T12:00:00"), rp2 = String(rg.date).split("-");
     y = sec(PAD, y, W - PAD * 2, "ROOTING GUIDE · " + ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][dt2.getDay()] + " " + (+rp2[1]) + "/" + (+rp2[2]));
