@@ -1854,7 +1854,7 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
       </div>
       <h3 style="font-size:.92rem;margin:18px 0 6px;">Players</h3>
       <div style="overflow-x:auto"><table class="tp-table" id="tpAnPlayers"><thead></thead><tbody></tbody></table></div>
-      <div class="an-note">Made field goals from the play-by-play, D1 games only. <b>Assisted %</b>: the share of a player's makes a teammate set up; the rest are self-created. <b>Pts Created</b>: points scored off the player's assists. The play-by-play misses an assist now and then, so totals can be a few short of the box score.</div>
+      <div class="an-note">Made field goals from the play-by-play, D1 games only. <b>Assisted %</b>: the share of a player's makes a teammate set up; the rest are self-created. <b>Pts Created</b>: points scored off the player's assists. <b>Pts Involved</b>: the player's own points (free throws included) plus his Pts Created. The play-by-play misses an assist now and then, so totals can be a few short of the box score.</div>
     </div>
     <div class="tp-sub" id="tpSubLineups" style="display:none;">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap;">
@@ -9422,11 +9422,15 @@ function tpRenderAssists() {
     if (!feed[l[1]] || l[2] > feed[l[1]][2]) feed[l[1]] = l;
   });
   var nm = function(id) { return byId[id] ? anEsc(byId[id].name) : "–"; };
-  ptbl.querySelector("thead").innerHTML = '<tr><th style="text-align:left">Player</th><th>FGM</th><th title="Share of the player&rsquo;s made field goals a teammate assisted">Assisted %</th><th title="Made field goals nobody assisted">Self-Created</th><th>AST</th><th title="Points scored off the player&rsquo;s assists">Pts Created</th><th style="text-align:left">Top Target</th><th style="text-align:left">Top Feeder</th></tr>';
-  ptbl.querySelector("tbody").innerHTML = T.players.filter(function(p) { return inv(p) >= 3; }).map(function(p) {
+  ptbl.querySelector("thead").innerHTML = '<tr><th style="text-align:left">Player</th><th title="The player&rsquo;s own points, free throws included">PTS</th><th>FGM</th><th title="Share of the player&rsquo;s made field goals a teammate assisted">Assisted %</th><th title="Made field goals nobody assisted">Self-Created</th><th>AST</th><th title="Points scored off the player&rsquo;s assists">Pts Created</th><th title="The player&rsquo;s own points plus the points his assists created">Pts Involved</th><th style="text-align:left">Top Target</th><th style="text-align:left">Top Feeder</th></tr>';
+  var hasPts = T.players.some(function(p) { return p.pts != null; });   /* older seasons' files have no pts */
+  var invPts = function(p) { return hasPts ? (p.pts || 0) + p.pts_created : -1; };
+  ptbl.querySelector("tbody").innerHTML = T.players.filter(function(p) { return inv(p) >= 3; })
+    .sort(function(a, b) { return invPts(b) - invPts(a); }).map(function(p) {
     var tg = target[p.id], fd = feed[p.id];
     return '<tr><td style="text-align:left"><a href="#" onclick="ppNavigateToPlayer(\'' + p.id + '\');return false;" style="color:var(--accent);text-decoration:none">' + anEsc(p.name) + '</a></td>'
-      + '<td>' + p.fgm + '</td><td>' + (p.fgm ? (100 * p.ast_fgm / p.fgm).toFixed(0) + '%' : '–') + '</td><td>' + p.unast_fgm + '</td><td>' + p.ast + '</td><td>' + p.pts_created + '</td>'
+      + '<td>' + (hasPts ? (p.pts || 0) : '–') + '</td><td>' + p.fgm + '</td><td>' + (p.fgm ? (100 * p.ast_fgm / p.fgm).toFixed(0) + '%' : '–') + '</td><td>' + p.unast_fgm + '</td><td>' + p.ast + '</td><td>' + p.pts_created + '</td>'
+      + '<td><b>' + (hasPts ? invPts(p) : '–') + '</b></td>'
       + '<td style="text-align:left">' + (tg ? nm(tg[1]) + ' <span style="color:var(--text-dim)">(' + tg[2] + ')</span>' : '–') + '</td>'
       + '<td style="text-align:left">' + (fd ? nm(fd[0]) + ' <span style="color:var(--text-dim)">(' + fd[2] + ')</span>' : '–') + '</td></tr>';
   }).join("");
