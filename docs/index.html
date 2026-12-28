@@ -7004,10 +7004,13 @@ function renderWelcomeDashboard() {
   DATA.forEach(function(t) { teamLookup[t.team_abbr] = t; });
 
   /* ── Find most recent played date ("yesterday") ── */
+  /* D1 vs D1 games only: a game against a non-D1 school has no opponent abbreviation
+     (a day with only those -- Dec 27, 2026 -- would show nothing but them, and broke the page) */
+  var isD1Game = function(g) { return !!(teamLookup[g.team_abbr] && teamLookup[g.opp_team_abbr]); };
   var playedDates = {};
   Object.keys(GAMES_DATA).forEach(function(abbr) {
     GAMES_DATA[abbr].forEach(function(g) {
-      if (g.date) playedDates[g.date] = 1;
+      if (g.date && isD1Game(g)) playedDates[g.date] = 1;
     });
   });
   /* today's date in US Eastern (game dates are Eastern): a game that already
@@ -7028,7 +7031,7 @@ function renderWelcomeDashboard() {
     var seen = {};
     Object.keys(GAMES_DATA).forEach(function(abbr) {
       GAMES_DATA[abbr].forEach(function(g) {
-        if (g.date !== yesterday) return;
+        if (g.date !== yesterday || !isD1Game(g)) return;
         var pair = [g.team_abbr, g.opp_team_abbr].sort().join("|");
         if (seen[pair]) return;
         seen[pair] = true;
