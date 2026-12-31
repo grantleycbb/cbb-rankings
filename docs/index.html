@@ -1545,6 +1545,7 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
       <div class="nav-sub-item" data-page="sheets">Team Metrics</div>
       <div class="nav-sub-item" data-page="compare">Comparison Tool</div>
       <div class="nav-sub-item" data-page="customize">DIY Bracketology</div>
+      <div class="nav-sub-item" data-page="bbuilder">Bracket Builder</div>
       <div class="nav-sub-item" data-page="seedHistory">Seed History</div>
       <div class="nav-sub-item" data-page="confBids">Conference Bids</div>
     </div>
@@ -2138,6 +2139,9 @@ html[data-theme="light"] #tpMetricsWrap { --tpm-1: #257de0; --tpm-2: #f47230; --
   </div>
 
   <!-- ===== CUSTOMIZE PANEL: your own seed list from weighted team-sheet metrics ===== -->
+  <!-- Bracket Builder: anyone's 76-team seed list, bracketed in the browser (bracket_builder.js, loaded when the page opens) -->
+  <div class="panel" id="panelBBuilder"><div id="bbRoot"></div></div>
+
   <div class="panel" id="panelCustomize">
     <p class="pre-note" id="custNote"></p>
     <div class="cust-pin" id="custPin">
@@ -2654,7 +2658,7 @@ function getCols() {
    season and stays on the same page. */
 var SEASON_PAGES = {
   rank: "team_pages", quad: "team_pages", advOff: "team_pages", advDef: "team_pages",
-  bubble: "team_pages", sheets: "team_pages", compare: "team_pages", brack: "team_pages", customize: "team_pages",
+  bubble: "team_pages", sheets: "team_pages", compare: "team_pages", brack: "team_pages", customize: "team_pages", bbuilder: "team_pages",
   seedOdds: "team_pages", confBids: "team_pages", confRatings: "team_pages", confDetail: "team_pages", confTourney: "team_pages", confSched: "team_pages",
   gameResults: "team_pages", predTracker: "team_pages", bpop: "team_pages", timeoutAnalysis: "team_pages",
   comebacks: "team_pages", luck: "team_pages", runs: "team_pages", whistle: "team_pages", excitement: "team_pages", lineupLeaders: "team_pages", assistLeaders: "team_pages",
@@ -2774,6 +2778,7 @@ function tryRenderActivePage() {
   if (["rank","quad","advOff","advDef","bubble"].indexOf(activePage) >= 0) { render(); }
   if (activePage === "brack") { renderBracket(); }
   if (activePage === "customize") { renderCustomize(); }
+  if (activePage === "bbuilder") { renderBBuilder(); }
   if (activePage === "seedOdds") { renderSeedOdds(); }
   if (activePage === "preseason") { renderPreseason(); }
   if (activePage === "prePlayers") { renderPrePlayers(); }
@@ -4313,6 +4318,21 @@ function bracketView(mode) {
                                   seed: t.proj_seed_score != null ? t.proj_seed_score : t.seed });
   });
 }
+/* ---- Bracket Builder: bracket_builder.js (a browser port of build_ncaa_bracket.py and
+   render_ncaa_bracket.py, plus the page) loads the first time the page opens */
+function renderBBuilder() {
+  if (window.BB && window.BB.page) { window.BB.page.render(); return; }
+  if (renderBBuilder.loading) return;
+  renderBBuilder.loading = true;
+  var root = document.getElementById("bbRoot");
+  if (root) root.innerHTML = '<p class="pre-note">Loading the Bracket Builder…</p>';
+  var sc = document.createElement("script");
+  sc.src = "bracket_builder.js?v=20261231";
+  sc.onload = function() { if (activePage === "bbuilder" && window.BB && window.BB.page) window.BB.page.render(); };
+  sc.onerror = function() { renderBBuilder.loading = false; if (root) root.innerHTML = '<p class="pre-note">The Bracket Builder didn’t load. Refresh to try again.</p>'; };
+  document.head.appendChild(sc);
+}
+
 /* ---- Show bracket: the projected Selection Sunday field placed into regions, pods and
    sites by the NCAA's bracketing principles -- a picture (SVG) built with the site data
    (build_ncaa_bracket.py -> data/<season>/ncaa_bracket.svg). Only in the projected mode, and
@@ -7771,7 +7791,7 @@ var PAGE_TITLES = {
   advOff: "Advanced Offensive Stats", advDef: "Advanced Defensive Stats", bubble: "Bubble Watch",
   players: "Player Ratings (RAPM)", confRatings: "Conference Power Rankings",
   confDetail: "Conference View", confTourney: "Conference Tournament Previews",
-  brack: "My Bracket", customize: "DIY Bracketology", seedOdds: "Seed Odds", confBids: "Conference Bids", seedHistory: "Seed History", compare: "Comparison Tool", sheets: "Team Metrics",
+  brack: "My Bracket", customize: "DIY Bracketology", bbuilder: "Bracket Builder", seedOdds: "Seed Odds", confBids: "Conference Bids", seedHistory: "Seed History", compare: "Comparison Tool", sheets: "Team Metrics",
   gameResults: "Latest Game Results", gamePreview: "Game Preview", boxScore: "Box Score", blog: "Blog", dataUse: "Data Use",
   predTracker: "Prediction Tracker",
   tpOverview: "Team Page — Overview", tpRoster: "Team Page — Roster",
@@ -7823,6 +7843,8 @@ function switchPage(page) {
     history.replaceState(null, "", "#" + gpHash());
   } else if (page === "customize") {
     history.replaceState(null, "", "#" + custHash());
+  } else if (page === "bbuilder") {
+    if (!/^#bbuilder(&|$)/.test(location.hash)) history.replaceState(null, "", "#bbuilder");   /* keeps a shared list in the link */
   } else {
     history.replaceState(null, "", "#" + page);
   }
@@ -7854,6 +7876,7 @@ function switchPage(page) {
   else if (page === "confSched") { document.getElementById("panelConfSched").classList.add("active"); renderConfSched(); }
   else if (page === "brack") { document.getElementById("panelBrack").classList.add("active"); renderBracket(); }
   else if (page === "customize") { document.getElementById("panelCustomize").classList.add("active"); renderCustomize(); }
+  else if (page === "bbuilder") { document.getElementById("panelBBuilder").classList.add("active"); renderBBuilder(); }
   else if (page === "seedOdds") { document.getElementById("panelSeedOdds").classList.add("active"); renderSeedOdds(); }
   else if (page === "confBids") { document.getElementById("panelConfBids").classList.add("active"); renderConfBids(); }
   else if (page === "preseason") { document.getElementById("panelPreseason").classList.add("active"); renderPreseason(); }
@@ -9191,9 +9214,13 @@ function tpRenderOverview(wins, losses) {
       '<td class="' + (g._won ? 'win' : 'loss') + '">' + res + '</td>' + schWin(g.proj_win) +
       '<td>' + sw + '-' + sl + (conf ? ' <span class="sched-pre">(' + scw + '-' + scl + ')</span>' : '') + '</td></tr>');
   });
-  /* projected record for the rest of the season: expected wins = sum of win chances */
-  var expW = 0, nPred = 0;
-  futureGames.forEach(function(g){ var p = predictionFor(g.game_id, tpSelectedTeam); if (p) { expW += p.win; nPred++; } });
+  /* projected record for the rest of the season: expected wins = sum of win chances, from the
+     season simulation (as on the Tournament Outlook card); the game prediction where it has none */
+  var expW = 0, nPred = 0, simBg = (SIM[tpSelectedTeam] && SIM[tpSelectedTeam].by_game) || {};
+  futureGames.forEach(function(g){
+    var b = simBg[String(g.game_id)], p = b ? { win: b[0] } : predictionFor(g.game_id, tpSelectedTeam);
+    if (p) { expW += p.win; nPred++; }
+  });
   var cur = (tpTeamInfo.record || "0-0").split("-").map(Number);
   var projTxt = nPred
     ? "projected final record " + Math.round((cur[0] || 0) + expW) + "-" + Math.round((cur[1] || 0) + nPred - expW)
@@ -15364,7 +15391,7 @@ if (_ppTrendsSel) _ppTrendsSel.addEventListener("change", function() { ppDrawTre
     }
   }
   var teamPages = ["rank","advOff","advDef"];
-  var brackPages = ["sheets","quad","compare","brack","customize","bubble","seedOdds","confBids","seedHistory"];
+  var brackPages = ["sheets","quad","compare","brack","customize","bbuilder","bubble","seedOdds","confBids","seedHistory"];
   var tpPages = ["tpOverview","tpRoster","tpGameLog","tpShots","tpResumeSim","tpTrends","tpLineups","tpAssists"];
   var ppPages = ["players","ppPage","prePlayers","lineupLeaders"];
   var gamePages = ["gameResults","boxScore","gamePreview","predTracker"];
